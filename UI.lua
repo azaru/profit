@@ -20,19 +20,25 @@ local SELL_TO = { { "auction", "Sell: AH" }, { "vendor", "Sell: Vendor" }, { "hi
 -- Materials you can make (ns.CraftMode): made when cheaper, made when that gives more gold per
 -- hour, or always bought.
 local CRAFT_MODES = { { "cheapest", "Craft: cheapest" }, { "goldh", "Craft: best gold/h" }, { "buy", "Craft: never" } }
+-- What the box next to it sets: a number of crafts for every recipe, or gold to spend or to earn,
+-- which gives each recipe its own number of crafts (ns.CraftsFor).
+local BATCH_MODES = { { "crafts", "Crafts" }, { "spend", "Gold to spend" }, { "earn", "Gold to earn" } }
 local Money, Total -- defined below; need state
+local CraftsText -- defined below; needs state
 local RevenueText -- defined below; needs state
 local PerHourText -- defined below; needs Money
 local MarginText -- defined below; needs Money
 local TimeText -- defined below
 -- key, title, width, justify, title in "Disenchant from AH" ("" hides the column). fit: shrink to
 -- the widest value in the list (width is the most it takes), and give the rest to the "name" column;
--- text(e) is the cell's text. batch: the money is for the whole batch in the box (Total), and the
--- title says how many crafts that is. Sorting uses e[key], per craft: the same order.
+-- text(e) is the cell's text. batch: money for the row's whole batch (Total), unless "Each" is
+-- ticked; the title says which, and sorting follows what's shown (e["t_" .. key]).
 local COLUMNS = {
   { "favorite", "", 20, "CENTER", "" }, -- the favorite star (row.star), not text
+  -- each row's crafts, when spending or earning gold (the title is "" otherwise, and the column takes no room)
+  { "crafts", "Crafts", 50, "RIGHT", "", fit = true, text = function(e) return CraftsText(e) end },
   { "profit", "Profit", 100, "RIGHT", "Profit", fit = true, batch = true,
-    text = function(e) return Money(Total(e.profit), true) end },
+    text = function(e) return Money(Total(e, e.profit), true) end },
   -- profit as a share of the cost (ns.Evaluate's margin): what each gold spent brings back
   { "margin", "%", 60, "RIGHT", "", fit = true, text = function(e) return MarginText(e) end },
   -- gold per hour for a batch of state.crafts (ns.PerHour); "!" when the last scan listed too few materials
@@ -42,18 +48,18 @@ local COLUMNS = {
   { "name", "Recipe", 120, "LEFT", "Item" },
   { "yellow", "Skill", 110, "LEFT", "Skill" },
   { "cost", "Cost", 110, "RIGHT", "Buy for", fit = true, batch = true,
-    text = function(e) return Money(Total(e.cost)) end },
+    text = function(e) return Money(Total(e, e.cost)) end },
   { "revenue", "Sells for", 130, "RIGHT", "Disenchant", fit = true, batch = true,
     text = function(e) return RevenueText(e) end },
   -- profit if disenchanted instead of sold
   { "deProfit", "Disenchant", 100, "RIGHT", "", fit = true, batch = true,
-    text = function(e) return Money(Total(e.deProfit), true) end },
+    text = function(e) return Money(Total(e, e.deProfit), true) end },
 }
 local LIST_WIDTH = 0
 for _, c in ipairs(COLUMNS) do LIST_WIDTH = LIST_WIDTH + c[3] end
 
 local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", search = "", sortKey = "profit", ascending = false,
-  offset = 0, crafts = 1 }
+  offset = 0, crafts = 1, batchMode = "crafts", amount = 5, each = false } -- amount: gold
 local rows, window, Update = {}
 
 function Money(copper, colorSign)
@@ -65,25 +71,52 @@ end
 
 local function DisenchantMode() return FILTERS[state.filter][1] == "disenchant" end
 
--- A recipe row's money for the batch in the box; items in Disenchant from AH are one each.
-function Total(copper)
-  if copper and not DisenchantMode() then return copper * state.crafts end
-  return copper
+-- A recipe row's money for its batch (e.crafts crafts; nil when none fits), or per craft with "Each";
+-- items in Disenchant from AH are one each.
+function Total(e, copper)
+  if not copper or DisenchantMode() or state.each then return copper end
+  return e.crafts and copper * e.crafts
 end
 
--- A column's title, with the batch size on batch columns: "Profit x20".
+-- A column's title: "Profit x20" for 20 crafts, "Profit total" when each row has its own crafts,
+-- "Profit each" with "Each" ticked.
 local function HeaderText(col)
   if DisenchantMode() then return col[5] end
-  return col[2] .. (col.batch and state.crafts > 1 and (" x" .. state.crafts) or "")
+  if col[1] == "crafts" then return state.batchMode == "crafts" and "" or col[2] end
+  if not col.batch then return col[2] end
+  if state.batchMode == "crafts" and state.crafts == 1 then return col[2] end
+  if state.each then return col[2] .. " each" end
+  return col[2] .. (state.batchMode == "crafts" and (" x" .. state.crafts) or " total")
+end
+
+function CraftsText(e)
+  if DisenchantMode() or state.batchMode == "crafts" then return "" end
+  return e.crafts and tostring(e.crafts) or "|cff808080-|r"
+end
+
+-- What Rank prices each recipe's batch for (see ns.Rank).
+local function BatchSpec()
+  if state.batchMode == "crafts" then return state.crafts end
+  return { mode = state.batchMode, amount = math.floor(state.amount * 10000 + 0.5) }
+end
+
+-- The selected recipe's crafts: its row's, or worked out when the list doesn't show it. nil when none fits.
+local function SelectedCrafts()
+  if state.batchMode == "crafts" then return state.crafts end
+  for _, e in ipairs(state.list or {}) do
+    if e.key == state.selected then return e.crafts end
+  end
+  local spec = BatchSpec()
+  return state.selected and ns.CraftsFor(state.selected, state.sellTo, spec.mode, spec.amount)
 end
 
 -- "Sells for": "v" marks an auction price below vendor value; with Sell: Highest, "(vendor)" marks
 -- rows where the vendor pays more.
 function RevenueText(e)
   if state.sellTo == "highest" and e.soldTo == "vendor" then
-    return Money(Total(e.revenue)) .. " |cffa0a0a0(vendor)|r"
+    return Money(Total(e, e.revenue)) .. " |cffa0a0a0(vendor)|r"
   end
-  return Money(Total(e.revenue)) .. (state.sellTo == "auction" and e.belowVendor and " |cffff4040v|r" or "")
+  return Money(Total(e, e.revenue)) .. (state.sellTo == "auction" and e.belowVendor and " |cffff4040v|r" or "")
 end
 
 function MarginText(e)
@@ -155,10 +188,13 @@ local function ShowDetail(key)
   local canList = key ~= nil and not itemID and Auctionator and Auctionator.API and Auctionator.API.v1
     and Auctionator.API.v1.CreateShoppingList ~= nil
   window.shopping:SetShown(canList)
+  local crafts = key and not itemID and SelectedCrafts()
   if key and not itemID then
     window.favorite:SetText(ns.IsFavorite(key) and "Unfavorite" or "Favorite")
+    window.shopping:SetText(crafts and crafts > 1 and ("Shopping list x" .. crafts) or "Shopping list")
+    window.shopping:SetEnabled(crafts ~= nil)
   end
-  local lines = itemID and ns.DisenchantLines(itemID) or key and ns.BreakdownLines(key, state.sellTo, state.crafts)
+  local lines = itemID and ns.DisenchantLines(itemID) or key and ns.BreakdownLines(key, state.sellTo, crafts or 1)
   window.detail:SetText(lines and table.concat(lines, "\n") or DisenchantMode() and
     "Gear on the auction house worth more disenchanted than its price, from your last Auctionator " ..
     "scan. Select an item for what it disenchants into; with the auction house open, clicking it " ..
@@ -185,7 +221,7 @@ local function ColumnWidths(list)
         measure:SetText(col.text(e))
         widest = math.max(widest, measure:GetStringWidth())
       end
-      widths[col[1]] = math.min(col[3], math.ceil(widest) + 12)
+      widths[col[1]] = widest > 0 and math.min(col[3], math.ceil(widest) + 12) or 0
       spare = spare + col[3] - widths[col[1]]
     end
   end
@@ -200,7 +236,7 @@ local function Layout(widths)
     window.headers[i]:SetWidth(width)
     window.headers[i]:SetPoint("TOPLEFT", 14 + x, -60)
     for _, row in ipairs(rows) do
-      row.cells[col[1]]:SetWidth(width - 6)
+      row.cells[col[1]]:SetWidth(math.max(0, width - 6))
       row.cells[col[1]]:SetPoint("LEFT", x, 0)
     end
     x = x + width
@@ -227,6 +263,7 @@ local function SetRow(row, e)
     row.cells.perHour:SetText("")
     row.cells.margin:SetText("")
     row.cells.seconds:SetText("")
+    row.cells.crafts:SetText("")
     row.cells.profit:SetText(Money(e.profit, true))
   else
     local code = e.color and ns.ColorCodes[e.color]
@@ -247,7 +284,12 @@ function Update()
   window.professionDropdown:SetShown(not deMode)
   window.sellDropdown:Refresh(SellLabel())
   window.sellDropdown:SetShown(not deMode)
-  window.crafts:SetShown(not deMode) -- the batch size only applies to recipes
+  window.crafts:SetShown(not deMode) -- the batch only applies to recipes
+  window.batchDropdown:SetShown(not deMode)
+  window.each:SetShown(not deMode)
+  for _, mode in ipairs(BATCH_MODES) do
+    if mode[1] == state.batchMode then window.batchDropdown:Refresh(mode[2]) end
+  end
   window.craftDropdown:SetShown(not deMode)
   local searched, total = ns.MaterialScanProgress()
   window.scanButton:SetShown(not deMode)
@@ -257,7 +299,6 @@ function Update()
     if mode[1] == ns.CraftMode() then window.craftDropdown:Refresh(mode[2]) end
   end
   for _, header in ipairs(window.headers) do header:SetText(HeaderText(header.col)) end
-  window.shopping:SetText(state.crafts > 1 and ("Shopping list x" .. state.crafts) or "Shopping list")
 
   local list, tooHigh
   if deMode then
@@ -266,10 +307,18 @@ function Update()
   else
     local profession = state.profession or nil
     if profession == "main" then profession = ns.MainProfessions() end
-    list = ns.Rank(filter[1], profession, state.search, state.sellTo, state.crafts)
+    list = ns.Rank(filter[1], profession, state.search, state.sellTo, BatchSpec())
     for _, e in ipairs(list) do e.yellow = e.recipe.y end
   end
-  ns.SortRows(list, state.sortKey, state.ascending)
+  -- Batch columns sort by what they show.
+  local sortKey = state.sortKey
+  for _, col in ipairs(COLUMNS) do
+    if col.batch then
+      for _, e in ipairs(list) do e["t_" .. col[1]] = Total(e, e[col[1]]) end
+      if col[1] == sortKey then sortKey = "t_" .. sortKey end
+    end
+  end
+  ns.SortRows(list, sortKey, state.ascending)
   state.list = list
   Layout(ColumnWidths(list))
 
@@ -569,34 +618,59 @@ local function CreateWindow()
   shopping:SetSize(130, 22)
   shopping:SetPoint("LEFT", favorite, "RIGHT", 4, 0)
   shopping:SetText("Shopping list")
-  -- The batch size, in the top bar: it sets the whole list (batch columns, Gold/h, Time).
+  -- The batch, in the top bar since it sets the whole list (batch columns, Gold/h, Time): a number of
+  -- crafts, or gold to spend or earn (BATCH_MODES), and whether money columns show it all or each craft.
   local crafts = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
-  crafts:SetSize(40, 20)
-  crafts:SetPoint("LEFT", f.craftDropdown, "RIGHT", 16 - f.craftDropdown.inset, 0)
-  local craftsLabel = crafts:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  craftsLabel:SetPoint("BOTTOMLEFT", crafts, "TOPLEFT", 0, 1)
-  craftsLabel:SetText("Crafts")
-  crafts:SetAutoFocus(false)
-  crafts:SetNumeric(true)
-  crafts:SetMaxLetters(3)
-  crafts:SetText(state.crafts)
-  -- The batch size changes every row, so a new number redraws the list.
-  local function Commit()
-    local count = math.max(1, tonumber(crafts:GetText()) or 1)
-    crafts:SetText(count)
-    if count ~= state.crafts then
-      state.crafts = count
-      Update()
-    end
+  local function BoxText()
+    return state.batchMode == "crafts" and tostring(state.crafts) or string.format("%g", state.amount)
   end
+  f.batchDropdown = CreateDropdown(f, "ProfitBatchDropdown", 130, function() return BATCH_MODES end,
+    function() return state.batchMode end, function(value)
+      state.batchMode, state.offset = value, 0
+      crafts:SetText(BoxText())
+      Update()
+    end)
+  f.batchDropdown:SetPoint("LEFT", f.craftDropdown, "RIGHT", 6 - 2 * f.craftDropdown.inset, 0)
+  crafts:SetSize(50, 20)
+  crafts:SetPoint("LEFT", f.batchDropdown, "RIGHT", 10 - f.batchDropdown.inset, 0)
+  crafts:SetAutoFocus(false)
+  crafts:SetMaxLetters(6)
+  crafts:SetText(BoxText())
+  -- A new number changes every row, so it redraws the list. Crafts are whole, 1 to 999; gold may
+  -- have decimals ("2.5" or "2,5").
+  local function Commit()
+    local value = tonumber(((crafts:GetText() or ""):gsub(",", ".")))
+    local changed
+    if state.batchMode == "crafts" then
+      value = math.max(1, math.min(999, math.floor(value or state.crafts)))
+      changed, state.crafts = value ~= state.crafts, value
+    else
+      if not value or value <= 0 then value = state.amount end
+      changed, state.amount = value ~= state.amount, value
+    end
+    crafts:SetText(BoxText())
+    if changed then Update() end
+  end
+  local each = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+  each:SetSize(24, 24)
+  each:SetPoint("LEFT", crafts, "RIGHT", 6, 0)
+  local eachLabel = each:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  eachLabel:SetPoint("LEFT", each, "RIGHT", 0, 1)
+  eachLabel:SetText("Each")
+  each:SetScript("OnClick", function(self)
+    state.each = self:GetChecked() and true or false
+    Update()
+  end)
   crafts:SetScript("OnEnterPressed", crafts.ClearFocus)
   crafts:SetScript("OnEscapePressed", crafts.ClearFocus)
   crafts:SetScript("OnEditFocusLost", Commit)
   shopping:SetScript("OnClick", function()
     crafts:ClearFocus()
     Commit()
+    local count = SelectedCrafts()
+    if not count then return end
     local e = ns.Evaluate(state.selected, state.sellTo)
-    local ok, err = pcall(ns.CreateShoppingList, state.selected, state.crafts, e and e.revenue)
+    local ok, err = pcall(ns.CreateShoppingList, state.selected, count, e and e.revenue)
     if not ok then print("|cffffd100Profit:|r couldn't create the shopping list: " .. tostring(err)) end
   end)
   local function Tip(frame, text)
@@ -610,11 +684,13 @@ local function CreateWindow()
   Tip(shopping, "Create an Auctionator shopping list with the materials for the crafts in the box at " ..
     "the top. Materials you can make are replaced by what they're made from when making that many " ..
     "costs less than buying them.")
-  Tip(crafts, "Crafts in one batch. Profit, Cost, Sells for and Disenchant in the list are for all of " ..
-    "them, Time is how long they take and Gold/h their profit per hour; the shopping list buys for them. " ..
-    "Time counts the cast times of the recipe and the materials you make, plus a few seconds each time " ..
-    "you switch recipe.")
-  f.shopping, f.crafts = shopping, crafts
+  Tip(crafts, "Crafts: the same number of crafts for every recipe. Gold to spend: as many crafts of each " ..
+    "recipe as its materials fit in this much gold. Gold to earn: the fewest crafts of each recipe that make " ..
+    "this much profit. Materials cost what buying that many would. Profit, Cost, Sells for and Disenchant " ..
+    "are for the whole batch, Time is how long it takes and Gold/h its profit per hour; the shopping list " ..
+    "buys for it.")
+  Tip(each, "Show Profit, Cost, Sells for and Disenchant per craft instead of for the whole batch.")
+  f.shopping, f.crafts, f.each = shopping, crafts, each
 
   -- Searches the listed recipes' auction materials for all their auctions (ns.ScanMaterials).
   local scanButton = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
@@ -653,6 +729,7 @@ end
 -- redraw at most once per half second.
 local pending = false
 function ns.Refresh()
+  ns.ClearCraftsCache() -- prices or recordings changed
   if not (window and window:IsShown()) or pending then return end
   pending = true
   C_Timer.After(0.5, function()

@@ -39,11 +39,16 @@ In game, after an Auctionator scan:
   Enchanters also get **Disenchant from AH**: gear Auctionator has priced that's worth more
   disenchanted than it costs, leaving out items above your Enchanting skill. Clicking an item
   with the auction house open searches for it through Auctionator.
-  The **Crafts** box at the top sets the batch for the whole list: Profit, Cost, Sells for and
-  Disenchant are for that many crafts (their titles say how many, e.g. "Profit x20"), and **Time** is
-  how long they take.
+  The box at the top sets the batch for the whole list. With **Crafts**, every recipe gets that many
+  crafts; with **Gold to spend**, each recipe gets as many crafts as its materials fit in that much gold;
+  with **Gold to earn**, the fewest crafts that make that much profit (a **Crafts** column shows each
+  recipe's; "-" when none does within 999 crafts). Materials cost what buying that many would. Profit,
+  Cost, Sells for and Disenchant are for the whole batch (titled "Profit x20" or "Profit total"), or per
+  craft with **Each** ticked, and **Time** is how long the batch takes. So sorting by Profit with Gold to
+  spend shows what makes the most from your gold, and sorting by Time with Gold to earn the quickest way
+  to make that much.
   **Shopping list** in a recipe's details replaces the Auctionator list "Profit: <recipe>" with the
-  auction house materials for that many crafts. A material you can make
+  auction house materials for the selected recipe's batch. A material you can make
   is broken down into its own materials when making that many costs less than buying them, counting
   whole crafts (3 Bronze Bars take 2 smelts, so buying them can be cheaper); vendor materials are
   printed in chat. The crafted item is added last, with no quantity, so searching the list also

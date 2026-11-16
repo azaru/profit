@@ -774,7 +774,71 @@ end
 -- Recipes that make no item (enchants) or look unobtainable (data issues) are left out.
 -- Grey recipes are kept: they can still be profitable.
 -- `sellTo` is passed to ns.Evaluate.
--- With `crafts`, each row also gets perHour and short for a batch of that many (see ns.PerHour).
+-- How many crafts make a batch for a budget or a profit goal (`amount` copper), at the batch's own
+-- prices (ns.Batch: auctions bought cheapest first, whole crafts of the materials): "spend", the most
+-- whose materials cost at most `amount`; "earn", the fewest whose profit reaches it. nil when none
+-- does within MAX_CRAFTS, or a price is missing. Searches from the per-craft estimate. Answers are kept
+-- until ns.ClearCraftsCache (prices changed), since the window redraws often (scrolling, sorting).
+local MAX_CRAFTS = 999
+local craftsCache = {}
+function ns.ClearCraftsCache() craftsCache = {} end
+local CraftsFor
+function ns.CraftsFor(spellID, sellTo, mode, amount)
+  local key = table.concat({ spellID, sellTo or "", mode, amount, ns.CraftMode() }, ":")
+  if craftsCache[key] == nil then craftsCache[key] = CraftsFor(spellID, sellTo, mode, amount) or false end
+  return craftsCache[key] or nil
+end
+function CraftsFor(spellID, sellTo, mode, amount)
+  local revenue = ns.Evaluate(spellID, sellTo, 1).revenue
+  if mode == "earn" and not revenue then return nil end
+  local costs = {}
+  local function Cost(n)
+    if costs[n] == nil then costs[n] = ns.Batch(spellID, n, revenue).cost or false end
+    return costs[n] or nil
+  end
+  local function Fits(n)
+    local cost = Cost(n)
+    if not cost then return false end
+    if mode == "spend" then return cost <= amount end
+    return revenue * n - cost >= amount
+  end
+  -- Binary search between lo and hi, where Fits(lo) ~= Fits(hi): the last n that fits when spending,
+  -- the first when earning.
+  local function Between(lo, hi)
+    while hi - lo > 1 do
+      local mid = math.floor((lo + hi) / 2)
+      if Fits(mid) == (mode == "spend") then lo = mid else hi = mid end
+    end
+    return mode == "spend" and lo or hi
+  end
+  local one = Cost(1)
+  if not one then return nil end
+  if mode == "spend" then
+    if not Fits(1) then return nil end
+    local n = math.max(1, math.min(MAX_CRAFTS, math.floor(amount / math.max(one, 1))))
+    if not Fits(n) then return Between(1, n) end
+    while n < MAX_CRAFTS do -- whole crafts can make more fit than the estimate
+      local bigger = math.min(MAX_CRAFTS, n * 2)
+      if not Fits(bigger) then return Between(n, bigger) end
+      n = bigger
+    end
+    return n
+  end
+  if Fits(1) then return 1 end
+  local each = revenue - one
+  local lo, n = 1, each > 0 and math.max(2, math.min(MAX_CRAFTS, math.ceil(amount / each))) or 2
+  while not Fits(n) do -- dearer auctions can make it take more than the estimate, or never get there
+    -- Past a few crafts, whole crafts of the materials no longer lower the cost per craft, and
+    -- dearer auctions only raise it: losing money now means never getting there.
+    if n >= MAX_CRAFTS or (n >= 8 and revenue * n <= Cost(n)) then return nil end
+    lo, n = n, math.min(MAX_CRAFTS, n * 2)
+  end
+  return Between(lo, n)
+end
+
+-- With `crafts`, each row also gets perHour, short and seconds for a batch of that many (see ns.PerHour).
+-- `crafts` may instead be { mode = "spend" | "earn", amount = copper }: each row's batch is then
+-- ns.CraftsFor's, in e.crafts (nil when none fits; the row is priced for 1 craft, without a batch).
 function ns.Rank(filter, profession, search, sellTo, crafts)
   filter = filter or "mine"
   search = search and search ~= "" and search:lower() or nil
@@ -796,12 +860,14 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
       end
     end
     if include then
-      local e = ns.Evaluate(spellID, sellTo, crafts)
+      local n = crafts
+      if type(crafts) == "table" then n = ns.CraftsFor(spellID, sellTo, crafts.mode, crafts.amount) end
+      local e = ns.Evaluate(spellID, sellTo, n or 1)
       e.known, e.canLearn, e.color = ns.IsKnown(spellID), ns.CanLearn(spellID), ns.Color(spellID)
-      e.key, e.name = spellID, recipe.n
-      if crafts then
+      e.key, e.name, e.crafts = spellID, recipe.n, n
+      if n then
         local batch
-        e.perHour, batch = ns.PerHour(spellID, crafts, e.revenue, e.batch)
+        e.perHour, batch = ns.PerHour(spellID, n, e.revenue, e.batch)
         e.short, e.seconds = #batch.short > 0, batch.seconds
       end
       table.insert(rows, e)
