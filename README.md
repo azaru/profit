@@ -39,14 +39,16 @@ In game, after an Auctionator scan:
   Enchanters also get **Disenchant from AH**: gear Auctionator has priced that's worth more
   disenchanted than it costs, leaving out items above your Enchanting skill. Clicking an item
   with the auction house open searches for it through Auctionator.
+  The **Crafts** box at the top sets the batch for the whole list: Profit, Cost, Sells for and
+  Disenchant are for that many crafts (their titles say how many, e.g. "Profit x20"), and **Time** is
+  how long they take.
   **Shopping list** in a recipe's details replaces the Auctionator list "Profit: <recipe>" with the
-  auction house materials for the number of crafts in the box beside it. A material you can make
+  auction house materials for that many crafts. A material you can make
   is broken down into its own materials when making that many costs less than buying them, counting
   whole crafts (3 Bronze Bars take 2 smelts, so buying them can be cheaper); vendor materials are
   printed in chat. The crafted item is added last, with no quantity, so searching the list also
   refreshes its price.
-  The same box sets the batch for the **Gold/h** column: the profit of that many crafts divided by
-  the time they take, i.e. the cast times of the recipe and of the materials made along the way,
+  **Gold/h** is the batch's profit divided by its time: the cast times of the recipe and of the materials made along the way,
   plus 5 s for each recipe used (queued casts follow each other; switching recipe doesn't). Cast
   times come from the game's spell data. Auction materials for the batch cost what buying that many
   would: Profit keeps every auction of each material it sees (saved as `ProfitDB.market`, per realm and
@@ -59,7 +61,7 @@ In game, after an Auctionator scan:
   one at a time, skipping items Auctionator has no price for. The details say which materials have only Auctionator's lowest price. Auctions seen before
   Auctionator's latest full scan that are below its lowest price are taken as gone. A red "!" means
   fewer were listed than the batch needs; the rest are priced at the dearest auction seen.
-  Cost, Profit and the material lines in the details are per craft of that batch, so they agree with Gold/h.
+  Cost, Profit and the material lines in the details are per craft of that batch, so they agree with the list.
   The **Craft** dropdown next to the search box (saved as `ProfitDB.craftMode`) picks how
   materials you can make are handled, for Cost, Profit, Gold/h, the details and the shopping list:
   *cheapest* (the default) makes them when that costs less; *best gold/h* makes them only when that

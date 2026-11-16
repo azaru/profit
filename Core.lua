@@ -802,7 +802,7 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
       if crafts then
         local batch
         e.perHour, batch = ns.PerHour(spellID, crafts, e.revenue, e.batch)
-        e.short = #batch.short > 0
+        e.short, e.seconds = #batch.short > 0, batch.seconds
       end
       table.insert(rows, e)
     end

@@ -20,24 +20,34 @@ local SELL_TO = { { "auction", "Sell: AH" }, { "vendor", "Sell: Vendor" }, { "hi
 -- Materials you can make (ns.CraftMode): made when cheaper, made when that gives more gold per
 -- hour, or always bought.
 local CRAFT_MODES = { { "cheapest", "Craft: cheapest" }, { "goldh", "Craft: best gold/h" }, { "buy", "Craft: never" } }
+local Money, Total -- defined below; need state
 local RevenueText -- defined below; needs state
 local PerHourText -- defined below; needs Money
 local MarginText -- defined below; needs Money
+local TimeText -- defined below
 -- key, title, width, justify, title in "Disenchant from AH" ("" hides the column). fit: shrink to
 -- the widest value in the list (width is the most it takes), and give the rest to the "name" column;
--- text(e) is the cell's text when it isn't the colored money value.
+-- text(e) is the cell's text. batch: the money is for the whole batch in the box (Total), and the
+-- title says how many crafts that is. Sorting uses e[key], per craft: the same order.
 local COLUMNS = {
   { "favorite", "", 20, "CENTER", "" }, -- the favorite star (row.star), not text
-  { "profit", "Profit", 100, "RIGHT", "Profit", fit = true },
+  { "profit", "Profit", 100, "RIGHT", "Profit", fit = true, batch = true,
+    text = function(e) return Money(Total(e.profit), true) end },
   -- profit as a share of the cost (ns.Evaluate's margin): what each gold spent brings back
   { "margin", "%", 60, "RIGHT", "", fit = true, text = function(e) return MarginText(e) end },
   -- gold per hour for a batch of state.crafts (ns.PerHour); "!" when the last scan listed too few materials
   { "perHour", "Gold/h", 110, "RIGHT", "", fit = true, text = function(e) return PerHourText(e) end },
-  { "name", "Recipe", 160, "LEFT", "Item" },
+  -- how long the batch takes (ns.Batch's seconds)
+  { "seconds", "Time", 60, "RIGHT", "", fit = true, text = function(e) return TimeText(e) end },
+  { "name", "Recipe", 120, "LEFT", "Item" },
   { "yellow", "Skill", 110, "LEFT", "Skill" },
-  { "cost", "Cost", 90, "RIGHT", "Buy for" },
-  { "revenue", "Sells for", 130, "RIGHT", "Disenchant", fit = true, text = function(e) return RevenueText(e) end },
-  { "deProfit", "Disenchant", 90, "RIGHT", "" }, -- profit if disenchanted instead of sold
+  { "cost", "Cost", 110, "RIGHT", "Buy for", fit = true, batch = true,
+    text = function(e) return Money(Total(e.cost)) end },
+  { "revenue", "Sells for", 130, "RIGHT", "Disenchant", fit = true, batch = true,
+    text = function(e) return RevenueText(e) end },
+  -- profit if disenchanted instead of sold
+  { "deProfit", "Disenchant", 100, "RIGHT", "", fit = true, batch = true,
+    text = function(e) return Money(Total(e.deProfit), true) end },
 }
 local LIST_WIDTH = 0
 for _, c in ipairs(COLUMNS) do LIST_WIDTH = LIST_WIDTH + c[3] end
@@ -46,20 +56,34 @@ local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", s
   offset = 0, crafts = 1 }
 local rows, window, Update = {}
 
-local function Money(copper, colorSign)
+function Money(copper, colorSign)
   if not copper then return "|cff808080-|r" end
   local text = ns.FormatMoney(copper)
   if colorSign then return (copper < 0 and "|cffff4040" or "|cff40c040") .. text .. "|r" end
   return text
 end
 
+local function DisenchantMode() return FILTERS[state.filter][1] == "disenchant" end
+
+-- A recipe row's money for the batch in the box; items in Disenchant from AH are one each.
+function Total(copper)
+  if copper and not DisenchantMode() then return copper * state.crafts end
+  return copper
+end
+
+-- A column's title, with the batch size on batch columns: "Profit x20".
+local function HeaderText(col)
+  if DisenchantMode() then return col[5] end
+  return col[2] .. (col.batch and state.crafts > 1 and (" x" .. state.crafts) or "")
+end
+
 -- "Sells for": "v" marks an auction price below vendor value; with Sell: Highest, "(vendor)" marks
 -- rows where the vendor pays more.
 function RevenueText(e)
   if state.sellTo == "highest" and e.soldTo == "vendor" then
-    return Money(e.revenue) .. " |cffa0a0a0(vendor)|r"
+    return Money(Total(e.revenue)) .. " |cffa0a0a0(vendor)|r"
   end
-  return Money(e.revenue) .. (state.sellTo == "auction" and e.belowVendor and " |cffff4040v|r" or "")
+  return Money(Total(e.revenue)) .. (state.sellTo == "auction" and e.belowVendor and " |cffff4040v|r" or "")
 end
 
 function MarginText(e)
@@ -69,6 +93,15 @@ end
 
 function PerHourText(e)
   return Money(e.perHour, true) .. (e.short and " |cffff4040!|r" or "")
+end
+
+-- "45s", "2m 05s", "1h 05m"; "-" when a cast time is unknown.
+function TimeText(e)
+  local s = e.seconds and math.floor(e.seconds + 0.5)
+  if not s then return "|cff808080-|r" end
+  if s < 60 then return s .. "s" end
+  if s < 3600 then return string.format("%dm %02ds", math.floor(s / 60), s % 60) end
+  return string.format("%dh %02dm", math.floor(s / 3600), math.floor(s % 3600 / 60))
 end
 
 -- Profession dropdown choices: the character's own professions, or every profession for
@@ -114,8 +147,6 @@ local function SkillText(e)
   return code and ("|c" .. code .. text .. "|r") or text
 end
 
-local function DisenchantMode() return FILTERS[state.filter][1] == "disenchant" end
-
 -- key is a recipe's spell ID, or "item:<id>" for an item in Disenchant from AH.
 local function ShowDetail(key)
   state.selected = key
@@ -148,10 +179,10 @@ local function ColumnWidths(list)
     widths[col[1]] = col[3]
     if col.fit then
       local measure = window.measure
-      measure:SetText(col[2])
+      measure:SetText(HeaderText(col))
       local widest = measure:GetStringWidth()
       for _, e in ipairs(list) do
-        measure:SetText(col.text and col.text(e) or Money(e[col[1]], true))
+        measure:SetText(col.text(e))
         widest = math.max(widest, measure:GetStringWidth())
       end
       widths[col[1]] = math.min(col[3], math.ceil(widest) + 12)
@@ -195,17 +226,16 @@ local function SetRow(row, e)
     row.cells.deProfit:SetText("")
     row.cells.perHour:SetText("")
     row.cells.margin:SetText("")
+    row.cells.seconds:SetText("")
+    row.cells.profit:SetText(Money(e.profit, true))
   else
     local code = e.color and ns.ColorCodes[e.color]
     row.cells.name:SetText(code and ("|c" .. code .. e.name .. "|r") or e.name)
     row.cells.yellow:SetText(SkillText(e))
-    row.cells.cost:SetText(Money(e.cost))
-    row.cells.revenue:SetText(RevenueText(e))
-    row.cells.deProfit:SetText(Money(e.deProfit, true))
-    row.cells.perHour:SetText(PerHourText(e))
-    row.cells.margin:SetText(MarginText(e))
+    for _, col in ipairs(COLUMNS) do
+      if col.text then row.cells[col[1]]:SetText(col.text(e)) end
+    end
   end
-  row.cells.profit:SetText(Money(e.profit, true))
 end
 
 function Update()
@@ -226,7 +256,8 @@ function Update()
   for _, mode in ipairs(CRAFT_MODES) do
     if mode[1] == ns.CraftMode() then window.craftDropdown:Refresh(mode[2]) end
   end
-  for _, header in ipairs(window.headers) do header:SetText(deMode and header.col[5] or header.col[2]) end
+  for _, header in ipairs(window.headers) do header:SetText(HeaderText(header.col)) end
+  window.shopping:SetText(state.crafts > 1 and ("Shopping list x" .. state.crafts) or "Shopping list")
 
   local list, tooHigh
   if deMode then
@@ -408,6 +439,7 @@ local function CreateWindow()
         state.ascending = not state.ascending
       else
         state.sortKey, state.ascending = col[1], col[1] == "name" or col[1] == "yellow" or col[1] == "cost"
+          or col[1] == "seconds"
       end
       Update()
     end)
@@ -534,17 +566,21 @@ local function CreateWindow()
 
   -- Shopping list for this many crafts, with crafted materials broken down (ns.CreateShoppingList).
   local shopping = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-  shopping:SetSize(100, 22)
+  shopping:SetSize(130, 22)
   shopping:SetPoint("LEFT", favorite, "RIGHT", 4, 0)
   shopping:SetText("Shopping list")
+  -- The batch size, in the top bar: it sets the whole list (batch columns, Gold/h, Time).
   local crafts = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
-  crafts:SetSize(32, 20)
-  crafts:SetPoint("LEFT", shopping, "RIGHT", 10, 0) -- the template's border sits left of the box
+  crafts:SetSize(40, 20)
+  crafts:SetPoint("LEFT", f.craftDropdown, "RIGHT", 16 - f.craftDropdown.inset, 0)
+  local craftsLabel = crafts:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  craftsLabel:SetPoint("BOTTOMLEFT", crafts, "TOPLEFT", 0, 1)
+  craftsLabel:SetText("Crafts")
   crafts:SetAutoFocus(false)
   crafts:SetNumeric(true)
   crafts:SetMaxLetters(3)
   crafts:SetText(state.crafts)
-  -- The batch size changes Gold/h for every row, so a new number redraws the list.
+  -- The batch size changes every row, so a new number redraws the list.
   local function Commit()
     local count = math.max(1, tonumber(crafts:GetText()) or 1)
     crafts:SetText(count)
@@ -571,11 +607,13 @@ local function CreateWindow()
     end)
     frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
   end
-  Tip(shopping, "Create an Auctionator shopping list with the materials for the number of crafts " ..
-    "on the right. Materials you can make are replaced by what they're made from when making that many " ..
+  Tip(shopping, "Create an Auctionator shopping list with the materials for the crafts in the box at " ..
+    "the top. Materials you can make are replaced by what they're made from when making that many " ..
     "costs less than buying them.")
-  Tip(crafts, "Crafts in one batch, for the shopping list and Gold/h. Gold/h counts the cast times of " ..
-    "the recipe and the materials you make, plus a few seconds each time you switch recipe.")
+  Tip(crafts, "Crafts in one batch. Profit, Cost, Sells for and Disenchant in the list are for all of " ..
+    "them, Time is how long they take and Gold/h their profit per hour; the shopping list buys for them. " ..
+    "Time counts the cast times of the recipe and the materials you make, plus a few seconds each time " ..
+    "you switch recipe.")
   f.shopping, f.crafts = shopping, crafts
 
   -- Searches the listed recipes' auction materials for all their auctions (ns.ScanMaterials).
