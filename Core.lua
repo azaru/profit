@@ -779,20 +779,21 @@ end
 -- whose materials cost at most `amount`; "earn", the fewest whose profit reaches it. When none does,
 -- nil and why: "price" (a price is missing), "budget" (one craft costs more), "max" (it takes more than
 -- MAX_CRAFTS), "market" (dearer auctions eat the profit first) or "loss" (no batch makes a profit).
--- Searches from the per-craft estimate. Answers are kept until ns.ClearCraftsCache (prices changed),
--- since the window redraws often (scrolling, sorting).
+-- Searches from the per-craft estimate. Answers are kept while one craft's sale and cost stay the same
+-- (Auctionator doesn't announce every price it saves) and until ns.ClearCraftsCache (auctions seen).
 local MAX_CRAFTS = 999
 ns.MAX_CRAFTS = MAX_CRAFTS
 local craftsCache = {}
 function ns.ClearCraftsCache() craftsCache = {} end
 local CraftsFor
 function ns.CraftsFor(spellID, sellTo, mode, amount)
-  local key = table.concat({ spellID, sellTo or "", mode, amount, ns.CraftMode() }, ":")
-  if craftsCache[key] == nil then craftsCache[key] = { CraftsFor(spellID, sellTo, mode, amount) } end
+  local one = ns.Evaluate(spellID, sellTo, 1)
+  local key = table.concat({ spellID, sellTo or "", mode, amount, ns.CraftMode(), one.revenue or "",
+    one.cost or "" }, ":")
+  if craftsCache[key] == nil then craftsCache[key] = { CraftsFor(spellID, mode, amount, one.revenue) } end
   return craftsCache[key][1], craftsCache[key][2]
 end
-function CraftsFor(spellID, sellTo, mode, amount)
-  local revenue = ns.Evaluate(spellID, sellTo, 1).revenue
+function CraftsFor(spellID, mode, amount, revenue)
   if mode == "earn" and not revenue then return nil, "price" end
   local costs = {}
   local function Cost(n)

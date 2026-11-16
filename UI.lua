@@ -298,6 +298,21 @@ local function SetRow(row, e)
   end
 end
 
+-- The visible rows of state.list from state.offset; scrolling only needs this.
+local function DrawRows()
+  for i, row in ipairs(rows) do
+    local e = state.list and state.list[state.offset + i]
+    row.e = e
+    if e then
+      SetRow(row, e)
+      if e.key == state.selected then row:LockHighlight() else row:UnlockHighlight() end
+      row:Show()
+    else
+      row:Hide()
+    end
+  end
+end
+
 function Update()
   if not window then return end
   local filter = FILTERS[state.filter]
@@ -350,18 +365,7 @@ function Update()
   window.scroll:SetMinMaxValues(0, maxOffset)
   window.scroll:SetValue(state.offset)
   if maxOffset > 0 then window.scroll:Show() else window.scroll:Hide() end
-
-  for i, row in ipairs(rows) do
-    local e = list[state.offset + i]
-    row.e = e
-    if e then
-      SetRow(row, e)
-      if e.key == state.selected then row:LockHighlight() else row:UnlockHighlight() end
-      row:Show()
-    else
-      row:Hide()
-    end
-  end
+  DrawRows()
 
   local priced = 0
   for _, e in ipairs(list) do if e.profit then priced = priced + 1 end end
@@ -608,7 +612,7 @@ local function CreateWindow()
   track:SetColorTexture(0, 0, 0, 0.4)
   scroll:SetScript("OnValueChanged", function(_, value)
     value = math.floor(value + 0.5)
-    if value ~= state.offset then state.offset = value Update() end
+    if value ~= state.offset then state.offset = value DrawRows() end
   end)
   f.scroll = scroll
   f:EnableMouseWheel(true)
