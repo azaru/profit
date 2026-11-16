@@ -42,7 +42,8 @@ In game, after an Auctionator scan:
   The box at the top sets the batch for the whole list. With **Crafts**, every recipe gets that many
   crafts; with **Gold to spend**, each recipe gets as many crafts as its materials fit in that much gold;
   with **Gold to earn**, the fewest crafts that make that much profit (a **Crafts** column shows each
-  recipe's; "-" when none does within 999 crafts). Materials cost what buying that many would. Profit,
+  recipe's: ">999" when it takes more crafts, "-" when it can't, e.g. it loses money or the auctions seen
+  run out first; its details say why). Materials cost what buying that many would. Profit,
   Cost, Sells for and Disenchant are for the whole batch (titled "Profit x20" or "Profit total"), or per
   craft with **Each** ticked, and **Time** is how long the batch takes. So sorting by Profit with Gold to
   spend shows what makes the most from your gold, and sorting by Time with Gold to earn the quickest way

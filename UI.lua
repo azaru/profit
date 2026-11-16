@@ -91,7 +91,22 @@ end
 
 function CraftsText(e)
   if DisenchantMode() or state.batchMode == "crafts" then return "" end
-  return e.crafts and tostring(e.crafts) or "|cff808080-|r"
+  if e.crafts then return tostring(e.crafts) end
+  return e.noBatch == "max" and ("|cffff4040>" .. ns.MAX_CRAFTS .. "|r") or "|cffff4040-|r"
+end
+
+-- Why a recipe has no batch for the gold to spend or earn (ns.CraftsFor), for its details.
+local NO_BATCH = {
+  price = "a material or the crafted item has no price",
+  budget = "one craft costs more than that",
+  max = "it takes more than " .. ns.MAX_CRAFTS .. " crafts",
+  market = "the auctions seen run out, or get too dear, before it gets there",
+  loss = "it loses money",
+}
+local function NoBatchText(e)
+  local gold = ns.FormatMoney(math.floor(state.amount * 10000 + 0.5))
+  return string.format(state.batchMode == "spend" and "No batch for %s: %s." or "Doesn't make %s: %s.",
+    gold, NO_BATCH[e.noBatch] or "no price")
 end
 
 -- What Rank prices each recipe's batch for (see ns.Rank).
@@ -195,6 +210,14 @@ local function ShowDetail(key)
     window.shopping:SetEnabled(crafts ~= nil)
   end
   local lines = itemID and ns.DisenchantLines(itemID) or key and ns.BreakdownLines(key, state.sellTo, crafts or 1)
+  -- Without a batch for the gold, say why; the details are then for 1 craft.
+  if lines and not crafts and not itemID then
+    for _, e in ipairs(state.list or {}) do
+      if e.key == key and e.noBatch then
+        table.insert(lines, 2, "|cffff4040" .. NoBatchText(e) .. " Below: 1 craft.|r")
+      end
+    end
+  end
   window.detail:SetText(lines and table.concat(lines, "\n") or DisenchantMode() and
     "Gear on the auction house worth more disenchanted than its price, from your last Auctionator " ..
     "scan. Select an item for what it disenchants into; with the auction house open, clicking it " ..
@@ -352,6 +375,13 @@ function Update()
     window.status:SetText("No favorites yet: point at a recipe and click the star on its left.")
   elseif #list == 0 and filter[1] ~= "all" and not hasSkills then
     window.status:SetText("No professions detected yet: open one of your profession windows, or switch to All recipes.")
+  elseif state.batchMode ~= "crafts" then
+    local without = 0
+    for _, e in ipairs(list) do if not e.crafts then without = without + 1 end end
+    window.status:SetText(string.format("%d recipes, %d with a batch %s %s. " ..
+      "|cffff4040>%d|r: it takes more crafts; |cffff4040-|r: it can't (select it for why).", #list, #list - without,
+      state.batchMode == "spend" and "for" or "making", ns.FormatMoney(math.floor(state.amount * 10000 + 0.5)),
+      ns.MAX_CRAFTS))
   else
     window.status:SetText(string.format("%d recipes, %d fully priced. Colors show your skill-up chance%s. " ..
       "Data build %s.", #list, priced, state.sellTo == "auction" and "; \"v\" = sells for less than vendor value"
