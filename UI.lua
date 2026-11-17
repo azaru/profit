@@ -955,6 +955,10 @@ local function CreateWindow()
     Commit()
     local count = SelectedCrafts()
     if not count then return end
+    -- Prices may have changed since the details were drawn (Profit hears of some changes late, or not at
+    -- all, like AHledger's), and buying or making a material can be a close call: redraw them from the
+    -- same prices as the list, so they show what it buys.
+    ShowDetail(state.selected)
     local e = ns.Evaluate(state.selected, state.sellTo)
     local ok, err = pcall(ns.CreateShoppingList, state.selected, count, e and e.revenue)
     if not ok then print("|cffffd100Profit:|r couldn't create the shopping list: " .. tostring(err)) end
