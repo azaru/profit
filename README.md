@@ -48,8 +48,8 @@ In game, after an Auctionator scan:
   With Forever Leveling BiS installed, tabs
   under the window switch between **Crafts** (all of the above) and **Upgrades**: gear Auctionator has
   priced that BiS scores as an upgrade you can wear now, for your main spec over what you wear (its public
-  API, `ForeverLevelingBiS_API.GetGain`). **Gain** is that score, **Per gold** the gain for each gold of
-  the price; point at an item for its tooltip, click it to search for it. BiS scores items with random
+  API, `ForeverLevelingBiS_API.GetGain`). **Gain** is that score, **%** the gain as a share of what it replaces
+  (as BiS's tooltip shows it; "-" for an empty slot), **Per gold** the gain for each gold of the price; point at an item for its tooltip, click it to search for it. BiS scores items with random
   suffixes ("(random)") without one, so the suffix adds to the gain. **Slot** and **Max gold** at the top
   narrow the list (saved per character, like the rest of the window). Each tab keeps its own sort.
   The box at the top sets the batch for the whole list. With **Crafts**, every recipe gets that many

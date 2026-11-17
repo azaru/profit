@@ -1098,6 +1098,14 @@ end
 
 local MIN_GAIN = 0.05 -- the gain BiS's tooltips show as an upgrade
 
+-- The gain as a share of what the item replaces, as BiS's tooltip shows it ("+6.1 (+8%)"): what it
+-- replaces scores the item's score less the gain. nil for an empty slot (nothing to compare with).
+local function GainPercent(itemID, gain)
+  local ok, score = pcall(ForeverLevelingBiS_API.ScoreItem, itemID)
+  local base = ok and type(score) == "number" and gain and score - gain
+  return base and base > 0 and gain / base * 100 or nil
+end
+
 local function SlotName(itemID)
   local ok, _, _, _, equipLoc = pcall(GetItemInfoInstant, itemID)
   return ok and equipLoc and _G[equipLoc] or "?"
@@ -1149,7 +1157,7 @@ local function AllUpgrades()
         if ok and loading then
           RequestItem(itemID)
         elseif ok then
-          scored = { gain = gain or false, key = key }
+          scored = { gain = gain or false, key = key, pct = gain and gain >= MIN_GAIN and GainPercent(itemID, gain) }
           gains[itemID] = scored
         end
       end
@@ -1159,7 +1167,8 @@ local function AllUpgrades()
       local price = AuctionPrice(itemID)
       if price and price > 0 then
         table.insert(rows, { key = "item:" .. itemID, itemID = itemID, name = ns.ItemDisplayName(itemID),
-          slot = SlotName(itemID), cost = price, gain = gain, perGold = gain / price * 10000, suffix = suffixed[itemID] })
+          slot = SlotName(itemID), cost = price, gain = gain, pct = scored.pct, perGold = gain / price * 10000,
+          suffix = suffixed[itemID] })
       end
     end
   end
@@ -1186,7 +1195,9 @@ function ns.UpgradeLines(itemID)
   add("|cffffd100%s|r", ns.ItemDisplayName(itemID))
   add("Slot: %s", SlotName(itemID))
   add("Auction price: %s", FormatMoney(price))
-  add("Gain over what you wear: %s", gain and string.format("+%.1f", gain) or "unknown")
+  local pct = gain and GainPercent(itemID, gain)
+  add("Gain over what you wear: %s", gain and (string.format("+%.1f", gain) ..
+    (pct and string.format(" (+%d%%)", math.floor(pct + 0.5)) or " (fills an empty slot)")) or "unknown")
   if gain and price and price > 0 then add("Gain per gold: %.2f", gain / price * 10000) end
   if SuffixedItemIDs()[itemID] then
     add(" ")
@@ -1449,7 +1460,7 @@ local API_FEATURES = {
   { "Patterns in quick scans", { "Auctionator scan event", "Auctionator.EventBus.Register",
     "Auctionator.IncrementalScan.Events.ScanComplete" }, optional = true },
   { "Upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain", "ForeverLevelingBiS_API.OnChanged",
-    "ForeverLevelingBiS_API.GetSpec", "GetInventoryItemLink", "UnitLevel" },
+    "ForeverLevelingBiS_API.GetSpec", "ForeverLevelingBiS_API.ScoreItem", "GetInventoryItemLink", "UnitLevel" },
     optional = true },
   { "Window tabs", { "panel tabs", "C_XMLUtil.GetTemplateInfo", "PanelTemplates_SetNumTabs", "PanelTemplates_SetTab" },
     { "Classic tabs", "PanelTemplates_SetNumTabs", "PanelTemplates_SetTab" }, optional = true },

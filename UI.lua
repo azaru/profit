@@ -60,7 +60,9 @@ local TABS = { { "crafts", "Crafts" }, { "upgrades", "Upgrades" } }
 -- The Upgrades tab's columns: COLUMNS key -> { title, text(e) }; the other columns are empty there.
 local UPGRADE_COLUMNS = {
   profit = { "Gain", function(e) return string.format("|cff40c040+%.1f|r", e.profit) end },
-  margin = { "Per gold", function(e) return string.format("%.2f", e.margin) end },
+  -- the gain as a share of what it replaces ("-" for an empty slot)
+  margin = { "%", function(e) return e.margin and string.format("+%d%%", math.floor(e.margin + 0.5)) or "|cff808080-|r" end },
+  perHour = { "Per gold", function(e) return string.format("%.2f", e.perHour) end },
   -- "(random)": its gain leaves out the random suffix (ns.Upgrades)
   name = { "Item", function(e) return e.suffix and (e.name .. " |cffa0a0a0(random)|r") or e.name end },
   yellow = { "Slot" },
@@ -432,7 +434,7 @@ function Update()
       if (state.upSlot and e.slot ~= state.upSlot) or (maxCopper and e.cost > maxCopper) then
         hidden = hidden + 1
       else
-        e.profit, e.margin, e.yellow = e.gain, e.perGold, e.slot
+        e.profit, e.margin, e.perHour, e.yellow = e.gain, e.pct, e.perGold, e.slot
         table.insert(list, e)
       end
     end
@@ -474,7 +476,8 @@ function Update()
   for name in pairs(ns.ProfessionNames) do if ns.SkillLevel(name) then hasSkills = true end end
   if UpgradesTab() then
     window.status:SetText(string.format("%d upgrades on the auction house%s, from your last Auctionator scan. " ..
-      "Gain: Forever Leveling BiS's score over what you wear. Per gold: gain for each gold of price.", #list,
+      "Gain: Forever Leveling BiS's score over what you wear (%%: as a share of it). Per gold: gain for each gold " ..
+      "of price.", #list,
       hidden > 0 and string.format(" (%d more hidden by the filters)", hidden) or ""))
   elseif deMode then
     window.status:SetText(string.format("%d items worth more disenchanted than their auction price%s. " ..
