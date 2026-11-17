@@ -45,7 +45,8 @@ In game, after an Auctionator scan:
   (the limits are set in `/prof config`, saved as `ProfitDB.paceDays`); the details show both numbers.
   The details also show AHledger's usual price (median over 7 days, else 30) and its 30-day range, in red
   when Auctionator's price is more than 50% above it, since a listing that high may not sell; in the list, a red
-  **^** after Sells for, and Stock turns red (its pace was at the usual price). **Sell: Safe** (with AHledger)
+  **^** after Sells for, and Stock turns red (its pace was at the usual price; not with Sell: Safe, which counts
+  the usual price). **Sell: Safe** (with AHledger)
   counts the auction house only for items that sell fast (green Stock), at the lower of Auctionator's and the usual
   price, else the vendor price ("none" when vendors don't buy it), so sorting by Profit ranks low-risk crafts. For a
   craft sold on the auction house, the details say what's left if it doesn't sell: its vendor price, less the

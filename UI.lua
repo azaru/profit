@@ -177,14 +177,14 @@ end
 
 -- "Sells for": "v" marks an auction price below vendor value; with Sell: Highest, "(vendor)" marks
 -- rows where the vendor pays more (and with Sell: Safe, "none" where neither counts); "^" marks an auction price
--- far above AHledger's usual one (ns.UsualPrice).
+-- far above AHledger's usual one (ns.UsualPrice), except with Safe, which counts the usual one.
 function RevenueText(e)
   if e.soldTo == "nothing" then return "|cffa0a0a0none|r" end
   if (state.sellTo == "highest" or state.sellTo == "safe") and e.soldTo == "vendor" then
     return Money(Total(e, e.revenue, "revenue")) .. " |cffa0a0a0(vendor)|r"
   end
   return Money(Total(e, e.revenue, "revenue")) .. (state.sellTo == "auction" and e.belowVendor and " |cffff4040v|r" or "")
-    .. (e.soldTo == "auction" and e.overUsual and " |cffff4040^|r" or "")
+    .. (e.soldTo == "auction" and e.overUsual and state.sellTo ~= "safe" and " |cffff4040^|r" or "")
 end
 
 -- "0.3d", colored by ns.PaceTier: green, white, yellow, grey. Red when the auction price is far above the
