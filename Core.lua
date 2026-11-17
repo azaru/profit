@@ -91,7 +91,13 @@ function ns.Pace(itemID)
   return { listed = listed, perDay = perDay, days = perDay > 0 and (listed + 1) / perDay or math.huge }
 end
 
--- How far over AHledger's usual price an auction price gets a warning in recipe details.
+-- What an item usually goes for in AHledger (median over 7 days, else 30), and its price row; nil without one.
+function ns.UsualPrice(itemID)
+  local p = AHledgerAPI and AHledgerAPI.GetPrice and AHledgerAPI.GetPrice(itemID)
+  local usual = p and (p.median7d or p.median30d)
+  if usual and usual > 0 then return usual, p end
+end
+-- How far over the usual price an auction price gets a warning ("^" in the list, red in recipe details).
 local HIGH_PRICE = 1.5
 
 -- The days of stock where the Stock column's colors end: { fast, steady, slow }, set in Options.
@@ -345,6 +351,9 @@ function ns.Evaluate(spellID, sellTo, crafts)
       result.ahRevenue = price * count * (1 - AH_CUT)
       -- Selling to a vendor pays more than the auction house would.
       result.belowVendor = result.vendorValue ~= nil and result.ahRevenue < result.vendorValue
+      -- How many times the usual price it's listed at, when that's HIGH_PRICE or more: it may not sell.
+      local usual = ns.UsualPrice(itemID)
+      result.overUsual = usual and price > usual * HIGH_PRICE and price / usual or nil
     end
     local ah, vendor = result.ahRevenue, result.vendorValue
     if sellTo == "vendor" then
@@ -1360,19 +1369,18 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     if pace then
       add("Pace: %d listed, ~%s sold a day: %s with yours (%s)", pace.listed, pace.perDay >= 10
         and string.format("%d", pace.perDay) or string.format("%.1f", pace.perDay), pace.days == math.huge
-        and "never" or string.format("%.1f days", pace.days), ns.PaceNames[ns.PaceTier(pace.days)])
+        and "never" or string.format("%.1f days", pace.days), ns.PaceNames[ns.PaceTier(pace.days)] ..
+        (e.overUsual and " at its usual price" or ""))
     end
     -- AHledger's medians, to tell a price listed far above what the item usually goes for.
-    local ah = AHledgerAPI and AHledgerAPI.GetPrice and AHledgerAPI.GetPrice(r.m[1])
-    local usual = ah and (ah.median7d or ah.median30d)
+    local usual, ah = ns.UsualPrice(r.m[1])
     if usual then
       add("Usual price: %s (median over %s)%s", FormatMoney(usual), ah.median7d and "7 days" or "30 days",
         ah.low30d and ah.high30d and string.format(", 30 days %s to %s", FormatMoney(ah.low30d),
         FormatMoney(ah.high30d)) or "")
-      local now = AuctionPrice(r.m[1])
-      if now and now > usual * HIGH_PRICE then
-        add("  |cffff4040Auctionator's price %s is %d%% above it: it may not sell at that.|r", FormatMoney(now),
-          math.floor((now / usual - 1) * 100 + 0.5))
+      if e.overUsual then
+        add("  |cffff4040Auctionator's price %s is %d%% above it: it may not sell at that.|r",
+          FormatMoney(AuctionPrice(r.m[1])), math.floor((e.overUsual - 1) * 100 + 0.5))
       end
     end
     if pace or usual then add("|cffa0a0a0%s|r", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)") end

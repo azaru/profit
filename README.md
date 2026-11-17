@@ -44,7 +44,8 @@ In game, after an Auctionator scan:
   between players' scans, so on the high side): green under 1 day, white under 3, yellow under 14, grey beyond
   (the limits are set in `/prof config`, saved as `ProfitDB.paceDays`); the details show both numbers.
   The details also show AHledger's usual price (median over 7 days, else 30) and its 30-day range, in red
-  when Auctionator's price is more than 50% above it, since a listing that high may not sell.
+  when Auctionator's price is more than 50% above it, since a listing that high may not sell; in the list, a red
+  **^** after Sells for, and Stock turns red (its pace was at the usual price).
   Recipe names are colored by skill-up chance at your skill; grey recipes are listed too,
   since they can still be profitable. The Disenchant column is the profit from disenchanting
   the crafted item instead of selling it, using the expected value of its materials.

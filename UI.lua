@@ -174,20 +174,22 @@ local function SelectedCrafts()
 end
 
 -- "Sells for": "v" marks an auction price below vendor value; with Sell: Highest, "(vendor)" marks
--- rows where the vendor pays more.
+-- rows where the vendor pays more; "^" marks an auction price far above AHledger's usual one (ns.UsualPrice).
 function RevenueText(e)
   if state.sellTo == "highest" and e.soldTo == "vendor" then
     return Money(Total(e, e.revenue, "revenue")) .. " |cffa0a0a0(vendor)|r"
   end
   return Money(Total(e, e.revenue, "revenue")) .. (state.sellTo == "auction" and e.belowVendor and " |cffff4040v|r" or "")
+    .. (e.soldTo == "auction" and e.overUsual and " |cffff4040^|r" or "")
 end
 
--- "0.3d", colored by ns.PaceTier: green, white, yellow, grey.
+-- "0.3d", colored by ns.PaceTier: green, white, yellow, grey. Red when the auction price is far above the
+-- usual one (e.overUsual): the pace was at the usual price, so it says nothing about selling at this one.
 local PACE_COLORS = { "|cff40c040", "|cffffffff", "|cffffd100", "|cff808080" }
 function StockText(e)
   local days = e.stock
   if not days then return "" end
-  return PACE_COLORS[ns.PaceTier(days)] .. (days >= 100 and ">99d" or days < 10 and string.format("%.1fd", days)
+  return (e.overUsual and e.soldTo == "auction" and "|cffff4040" or PACE_COLORS[ns.PaceTier(days)]) .. (days >= 100 and ">99d" or days < 10 and string.format("%.1fd", days)
     or string.format("%dd", math.floor(days))) .. "|r"
 end
 
@@ -300,7 +302,8 @@ local function ShowDetail(key)
     "left of a recipe to add it to your favorites. After a recipe's skill, a book: your skill is enough to " ..
     "learn it at its trainer (dim: not yet); a coin: its pattern was on the auction house in Auctionator's " ..
     "last full scan (dim: seen before, but not in that scan). Stock, with AHledger installed: days for what's listed of " ..
-    "the item, plus yours, to sell (green fast, white steady, yellow slow, grey barely; set in Options).")
+    "the item, plus yours, to sell (green fast, white steady, yellow slow, grey barely; set in Options); a red ^ after " ..
+    "Sells for: the price is over 50% above what it usually sells for.")
   window.detailChild:SetHeight(math.max(1, window.detail:GetStringHeight()))
   -- A new selection starts at the top; redraws of the same one keep the scroll position.
   if key ~= window.detailKey then window.detailScroll:SetVerticalScroll(0) end
