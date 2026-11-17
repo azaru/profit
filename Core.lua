@@ -81,15 +81,30 @@ local function AuctionAge(itemID)
   return ok and age or nil
 end
 
--- Days since Auctionator last saw any of a recipe's patterns on the auction house; nil if never.
-function ns.PatternAge(spellID)
-  local r = ns.Recipes[spellID]
-  local freshest
+-- The latest full scan's patterns (SavePatternScan), for this realm and faction; nil before one.
+local function PatternScan()
+  return ProfitDB and ProfitDB.patternScan and ProfitDB.patternScan[(GetRealmName() or "") .. "-" ..
+    (UnitFactionGroup("player") or "")]
+end
+
+-- Whether one of a recipe's patterns is on the auction house: "listed" when it was in Auctionator's
+-- latest full scan, "seen" when Auctionator saw it before but not then, nil when never.
+function ns.PatternState(spellID)
+  local r, scan = ns.Recipes[spellID], PatternScan()
+  local state
   for i = 1, r and r.ri and #r.ri or 0, 2 do
-    local age = AuctionPrice(r.ri[i]) and AuctionAge(r.ri[i])
-    if age and (not freshest or age < freshest) then freshest = age end
+    if scan and scan.items[r.ri[i]] then return "listed" end
+    if AuctionPrice(r.ri[i]) then state = "seen" end
   end
-  return freshest
+  return state
+end
+
+-- "45 min", "3 h", "2 days".
+local function Ago(seconds)
+  if seconds < 3600 then return math.max(1, math.floor(seconds / 60)) .. " min" end
+  if seconds < 86400 then return math.floor(seconds / 3600) .. " h" end
+  local days = math.floor(seconds / 86400)
+  return days .. (days == 1 and " day" or " days")
 end
 
 local function Recorded(section, key)
@@ -399,8 +414,38 @@ end
 -- A full scan sees every auction, so it replaces what was kept. Only the full scan that reads every
 -- auction (legacy auction house, or "Use alternate slower scan mode" in Auctionator's Advanced options
 -- on the modern one) fires this; the fast one sees only each item's lowest price and total.
+-- Which patterns (recipe items) were on the auction house in Auctionator's latest full scan, of either
+-- kind, per realm and faction: ProfitDB.patternScan[MarketKey()] = { time, items = { [itemID] = true } }.
+-- Entries are auctions (auctionInfo/replicateInfo, item ID at 17) or browse results (itemKey).
+local patternItems
+local function SavePatternScan(entries)
+  if not patternItems then
+    patternItems = {}
+    for _, r in pairs(ns.Recipes) do
+      for i = 1, r.ri and #r.ri or 0, 2 do patternItems[r.ri[i]] = true end
+    end
+  end
+  local present = {}
+  for _, entry in ipairs(entries) do
+    if type(entry) == "table" then
+      local info = entry.replicateInfo or entry.auctionInfo
+      local itemID = type(info) == "table" and info[17] or type(entry.itemKey) == "table" and entry.itemKey.itemID
+      if patternItems[itemID] then present[itemID] = true end
+    end
+  end
+  ProfitDB.patternScan = ProfitDB.patternScan or {}
+  ProfitDB.patternScan[MarketKey()] = { time = time(), items = present }
+end
+
 local function OnFullScan(rawFullScan)
   SaveMarket(Rungs(rawFullScan))
+  SavePatternScan(rawFullScan)
+  ns.Refresh()
+end
+
+-- Auctionator's quick full scan (browse results, no single auctions) on the modern auction house.
+local function OnQuickScan(rawScan)
+  SavePatternScan(rawScan)
   ns.Refresh()
 end
 
@@ -514,6 +559,12 @@ function ns.WatchMarket()
     Auctionator.EventBus:Register({ ReceiveEvent = function(_, _, rawFullScan)
       if type(rawFullScan) == "table" then onFullScan(rawFullScan) end
     end }, { Auctionator.FullScan.Events.ScanComplete })
+  end)
+  local onQuickScan = Safely(OnQuickScan)
+  pcall(function()
+    Auctionator.EventBus:Register({ ReceiveEvent = function(_, _, rawScan)
+      if type(rawScan) == "table" then onQuickScan(rawScan) end
+    end }, { Auctionator.IncrementalScan.Events.ScanComplete })
   end)
   if C_AuctionHouse and C_AuctionHouse.GetCommoditySearchResultInfo then
     local onSearch, events = Safely(OnCommoditySearch), CreateFrame("Frame")
@@ -1137,11 +1188,16 @@ end
 -- `crafts` (default 1) is the batch size for the gold per hour.
 -- A pattern on the auction house: its price and when Auctionator last saw it, which says whether to look.
 local function AuctionWhere(itemID)
-  local price = AuctionPrice(itemID)
+  local price, scan = AuctionPrice(itemID), PatternScan()
   if not price then return "never seen on the auction house by Auctionator" end
   local age = AuctionAge(itemID)
-  return "auction " .. FormatMoney(price) .. (age == 0 and " (seen today)" or age == 1 and " (seen yesterday)"
-    or age and string.format(" (seen %d days ago)", age) or "")
+  local seen = age == 0 and "seen today" or age == 1 and "seen yesterday" or age and string.format("seen %d days ago", age)
+  local listed = scan and (scan.items[itemID] and "in" or "not in") .. " the last full scan, " ..
+    Ago(time() - scan.time) .. " ago"
+  local notes = {}
+  if listed then table.insert(notes, listed) end
+  if seen and not (scan and scan.items[itemID]) then table.insert(notes, seen) end
+  return "auction " .. FormatMoney(price) .. (#notes > 0 and " (" .. table.concat(notes, "; ") .. ")" or "")
 end
 
 function ns.BreakdownLines(spellID, sellTo, crafts)
@@ -1351,6 +1407,8 @@ local API_FEATURES = {
     optional = true },
   { "Disenchant deals (AH search)", { "Auctionator", "Auctionator.API.v1.MultiSearchExact" }, optional = true },
   { "Pattern last seen", { "Auctionator", "Auctionator.API.v1.GetAuctionAgeByItemID" }, optional = true },
+  { "Patterns in quick scans", { "Auctionator scan event", "Auctionator.EventBus.Register",
+    "Auctionator.IncrementalScan.Events.ScanComplete" }, optional = true },
   { "Upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain", "ForeverLevelingBiS_API.OnChanged",
     "ForeverLevelingBiS_API.GetSpec", "GetInventoryItemLink", "UnitLevel" },
     optional = true },

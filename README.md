@@ -32,8 +32,9 @@ In game, after an Auctionator scan:
   ones you have, or one profession); click a column to sort and a recipe for its breakdown;
   clicking a recipe you know also opens it in your profession window. The Skill column shows
   where an unlearned recipe comes from (trainer, pattern or both) and the skill to learn it, with a coin when
-  Auctionator saw its pattern on the auction house in the last 3 days (`GetAuctionAgeByItemID`); the details say
-  when each pattern was last seen.
+  its pattern was on the auction house in Auctionator's latest full scan (quick or slow; saved as
+  `ProfitDB.patternScan`, per realm and faction), and a dim coin when Auctionator saw it before but not in that
+  scan; the details say which, when that scan was, and when the pattern was last seen.
   The **%** column is the profit as a share of the cost, for picking crafts on a small budget.
   Recipe names are colored by skill-up chance at your skill; grey recipes are listed too,
   since they can still be profitable. The Disenchant column is the profit from disenchanting
