@@ -32,7 +32,8 @@ local TimeText -- defined below
 -- text(e) is the cell's text. batch: money for the row's whole batch (Total), or per craft (right-click
 -- the title, see Each); the title says which, and sorting follows what's shown (e["t_" .. key]).
 local COLUMNS = {
-  { "favorite", "", 20, "CENTER", "" }, -- the favorite star (row.star), not text
+  -- the favorite star (row.star) on the left, and boots on the right for items that sell fast (FastText)
+  { "favorite", "", 34, "RIGHT", "" },
   -- each row's crafts, when spending or earning gold (the title is "" otherwise, and the column takes no room)
   { "crafts", "Crafts", 50, "RIGHT", "", fit = true, text = function(e) return CraftsText(e) end },
   { "profit", "Profit", 100, "RIGHT", "Profit", fit = true, batch = true,
@@ -170,16 +171,18 @@ local function SelectedCrafts()
 end
 
 -- "Sells for": "v" marks an auction price below vendor value; with Sell: Highest, "(vendor)" marks
--- rows where the vendor pays more. Then boots when the item sells fast on the auction house (ns.Pace).
-local FAST = " |TInterface\\Icons\\Ability_Rogue_Sprint:0:0:2:0:64:64:5:59:5:59|t"
+-- rows where the vendor pays more.
 function RevenueText(e)
-  local pace = e.recipe and e.recipe.m and ns.Pace(e.recipe.m[1])
-  local fast = pace and pace.fast and FAST or ""
   if state.sellTo == "highest" and e.soldTo == "vendor" then
-    return Money(Total(e, e.revenue, "revenue")) .. " |cffa0a0a0(vendor)|r" .. fast
+    return Money(Total(e, e.revenue, "revenue")) .. " |cffa0a0a0(vendor)|r"
   end
   return Money(Total(e, e.revenue, "revenue")) .. (state.sellTo == "auction" and e.belowVendor and " |cffff4040v|r" or "")
-    .. fast
+end
+
+-- Boots when the item a recipe makes sells fast on the auction house (ns.Pace).
+local function FastText(e)
+  local pace = e.recipe and e.recipe.m and ns.Pace(e.recipe.m[1])
+  return pace and pace.fast and "|TInterface\\Icons\\Ability_Rogue_Sprint:0:0:0:0:64:64:5:59:5:59|t" or ""
 end
 
 function MarginText(e)
@@ -290,7 +293,7 @@ local function ShowDetail(key)
     "Clicking a recipe you know also opens it in your profession window. Click the star to the " ..
     "left of a recipe to add it to your favorites. After a recipe's skill, a book: your skill is enough to " ..
     "learn it at its trainer (dim: not yet); a coin: its pattern was on the auction house in Auctionator's " ..
-    "last full scan (dim: seen before, but not in that scan). Boots after Sells for: with AHledger installed, " ..
+    "last full scan (dim: seen before, but not in that scan). Boots beside the star: with AHledger installed, " ..
     "what's listed of the item sells in under a day.")
   window.detailChild:SetHeight(math.max(1, window.detail:GetStringHeight()))
   -- A new selection starts at the top; redraws of the same one keep the scroll position.
@@ -345,6 +348,7 @@ end
 
 local function SetRow(row, e)
   UpdateStar(row)
+  row.cells.favorite:SetText(FastText(e))
   if UpgradesTab() then
     for _, col in ipairs(COLUMNS) do
       local upgrade = UPGRADE_COLUMNS[col[1]]
@@ -758,7 +762,7 @@ local function CreateWindow()
     -- Click the star to add or remove a favorite.
     local star = CreateFrame("Button", nil, row)
     star:SetSize(14, 14)
-    star:SetPoint("CENTER", row.cells.favorite)
+    star:SetPoint("LEFT", row.cells.favorite, 1, 0)
     local icon = star:CreateTexture(nil, "ARTWORK")
     icon:SetAllPoints()
     icon:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
