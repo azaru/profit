@@ -39,6 +39,9 @@ In game, after an Auctionator scan:
   `ProfitDB.patternScan`, per realm and faction), and a dim coin when Auctionator saw it before but not in that
   scan; the details say which, when that scan was, and when the pattern was last seen.
   The **%** column is the profit as a share of the cost, for picking crafts on a small budget.
+  With AHledger installed, boots after **Sells for** mark items that sell fast: what's listed would sell in
+  under a day, at one a day or more (`AHledgerAPI.GetPrice`'s quantity and sold per day, estimated from
+  auctions gone between players' scans, so on the high side); the details show both numbers.
   Recipe names are colored by skill-up chance at your skill; grey recipes are listed too,
   since they can still be profitable. The Disenchant column is the profit from disenchanting
   the crafted item instead of selling it, using the expected value of its materials.

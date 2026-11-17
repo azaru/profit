@@ -170,12 +170,16 @@ local function SelectedCrafts()
 end
 
 -- "Sells for": "v" marks an auction price below vendor value; with Sell: Highest, "(vendor)" marks
--- rows where the vendor pays more.
+-- rows where the vendor pays more. Then boots when the item sells fast on the auction house (ns.Pace).
+local FAST = " |TInterface\\Icons\\Ability_Rogue_Sprint:0:0:2:0:64:64:5:59:5:59|t"
 function RevenueText(e)
+  local pace = e.recipe and e.recipe.m and ns.Pace(e.recipe.m[1])
+  local fast = pace and pace.fast and FAST or ""
   if state.sellTo == "highest" and e.soldTo == "vendor" then
-    return Money(Total(e, e.revenue, "revenue")) .. " |cffa0a0a0(vendor)|r"
+    return Money(Total(e, e.revenue, "revenue")) .. " |cffa0a0a0(vendor)|r" .. fast
   end
   return Money(Total(e, e.revenue, "revenue")) .. (state.sellTo == "auction" and e.belowVendor and " |cffff4040v|r" or "")
+    .. fast
 end
 
 function MarginText(e)
@@ -286,7 +290,8 @@ local function ShowDetail(key)
     "Clicking a recipe you know also opens it in your profession window. Click the star to the " ..
     "left of a recipe to add it to your favorites. After a recipe's skill, a book: your skill is enough to " ..
     "learn it at its trainer (dim: not yet); a coin: its pattern was on the auction house in Auctionator's " ..
-    "last full scan (dim: seen before, but not in that scan).")
+    "last full scan (dim: seen before, but not in that scan). Boots after Sells for: with AHledger installed, " ..
+    "what's listed of the item sells in under a day.")
   window.detailChild:SetHeight(math.max(1, window.detail:GetStringHeight()))
   -- A new selection starts at the top; redraws of the same one keep the scroll position.
   if key ~= window.detailKey then window.detailScroll:SetVerticalScroll(0) end

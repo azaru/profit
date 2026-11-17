@@ -81,6 +81,16 @@ local function AuctionAge(itemID)
   return ok and age or nil
 end
 
+-- How fast an item sells, from AHledger's price table (AHledgerAPI, optional): { listed, perDay, fast }, or nil
+-- without AHledger or an estimate. fast: what's listed sells in under a day, at one a day or more. perDay is
+-- AHledger's estimate from auctions gone between players' scans, so it's on the high side.
+function ns.Pace(itemID)
+  local p = AHledgerAPI and AHledgerAPI.GetPrice and AHledgerAPI.GetPrice(itemID)
+  if not p or not p.soldPerDay then return nil end
+  local listed, perDay = p.quantity or 0, p.soldPerDay
+  return { listed = listed, perDay = perDay, fast = perDay >= 1 and listed < perDay }
+end
+
 -- The latest full scan's patterns (SavePatternScan), for this realm and faction; nil before one.
 local function PatternScan()
   return ProfitDB and ProfitDB.patternScan and ProfitDB.patternScan[(GetRealmName() or "") .. "-" ..
@@ -1331,6 +1341,12 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   add("Cost: %s", FormatMoney(e.cost))
   if r.m then
     add("Sells for (after %d%% cut): %s", AH_CUT * 100, FormatMoney(e.ahRevenue))
+    local pace = ns.Pace(r.m[1])
+    if pace then
+      add("Pace: %d listed, ~%s sold a day%s", pace.listed, pace.perDay >= 10 and string.format("%d", pace.perDay)
+        or string.format("%.1f", pace.perDay), pace.fast and "  |cff40c040(sells fast)|r" or "")
+      add("|cffa0a0a0%s|r", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)")
+    end
     add("Vendor value: %s%s", e.vendorValue and FormatMoney(e.vendorValue) or "can't be sold to vendors",
       e.belowVendor and sellTo ~= "vendor" and sellTo ~= "highest" and "  |cffff4040(vendor it instead)|r" or "")
     add("Profit%s: %s%s", e.soldTo == "vendor" and " (sold to vendor)" or sellTo and e.soldTo == "auction"
@@ -1457,6 +1473,7 @@ local API_FEATURES = {
     optional = true },
   { "Disenchant deals (AH search)", { "Auctionator", "Auctionator.API.v1.MultiSearchExact" }, optional = true },
   { "Pattern last seen", { "Auctionator", "Auctionator.API.v1.GetAuctionAgeByItemID" }, optional = true },
+  { "Sells fast mark", { "AHledger", "AHledgerAPI.GetPrice" }, optional = true },
   { "Patterns in quick scans", { "Auctionator scan event", "Auctionator.EventBus.Register",
     "Auctionator.IncrementalScan.Events.ScanComplete" }, optional = true },
   { "Upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain", "ForeverLevelingBiS_API.OnChanged",
