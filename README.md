@@ -47,8 +47,8 @@ In game, after an Auctionator scan:
   when Auctionator's price is more than 50% above it, since a listing that high may not sell; in the list, a red
   **^** after Sells for, and Stock turns red (its pace was at the usual price; not with Sell: Safe, which counts
   the usual price). **Sell: Safe** (with AHledger)
-  counts the auction house only for items that sell fast (green Stock), at the lower of Auctionator's and the usual
-  price, else the vendor price ("none" when vendors don't buy it), so sorting by Profit ranks low-risk crafts. For a
+  counts the auction house only for items that sell fast (green Stock) at a normal price (under 50% above the
+  usual one: higher means someone bought up the cheap ones), at the lower of Auctionator's and the usual price, else the vendor price ("none" when vendors don't buy it), so sorting by Profit ranks low-risk crafts. For a
   craft sold on the auction house, the details say what's left if it doesn't sell: its vendor price, less the
   deposit (`C_AuctionHouse.CalculateCommodityDeposit`, for Auctionator's auction duration).
   Recipe names are colored by skill-up chance at your skill; grey recipes are listed too,

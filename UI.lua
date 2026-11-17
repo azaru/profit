@@ -569,7 +569,7 @@ function Update()
       "Data build %s.%s", #list, priced, without > 0 and string.format(", %d without the materials listed for %d crafts",
       without, state.crafts) or "", hidden and string.format(" (%d more hidden: not profitable)", hidden) or "",
       state.sellTo == "auction" and "; \"v\" = sells for less than vendor value"
-      or state.sellTo == "safe" and "; Safe counts the AH only for items that sell fast, at their usual price at most"
+      or state.sellTo == "safe" and "; Safe counts the AH only for items that sell fast at a normal price"
       or "", ns.DataBuild or "?", craftLabel))
   end
   if state.selected then ShowDetail(state.selected) end

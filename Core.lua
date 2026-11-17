@@ -121,10 +121,14 @@ function ns.PaceTier(days)
 end
 
 -- The auction price Sell: Safe counts on: the lower of Auctionator's `price` and the usual one, and only for an
--- item that sells fast (Stock under the first limit); nil otherwise.
+-- item that sells fast (Stock under the first limit) at a normal price; nil otherwise. A price HIGH_PRICE times
+-- the usual one or more means someone bought up the cheap ones to relist them, and their buyouts count as
+-- sales in the pace too.
 local function SafePrice(itemID, price)
   local usual, pace = ns.UsualPrice(itemID), ns.Pace(itemID)
-  if price and usual and pace and ns.PaceTier(pace.days) == 1 then return math.min(price, usual) end
+  if price and usual and pace and ns.PaceTier(pace.days) == 1 and price < usual * HIGH_PRICE then
+    return math.min(price, usual)
+  end
 end
 
 -- The deposit for an auction of `count` of an item, lost if it doesn't sell, and the hours it's for
@@ -348,8 +352,8 @@ end
 
 -- Price out one recipe. Any field that depends on a missing price is nil, and the
 -- item IDs without prices are listed in `missing`. `crafts` is the batch size for "goldh" mode. sellTo: "auction" (default), "vendor",
--- "highest" (whichever pays more) or "safe" (the auction house only for items that sell fast, at no more than
--- their usual price; else the vendor). revenue and profit are for that choice, soldTo says which it was ("auction",
+-- "highest" (whichever pays more) or "safe" (the auction house only for items that sell fast at a normal price,
+-- and at no more than their usual price; else the vendor). revenue and profit are for that choice, soldTo says which it was ("auction",
 -- "vendor", or "nothing" with Safe when neither counts); ahRevenue is always the auction house's.
 function ns.Evaluate(spellID, sellTo, crafts)
   local recipe = ns.Recipes[spellID]
@@ -1451,6 +1455,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       local pace = ns.Pace(r.m[1])
       local why = not AuctionPrice(r.m[1]) and "it has no auction price"
         or not (pace and ns.UsualPrice(r.m[1])) and "AHledger has no sales for it"
+        or e.overUsual and "its auction price is far above the usual one"
         or ns.PaceTier(pace.days) > 1 and "it doesn't sell fast" or "the vendor pays more"
       add("Sell: Safe counts %s", e.soldTo == "auction" and (e.revenue < e.ahRevenue
         and "its usual price, under the auction price" or "the auction price: it sells fast")
