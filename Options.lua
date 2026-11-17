@@ -45,7 +45,7 @@ end
 
 local function Create()
   local p = CreateFrame("Frame", "ProfitOptionsPanel", UIParent, "BasicFrameTemplateWithInset")
-  p:SetSize(600, 570)
+  p:SetSize(600, 580)
   p:SetPoint("CENTER")
   p:SetFrameStrata("DIALOG")
   p:SetMovable(true)
@@ -164,8 +164,9 @@ local function Create()
 
   Section("Selling pace", "all characters, with AHledger")
   Text(p, "GameFontHighlight", "Stock colors, in days", 44)
-  Help("The Stock column: days for what's listed of an item, plus yours, to sell at AHledger's estimated " ..
-    "sales. Green under the first, white under the second, yellow under the third, grey beyond.")
+  Help("The Stock column: days for what's listed of an item, plus yours, to sell at AHledger's estimated sales: " ..
+    "green under the first, white under the second, yellow under the third, grey beyond. Sell: Safe counts the AH " ..
+    "only for green.")
   local paceBoxes, paceColors = {}, { { 0.25, 0.75, 0.25 }, { 1, 1, 1 }, { 1, 0.82, 0 } }
   local function PaceText() for i, box in ipairs(paceBoxes) do box:SetText(tostring(ns.PaceDays()[i])) end end
   for i = 1, 3 do
@@ -192,7 +193,7 @@ local function Create()
     paceBoxes[i] = box
   end
   table.insert(refreshers, PaceText)
-  y = y - 52
+  y = y - 60
 
   Section("Disenchanting", "all characters")
   Check("Show disenchanting", "The Disenchant column, Disenchant from AH (for enchanters) and what crafted gear " ..

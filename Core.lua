@@ -81,11 +81,21 @@ local function AuctionAge(itemID)
   return ok and age or nil
 end
 
--- How fast an item sells, from AHledger's price table (AHledgerAPI, optional): { listed, perDay, days }, or nil
--- without AHledger or an estimate. days: for what's listed plus one of yours to sell (math.huge when none sell).
+-- An item's row in AHledger's price table (AHledgerAPI, optional), kept a minute: the list asks for it several
+-- times per recipe on every redraw. nil without AHledger or a row.
+local ahledgerRows, ahledgerTime = {}, 0
+local function AHledgerRow(itemID)
+  if not (AHledgerAPI and AHledgerAPI.GetPrice) then return nil end
+  if time() - ahledgerTime > 60 then ahledgerRows, ahledgerTime = {}, time() end
+  if ahledgerRows[itemID] == nil then ahledgerRows[itemID] = AHledgerAPI.GetPrice(itemID) or false end
+  return ahledgerRows[itemID] or nil
+end
+
+-- How fast an item sells, from AHledger: { listed, perDay, days }, or nil without AHledger or an estimate.
+-- days: for what's listed plus one of yours to sell (math.huge when none sell).
 -- perDay is AHledger's estimate from auctions gone between players' scans, so it's on the high side.
 function ns.Pace(itemID)
-  local p = AHledgerAPI and AHledgerAPI.GetPrice and AHledgerAPI.GetPrice(itemID)
+  local p = AHledgerRow(itemID)
   if not p or not p.soldPerDay then return nil end
   local listed, perDay = p.quantity or 0, p.soldPerDay
   return { listed = listed, perDay = perDay, days = perDay > 0 and (listed + 1) / perDay or math.huge }
@@ -93,7 +103,7 @@ end
 
 -- What an item usually goes for in AHledger (median over 7 days, else 30), and its price row; nil without one.
 function ns.UsualPrice(itemID)
-  local p = AHledgerAPI and AHledgerAPI.GetPrice and AHledgerAPI.GetPrice(itemID)
+  local p = AHledgerRow(itemID)
   local usual = p and (p.median7d or p.median30d)
   if usual and usual > 0 then return usual, p end
 end
@@ -108,6 +118,25 @@ ns.PaceNames = { "sells fast", "sells steadily", "sells slowly", "barely sells" 
 function ns.PaceTier(days)
   for i, limit in ipairs(ns.PaceDays()) do if days < limit then return i end end
   return 4
+end
+
+-- The auction price Sell: Safe counts on: the lower of Auctionator's `price` and the usual one, and only for an
+-- item that sells fast (Stock under the first limit); nil otherwise.
+local function SafePrice(itemID, price)
+  local usual, pace = ns.UsualPrice(itemID), ns.Pace(itemID)
+  if price and usual and pace and ns.PaceTier(pace.days) == 1 then return math.min(price, usual) end
+end
+
+-- The deposit for an auction of `count` of an item, lost if it doesn't sell, and the hours it's for
+-- (Auctionator's duration, else 24). The deposit is nil when the game doesn't say: it prices only commodities
+-- by item ID, and maybe not away from the auction house.
+local DURATIONS = { [12] = 1, [24] = 2, [48] = 3 } -- hours -> the game's duration index
+local function Deposit(itemID, count)
+  local ok, hours = pcall(function() return Auctionator.Config.Get(Auctionator.Config.Options.AUCTION_DURATION) end)
+  hours = ok and DURATIONS[hours] and hours or 24
+  if not (C_AuctionHouse and C_AuctionHouse.CalculateCommodityDeposit) then return nil, hours end
+  local ok2, deposit = pcall(C_AuctionHouse.CalculateCommodityDeposit, itemID, DURATIONS[hours], count)
+  return ok2 and type(deposit) == "number" and deposit > 0 and deposit or nil, hours
 end
 
 -- The latest full scan's patterns (SavePatternScan), for this realm and faction; nil before one.
@@ -318,9 +347,10 @@ function ns.DisenchantValue(itemID)
 end
 
 -- Price out one recipe. Any field that depends on a missing price is nil, and the
--- item IDs without prices are listed in `missing`. `crafts` is the batch size for "goldh" mode. sellTo: "auction" (default), "vendor", or
--- "highest" (whichever pays more). revenue and profit are for that choice, soldTo says which it was;
--- ahRevenue is always the auction house's.
+-- item IDs without prices are listed in `missing`. `crafts` is the batch size for "goldh" mode. sellTo: "auction" (default), "vendor",
+-- "highest" (whichever pays more) or "safe" (the auction house only for items that sell fast, at no more than
+-- their usual price; else the vendor). revenue and profit are for that choice, soldTo says which it was ("auction",
+-- "vendor", or "nothing" with Safe when neither counts); ahRevenue is always the auction house's.
 function ns.Evaluate(spellID, sellTo, crafts)
   local recipe = ns.Recipes[spellID]
   if not recipe then return nil end
@@ -356,12 +386,18 @@ function ns.Evaluate(spellID, sellTo, crafts)
       result.overUsual = usual and price > usual * HIGH_PRICE and price / usual or nil
     end
     local ah, vendor = result.ahRevenue, result.vendorValue
+    if sellTo == "safe" then
+      local safe = price and SafePrice(itemID, price)
+      ah = safe and safe * count * (1 - AH_CUT)
+    end
     if sellTo == "vendor" then
       result.revenue, result.soldTo = vendor, vendor and "vendor"
-    elseif sellTo == "highest" and vendor and (not ah or vendor > ah) then
+    elseif (sellTo == "highest" or sellTo == "safe") and vendor and (not ah or vendor > ah) then
       result.revenue, result.soldTo = vendor, "vendor"
     elseif ah then
       result.revenue, result.soldTo = ah, "auction"
+    elseif sellTo == "safe" then -- not safe on the auction house, and vendors don't buy it
+      result.revenue, result.soldTo = 0, "nothing"
     elseif sellTo ~= "highest" or not vendor then
       table.insert(result.missing, itemID)
     end
@@ -1385,10 +1421,30 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     end
     if pace or usual then add("|cffa0a0a0%s|r", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)") end
     add("Vendor value: %s%s", e.vendorValue and FormatMoney(e.vendorValue) or "can't be sold to vendors",
-      e.belowVendor and sellTo ~= "vendor" and sellTo ~= "highest" and "  |cffff4040(vendor it instead)|r" or "")
-    add("Profit%s: %s%s", e.soldTo == "vendor" and " (sold to vendor)" or sellTo and e.soldTo == "auction"
-      and " (sold on auction house)" or "", FormatMoney(e.profit),
+      e.belowVendor and sellTo ~= "vendor" and sellTo ~= "highest" and sellTo ~= "safe"
+        and "  |cffff4040(vendor it instead)|r" or "")
+    -- What Sell: Safe counted, and why not the auction house when it didn't.
+    if sellTo == "safe" then
+      local pace = ns.Pace(r.m[1])
+      local why = not AuctionPrice(r.m[1]) and "it has no auction price"
+        or not (pace and ns.UsualPrice(r.m[1])) and "AHledger has no sales for it"
+        or ns.PaceTier(pace.days) > 1 and "it doesn't sell fast" or "the vendor pays more"
+      add("Sell: Safe counts %s", e.soldTo == "auction" and (e.revenue < e.ahRevenue
+        and "its usual price, under the auction price" or "the auction price: it sells fast")
+        or e.soldTo == "vendor" and ("the vendor: " .. why) or ("nothing: " .. why .. ", and vendors don't buy it"))
+    end
+    add("Profit%s: %s%s", e.soldTo == "vendor" and " (sold to vendor)" or e.soldTo == "nothing" and " (no safe sale)"
+      or sellTo and e.soldTo == "auction" and " (sold on auction house)" or "", FormatMoney(e.profit),
       e.margin and string.format(" (%d%% of the cost)", math.floor(e.margin + 0.5)) or "")
+    -- What's left if it doesn't sell on the auction house: vendor it, and the deposit is lost.
+    if e.soldTo == "auction" and e.cost then
+      local deposit, hours = Deposit(r.m[1], r.m[2])
+      local left = (e.vendorValue or 0) - (deposit or 0) - e.cost
+      add("If it doesn't sell: %s%s, profit %s%s", e.vendorValue and ("vendor it for " .. FormatMoney(e.vendorValue))
+        or "it can't be vendored", deposit and string.format(", the %s deposit (%d h) is lost", FormatMoney(deposit), hours)
+        or "", (left < 0 and "|cffff4040" or "|cff40c040") .. FormatMoney(left) .. "|r",
+        deposit and "" or string.format(", less the deposit (%d h)", hours))
+    end
     local perHour, batch = ns.PerHour(spellID, crafts, e.revenue, e.batch)
     local batchRevenue = e.revenue and e.revenue * crafts
     add(" ")
@@ -1511,6 +1567,7 @@ local API_FEATURES = {
   { "Disenchant deals (AH search)", { "Auctionator", "Auctionator.API.v1.MultiSearchExact" }, optional = true },
   { "Pattern last seen", { "Auctionator", "Auctionator.API.v1.GetAuctionAgeByItemID" }, optional = true },
   { "Stock column", { "AHledger", "AHledgerAPI.GetPrice" }, optional = true },
+  { "Deposit if unsold", { "C_AuctionHouse", "C_AuctionHouse.CalculateCommodityDeposit" }, optional = true },
   { "Patterns in quick scans", { "Auctionator scan event", "Auctionator.EventBus.Register",
     "Auctionator.IncrementalScan.Events.ScanComplete" }, optional = true },
   { "Upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain", "ForeverLevelingBiS_API.OnChanged",

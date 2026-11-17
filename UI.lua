@@ -18,6 +18,8 @@ local FILTERS = {
 local DEFAULT_FILTER = 2 -- Known only
 -- Where crafted items are sold, for revenue and profit (see ns.Evaluate).
 local SELL_TO = { { "auction", "Sell: AH" }, { "vendor", "Sell: Vendor" }, { "highest", "Sell: Highest" } }
+-- Safe needs AHledger's sales and usual prices (ns.Evaluate); AHledger loads first (OptionalDeps).
+if AHledgerAPI then table.insert(SELL_TO, { "safe", "Sell: Safe" }) end
 -- What the box next to it sets: a number of crafts for every recipe, or gold to spend or to earn,
 -- which gives each recipe its own number of crafts (ns.CraftsFor).
 local BATCH_MODES = { { "crafts", "Crafts" }, { "spend", "Gold to spend" }, { "earn", "Gold to earn" } }
@@ -174,9 +176,11 @@ local function SelectedCrafts()
 end
 
 -- "Sells for": "v" marks an auction price below vendor value; with Sell: Highest, "(vendor)" marks
--- rows where the vendor pays more; "^" marks an auction price far above AHledger's usual one (ns.UsualPrice).
+-- rows where the vendor pays more (and with Sell: Safe, "none" where neither counts); "^" marks an auction price
+-- far above AHledger's usual one (ns.UsualPrice).
 function RevenueText(e)
-  if state.sellTo == "highest" and e.soldTo == "vendor" then
+  if e.soldTo == "nothing" then return "|cffa0a0a0none|r" end
+  if (state.sellTo == "highest" or state.sellTo == "safe") and e.soldTo == "vendor" then
     return Money(Total(e, e.revenue, "revenue")) .. " |cffa0a0a0(vendor)|r"
   end
   return Money(Total(e, e.revenue, "revenue")) .. (state.sellTo == "auction" and e.belowVendor and " |cffff4040v|r" or "")
@@ -184,12 +188,13 @@ function RevenueText(e)
 end
 
 -- "0.3d", colored by ns.PaceTier: green, white, yellow, grey. Red when the auction price is far above the
--- usual one (e.overUsual): the pace was at the usual price, so it says nothing about selling at this one.
+-- usual one (e.overUsual): the pace was at the usual price, so it says nothing about selling at this one
+-- (Sell: Safe counts the usual price, so not there).
 local PACE_COLORS = { "|cff40c040", "|cffffffff", "|cffffd100", "|cff808080" }
 function StockText(e)
   local days = e.stock
   if not days then return "" end
-  return (e.overUsual and e.soldTo == "auction" and "|cffff4040" or PACE_COLORS[ns.PaceTier(days)]) .. (days >= 100 and ">99d" or days < 10 and string.format("%.1fd", days)
+  return (e.overUsual and e.soldTo == "auction" and state.sellTo ~= "safe" and "|cffff4040" or PACE_COLORS[ns.PaceTier(days)]) .. (days >= 100 and ">99d" or days < 10 and string.format("%.1fd", days)
     or string.format("%dd", math.floor(days))) .. "|r"
 end
 
@@ -422,6 +427,7 @@ function Update()
     if DisenchantMode() then state.filter, state.selected = DEFAULT_FILTER, nil end
     if state.sortKey == "deProfit" then state.sortKey, state.ascending = "profit", false end
   end
+  if state.sellTo == "safe" and not AHledgerAPI then state.sellTo = "auction" end -- AHledger was disabled
   SaveState()
   local filter = FILTERS[state.filter]
   window.filterDropdown:Refresh(filter[2])
@@ -542,6 +548,7 @@ function Update()
   else
     window.status:SetText(string.format("%d recipes, %d fully priced. Colors show your skill-up chance%s. " ..
       "Data build %s.%s", #list, priced, state.sellTo == "auction" and "; \"v\" = sells for less than vendor value"
+      or state.sellTo == "safe" and "; Safe counts the AH only for items that sell fast, at their usual price at most"
       or "", ns.DataBuild or "?", craftLabel))
   end
   if state.selected then ShowDetail(state.selected) end

@@ -45,7 +45,11 @@ In game, after an Auctionator scan:
   (the limits are set in `/prof config`, saved as `ProfitDB.paceDays`); the details show both numbers.
   The details also show AHledger's usual price (median over 7 days, else 30) and its 30-day range, in red
   when Auctionator's price is more than 50% above it, since a listing that high may not sell; in the list, a red
-  **^** after Sells for, and Stock turns red (its pace was at the usual price).
+  **^** after Sells for, and Stock turns red (its pace was at the usual price). **Sell: Safe** (with AHledger)
+  counts the auction house only for items that sell fast (green Stock), at the lower of Auctionator's and the usual
+  price, else the vendor price ("none" when vendors don't buy it), so sorting by Profit ranks low-risk crafts. For a
+  craft sold on the auction house, the details say what's left if it doesn't sell: its vendor price, less the
+  deposit (`C_AuctionHouse.CalculateCommodityDeposit`, for Auctionator's auction duration).
   Recipe names are colored by skill-up chance at your skill; grey recipes are listed too,
   since they can still be profitable. The Disenchant column is the profit from disenchanting
   the crafted item instead of selling it, using the expected value of its materials.
