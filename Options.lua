@@ -45,7 +45,7 @@ end
 
 local function Create()
   local p = CreateFrame("Frame", "ProfitOptionsPanel", UIParent, "BasicFrameTemplateWithInset")
-  p:SetSize(600, 624)
+  p:SetSize(600, 664)
   p:SetPoint("CENTER")
   p:SetFrameStrata("DIALOG")
   p:SetMovable(true)
@@ -195,6 +195,11 @@ local function Create()
   table.insert(refreshers, PaceText)
   y = y - 60
 
+  Check("Usual price over 30 days", "AHledger's median over 30 days instead of 7: steadier, but slower to follow " ..
+    "a real change in price.", function() return ProfitDB.usual30 == true end, function(on)
+      ProfitDB.usual30 = on or nil
+      ns.Refresh()
+    end)
   Text(p, "GameFontHighlight", "Inflated price, % above usual", 44)
   Help("An auction price this far above AHledger's usual one gets a red ^, and Sell: Safe counts the vendor.")
   local high = CreateFrame("EditBox", nil, p, "InputBoxTemplate")

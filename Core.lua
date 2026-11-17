@@ -101,11 +101,16 @@ function ns.Pace(itemID)
   return { listed = listed, perDay = perDay, days = perDay > 0 and (listed + 1) / perDay or math.huge }
 end
 
--- What an item usually goes for in AHledger (median over 7 days, else 30), and its price row; nil without one.
+-- What an item usually goes for in AHledger: its median over 7 days, or 30 with ProfitDB.usual30 (set in
+-- Options), else the other. Also its price row and the days the median is over; nil without one.
 function ns.UsualPrice(itemID)
   local p = AHledgerRow(itemID)
-  local usual = p and (p.median7d or p.median30d)
-  if usual and usual > 0 then return usual, p end
+  if not p then return nil end
+  local order = ProfitDB.usual30 and { 30, 7 } or { 7, 30 }
+  for _, days in ipairs(order) do
+    local usual = p["median" .. days .. "d"]
+    if usual and usual > 0 then return usual, p, days end
+  end
 end
 -- How far over the usual price, in percent, an auction price counts as inflated ("^" in the list, red in recipe
 -- details, and Sell: Safe counts the vendor), set in Options.
@@ -1437,9 +1442,9 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         (e.overUsual and " at its usual price" or ""))
     end
     -- AHledger's medians, to tell a price listed far above what the item usually goes for.
-    local usual, ah = ns.UsualPrice(r.m[1])
+    local usual, ah, days = ns.UsualPrice(r.m[1])
     if usual then
-      add("Usual price: %s (median over %s)%s", FormatMoney(usual), ah.median7d and "7 days" or "30 days",
+      add("Usual price: %s (median over %d days)%s", FormatMoney(usual), days,
         ah.low30d and ah.high30d and string.format(", 30 days %s to %s", FormatMoney(ah.low30d),
         FormatMoney(ah.high30d)) or "")
       if e.overUsual then
