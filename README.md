@@ -86,7 +86,7 @@ In game, after an Auctionator scan:
   and for green or better gear what it disenchants into and the disenchant profit (unless Show disenchanting
   is off in Options)
 - `/prof export`: a string of your trainer, merchant and disenchant recordings to copy and share
-- `/prof minimap`: show or hide the minimap button (click it to open the window, drag to move it)
+- `/prof minimap`: show or hide the minimap button (click it to open the window, right-click for the options, drag to move it)
 - `/prof tooltip`: show or hide the estimated disenchant value in item tooltips (on by default;
   hold Shift for the materials and their chances)
 - `/prof changelog`: what's new in each update (also shown once after updating)

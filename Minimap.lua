@@ -45,10 +45,12 @@ frame:SetScript("OnEvent", function()
     type = "launcher",
     label = "Profit",
     icon = ICON,
-    OnClick = function() ns.ToggleWindow() end,
+    OnClick = function(_, button)
+      if button == "RightButton" then ns.OpenOptions() else ns.ToggleWindow() end
+    end,
     OnTooltipShow = function(tooltip)
       tooltip:AddLine("Profit")
-      tooltip:AddLine("Click to open. Drag to move.", 1, 1, 1)
+      tooltip:AddLine("Click to open. Right-click for options. Drag to move.", 1, 1, 1)
       tooltip:AddLine("/prof minimap to hide this button.", 0.6, 0.6, 0.6)
     end,
   })
