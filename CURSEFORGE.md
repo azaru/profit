@@ -4,7 +4,7 @@ Profit shows which of your profession crafts actually make gold. It combines Auc
 
 *   **Material cost**, using auction prices, vendor prices for vendor-bought materials like thread, dye and vials, or the crafting cost of materials you can make yourself (like bolts of cloth) when that's cheaper
 *   **What it sells for** after the auction house cut, and a warning when a vendor would pay more
-*   **Profit** for the number of crafts you enter, for the gold you want to spend, or for the profit you want to make (with how many crafts that takes), per craft or for the whole batch, and as a **%** of the cost
+*   **Profit** for the number of crafts you enter, for the gold you want to spend, or for the profit you want to make (with how many crafts that takes), per craft or for the whole batch (right-click a column's title to switch it), and as a **%** of the cost
 *   **Craft** setting: make the materials you can make when it's cheapest, only when it gives more gold per hour, or never
 *   **Time** and **gold per hour** for that batch, counting the cast times of the recipe and of the materials you make yourself, with a warning when the auction house didn't have enough of a material in your last scan
 *   **Market depth**: a batch's materials are priced from every auction Profit has seen (in a full scan with Auctionator's slower scan mode, when you select the material in Auctionator's search results, or with **Scan materials**, which searches the materials of the listed recipes one at a time), cheapest first, not just the lowest price, so one cheap listing doesn't throw off the numbers

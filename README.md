@@ -45,7 +45,10 @@ In game, after an Auctionator scan:
   recipe's: ">999" when it takes more crafts, "-" when it can't, e.g. it loses money or the auctions seen
   run out first; its details say why). Materials cost what buying that many would. Profit,
   Cost, Sells for and Disenchant are for the whole batch (titled "Profit x20" or "Profit total"), or per
-  craft with **Each** ticked, and **Time** is how long the batch takes. So sorting by Profit with Gold to
+  craft ("Profit each"): right-click a column's title to switch it. Each batch mode remembers its own choice
+  (in `ProfitCharDB.window.perCraft`); by default Cost is per craft with Gold to spend and Profit per craft
+  with Gold to earn, since every batch there costs or makes about the amount in the box. **Time** is how
+  long the batch takes. So sorting by Profit with Gold to
   spend shows what makes the most from your gold, and sorting by Time with Gold to earn the quickest way
   to make that much.
   **Shopping list** in a recipe's details replaces the Auctionator list "Profit: <recipe>" with the

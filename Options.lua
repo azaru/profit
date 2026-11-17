@@ -166,8 +166,8 @@ local function Create()
   Check("Minimap button", "On all your characters.", ns.MinimapButtonShown, function(on)
     if on ~= ns.MinimapButtonShown() then ns.ToggleMinimapButton(true) end
   end)
-  Text(p, "GameFontDisableSmall", "The filter, profession, where you sell, the sort and the batch box are " ..
-    "remembered for each character.", 22)
+  Text(p, "GameFontDisableSmall", "The filter, profession, where you sell, the sort, the batch box and per craft columns are " ..
+    "remembered for each character.", 22):SetWidth(560)
   y = y - 36
 
   local x = 18
