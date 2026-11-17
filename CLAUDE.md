@@ -15,7 +15,8 @@ the data pipeline and the recording workflow.
 - `Record.lua`: records trainer skill levels, merchant items and disenchant results into `ProfitDB`,
   plus the export string. Disenchant results the data didn't predict trigger a popup asking for an export.
 - `UI.lua`: the `/prof` window (dropdowns, sortable columns, detail pane; the "Disenchant from AH"
-  filter lists items from `ns.DisenchantDeals` instead of recipes) and the copyable text window.
+  filter lists items from `ns.DisenchantDeals` instead of recipes; the Upgrades tab, shown with Forever
+  Leveling BiS, lists `ns.Upgrades`) and the copyable text window.
 - `Changelog.lua`: release notes (`ns.Changelog`) and the "what's new" popup shown once after
   an update. Add an entry at the top for every release, written for players.
 - `Minimap.lua`: minimap button, a LibDataBroker launcher shown by LibDBIcon. The libraries live in

@@ -987,6 +987,80 @@ function ns.DisenchantLines(itemID)
   return lines
 end
 
+-- Upgrades from the auction house: how much Forever Leveling BiS scores an item over what the character
+-- wears, for its main spec, through that addon's public API (ForeverLevelingBiS_API, version 2).
+function ns.UpgradesAvailable()
+  local api = ForeverLevelingBiS_API
+  return type(api) == "table" and (api.version or 1) >= 2 and api.GetGain ~= nil
+end
+
+local MIN_GAIN = 0.05 -- the gain BiS's tooltips show as an upgrade
+
+local function SlotName(itemID)
+  local ok, _, _, _, equipLoc = pcall(GetItemInfoInstant, itemID)
+  return ok and equipLoc and _G[equipLoc] or "?"
+end
+
+-- Items Auctionator prices per random suffix too ("gr:<id>:of the Bear"); their plain price is for any suffix.
+local function SuffixedItemIDs()
+  local ids = {}
+  local ok, db = pcall(function() return Auctionator.Database.db end)
+  if ok and type(db) == "table" then
+    for key in pairs(db) do
+      local id = type(key) == "string" and tonumber(key:match("^gr:(%d+):"))
+      if id then ids[id] = true end
+    end
+  end
+  return ids
+end
+
+-- Gear Auctionator has priced that's an upgrade the character can wear now. Each row: { key, itemID,
+-- name, slot, cost (auction price), gain, perGold (gain per gold of price), suffix }. BiS scores an item
+-- ID by its base stats, so for items with random suffixes the gain leaves out the suffix's stats.
+function ns.Upgrades(search)
+  search = search and search ~= "" and search:lower() or nil
+  local getGain, suffixed, rows = ForeverLevelingBiS_API.GetGain, SuffixedItemIDs(), {}
+  for _, itemID in ipairs((PricedItemIDs())) do
+    local okInstant, _, _, _, _, _, class = pcall(GetItemInfoInstant, itemID)
+    if not (okInstant and class) or class == ITEM_CLASS_WEAPON or class == ITEM_CLASS_ARMOR then
+      local ok, gain, loading = pcall(getGain, itemID)
+      if ok and loading then RequestItem(itemID) end
+      local price = ok and gain and gain >= MIN_GAIN and AuctionPrice(itemID)
+      if price and price > 0 then
+        local name = ns.ItemDisplayName(itemID)
+        if not search or name:lower():find(search, 1, true) then
+          table.insert(rows, { key = "item:" .. itemID, itemID = itemID, name = name, slot = SlotName(itemID),
+            cost = price, gain = gain, perGold = gain / price * 10000, suffix = suffixed[itemID] })
+        end
+      end
+    end
+  end
+  return rows
+end
+
+-- Details of an item in Upgrades, as display lines.
+function ns.UpgradeLines(itemID)
+  local lines = {}
+  local function add(fmt, ...) table.insert(lines, string.format(fmt, ...)) end
+  local ok, gain = pcall(ForeverLevelingBiS_API.GetGain, itemID)
+  gain = ok and gain or nil
+  local price = AuctionPrice(itemID)
+  add("|cffffd100%s|r", ns.ItemDisplayName(itemID))
+  add("Slot: %s", SlotName(itemID))
+  add("Auction price: %s", FormatMoney(price))
+  add("Gain over what you wear: %s", gain and string.format("+%.1f", gain) or "unknown")
+  if gain and price and price > 0 then add("Gain per gold: %.2f", gain / price * 10000) end
+  if SuffixedItemIDs()[itemID] then
+    add(" ")
+    add("It comes with random suffixes (\"of the Bear\"). The gain is without one, so the suffix adds to it; " ..
+      "the price is for any suffix, so check which one you buy.")
+  end
+  add(" ")
+  add("The gain is Forever Leveling BiS's score for your main spec; its tooltip compares the item with what " ..
+    "you wear. Click the item with the auction house open to search for it.")
+  return lines
+end
+
 -- Sort helper: rows missing the sort value go last.
 function ns.SortRows(rows, key, ascending)
   table.sort(rows, function(a, b)
@@ -1209,6 +1283,10 @@ local API_FEATURES = {
   { "Disenchant (skip non-gear)", { "C_Item", "C_Item.GetItemInfoInstant" }, { "GetItemInfoInstant", "GetItemInfoInstant" },
     optional = true },
   { "Disenchant deals (AH search)", { "Auctionator", "Auctionator.API.v1.MultiSearchExact" }, optional = true },
+  { "Upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain", "ForeverLevelingBiS_API.OnChanged" },
+    optional = true },
+  { "Window tabs", { "panel tabs", "C_XMLUtil.GetTemplateInfo", "PanelTemplates_SetNumTabs", "PanelTemplates_SetTab" },
+    { "Classic tabs", "PanelTemplates_SetNumTabs", "PanelTemplates_SetTab" }, optional = true },
   { "Shopping lists", { "Auctionator", "Auctionator.API.v1.CreateShoppingList", "Auctionator.API.v1.ConvertToSearchString" },
     optional = true },
   { "Link in the game's options", { "Settings", "Settings.RegisterCanvasLayoutCategory", "Settings.RegisterAddOnCategory" },

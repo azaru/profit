@@ -54,11 +54,24 @@ local COLUMNS = {
 }
 local LIST_WIDTH = 0
 for _, c in ipairs(COLUMNS) do LIST_WIDTH = LIST_WIDTH + c[3] end
+-- Tabs below the window; Upgrades only while Forever Leveling BiS is installed (ns.UpgradesAvailable).
+local TABS = { { "crafts", "Crafts" }, { "upgrades", "Upgrades" } }
+-- The Upgrades tab's columns: COLUMNS key -> { title, text(e) }; the other columns are empty there.
+local UPGRADE_COLUMNS = {
+  profit = { "Gain", function(e) return string.format("|cff40c040+%.1f|r", e.profit) end },
+  margin = { "Per gold", function(e) return string.format("%.2f", e.margin) end },
+  -- "(random)": its gain leaves out the random suffix (ns.Upgrades)
+  name = { "Item", function(e) return e.suffix and (e.name .. " |cffa0a0a0(random)|r") or e.name end },
+  yellow = { "Slot" },
+  cost = { "Price", function(e) return Money(e.cost) end },
+}
 
 local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", search = "", sortKey = "profit", ascending = false,
-  offset = 0, crafts = 1, batchMode = "crafts", amount = 5, perCraft = {} } -- amount: gold
+  offset = 0, crafts = 1, batchMode = "crafts", amount = 5, perCraft = {}, -- amount: gold
+  tab = "crafts", sorts = {} } -- sorts: each tab's { sortKey, ascending } while another tab is shown
 -- Kept per character in ProfitCharDB.window, so the window opens as it was left; the filter by its key.
-local SAVED = { "profession", "sellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft" }
+local SAVED = { "profession", "sellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft",
+  "tab", "sorts" }
 local function SaveState()
   local saved = { filter = FILTERS[state.filter][1] }
   for _, key in ipairs(SAVED) do saved[key] = state[key] end
@@ -79,7 +92,10 @@ function Money(copper, colorSign)
   return text
 end
 
-local function DisenchantMode() return FILTERS[state.filter][1] == "disenchant" end
+local function UpgradesTab() return state.tab == "upgrades" end
+local function DisenchantMode() return not UpgradesTab() and FILTERS[state.filter][1] == "disenchant" end
+-- Whether the list is auction house items (one each) instead of recipes.
+local function ItemList() return UpgradesTab() or DisenchantMode() end
 
 -- Whether a batch column shows money per craft instead of for the whole batch, in this batch mode:
 -- state.perCraft[mode][key] when the player right-clicked its title, else the default. With gold to
@@ -95,13 +111,14 @@ end
 -- A recipe row's money in column `key` for its batch (e.crafts crafts; nil when none fits), or per
 -- craft (Each); items in Disenchant from AH are one each.
 function Total(e, copper, key)
-  if not copper or DisenchantMode() or Each(key) then return copper end
+  if not copper or ItemList() or Each(key) then return copper end
   return e.crafts and copper * e.crafts
 end
 
 -- A column's title: "Profit x20" for 20 crafts, "Profit total" when each row has its own crafts,
 -- "Profit each" per craft.
 local function HeaderText(col)
+  if UpgradesTab() then return UPGRADE_COLUMNS[col[1]] and UPGRADE_COLUMNS[col[1]][1] or "" end
   if DisenchantMode() then return col[5] end
   if col[1] == "crafts" then return state.batchMode == "crafts" and "" or col[2] end
   if col[1] == "deProfit" and not ns.ShowDisenchant() then return "" end
@@ -112,7 +129,7 @@ local function HeaderText(col)
 end
 
 function CraftsText(e)
-  if DisenchantMode() or state.batchMode == "crafts" then return "" end
+  if ItemList() or state.batchMode == "crafts" then return "" end
   if e.crafts then return tostring(e.crafts) end
   return e.noBatch == "max" and ("|cffff4040>" .. ns.MAX_CRAFTS .. "|r") or "|cffff4040-|r"
 end
@@ -231,7 +248,7 @@ local function ShowDetail(key)
     window.shopping:SetText(crafts and crafts > 1 and ("Shopping list x" .. crafts) or "Shopping list")
     window.shopping:SetEnabled(crafts ~= nil)
   end
-  local lines = itemID and ns.DisenchantLines(itemID) or key and ns.BreakdownLines(key, state.sellTo, crafts or 1)
+  local lines = itemID and (UpgradesTab() and ns.UpgradeLines(itemID) or ns.DisenchantLines(itemID)) or key and ns.BreakdownLines(key, state.sellTo, crafts or 1)
   -- Without a batch for the gold, say why; the details are then for 1 craft.
   if lines and not crafts and not itemID then
     for _, e in ipairs(state.list or {}) do
@@ -240,7 +257,10 @@ local function ShowDetail(key)
       end
     end
   end
-  window.detail:SetText(lines and table.concat(lines, "\n") or DisenchantMode() and
+  window.detail:SetText(lines and table.concat(lines, "\n") or UpgradesTab() and
+    "Gear on the auction house that's an upgrade for you in Forever Leveling BiS (for your main spec, over " ..
+    "what you wear), from your last Auctionator scan. Point at an item to see how it compares; click it " ..
+    "with the auction house open to search for it." or DisenchantMode() and
     "Gear on the auction house worth more disenchanted than its price, from your last Auctionator " ..
     "scan. Select an item for what it disenchants into; with the auction house open, clicking it " ..
     "also searches for it." or
@@ -262,8 +282,9 @@ local function ColumnWidths(list)
       local measure = window.measure
       measure:SetText(HeaderText(col))
       local widest = measure:GetStringWidth()
+      local upgrade = UpgradesTab() and UPGRADE_COLUMNS[col[1]]
       for _, e in ipairs(list) do
-        measure:SetText(col.text(e))
+        measure:SetText(UpgradesTab() and (upgrade and upgrade[2] and upgrade[2](e) or "") or col.text(e))
         widest = math.max(widest, measure:GetStringWidth())
       end
       widths[col[1]] = widest > 0 and math.min(col[3], math.ceil(widest) + 12) or 0
@@ -299,7 +320,12 @@ end
 
 local function SetRow(row, e)
   UpdateStar(row)
-  if DisenchantMode() then
+  if UpgradesTab() then
+    for _, col in ipairs(COLUMNS) do
+      local upgrade = UPGRADE_COLUMNS[col[1]]
+      row.cells[col[1]]:SetText(upgrade and (upgrade[2] and upgrade[2](e) or e[col[1]]) or "")
+    end
+  elseif DisenchantMode() then
     row.cells.name:SetText(e.name)
     row.cells.yellow:SetText(e.skill or "?")
     row.cells.cost:SetText(Money(e.cost))
@@ -335,8 +361,25 @@ local function DrawRows()
   end
 end
 
+-- Show tab `key`: each tab keeps its own sort.
+local function SelectTab(key)
+  if key == state.tab then return end
+  state.sorts[state.tab] = { state.sortKey, state.ascending }
+  local sort = state.sorts[key] or { "profit", false }
+  state.tab, state.sortKey, state.ascending = key, sort[1], sort[2]
+  state.selected, state.offset = nil, 0
+  ShowDetail(nil)
+  Update()
+end
+
 function Update()
   if not window then return end
+  local upgrades = ns.UpgradesAvailable()
+  if not upgrades and UpgradesTab() then SelectTab("crafts") return end -- Forever Leveling BiS was disabled
+  for i, tab in ipairs(window.tabs) do
+    tab:SetShown(upgrades)
+    if TABS[i][1] == state.tab and PanelTemplates_SetTab then PanelTemplates_SetTab(window, i) end
+  end
   if not ns.ShowDisenchant() then -- turned off in Options
     if DisenchantMode() then state.filter, state.selected = DEFAULT_FILTER, nil end
     if state.sortKey == "deProfit" then state.sortKey, state.ascending = "profit", false end
@@ -344,24 +387,28 @@ function Update()
   SaveState()
   local filter = FILTERS[state.filter]
   window.filterDropdown:Refresh(filter[2])
+  window.filterDropdown:SetShown(not UpgradesTab())
   window.professionDropdown:Refresh(ProfessionLabel())
-  local deMode = DisenchantMode()
-  window.professionDropdown:SetShown(not deMode)
+  local deMode, items = DisenchantMode(), ItemList()
+  window.professionDropdown:SetShown(not items)
   window.sellDropdown:Refresh(SellLabel())
-  window.sellDropdown:SetShown(not deMode)
-  window.crafts:SetShown(not deMode) -- the batch only applies to recipes
-  window.batchDropdown:SetShown(not deMode)
+  window.sellDropdown:SetShown(not items)
+  window.crafts:SetShown(not items) -- the batch only applies to recipes
+  window.batchDropdown:SetShown(not items)
   for _, mode in ipairs(BATCH_MODES) do
     if mode[1] == state.batchMode then window.batchDropdown:Refresh(mode[2]) end
   end
   local searched, total = ns.MaterialScanProgress()
-  window.scanButton:SetShown(not deMode)
+  window.scanButton:SetShown(not items)
   window.scanButton:SetEnabled(searched ~= nil or ns.CanScanMaterials())
   window.scanButton:SetText(searched and string.format("Stop (%d/%d)", searched, total) or "Scan materials")
   for _, header in ipairs(window.headers) do header:SetText(HeaderText(header.col)) end
 
   local list, tooHigh
-  if deMode then
+  if UpgradesTab() then
+    list = ns.Upgrades(state.search)
+    for _, e in ipairs(list) do e.profit, e.margin, e.yellow = e.gain, e.perGold, e.slot end
+  elseif deMode then
     list, tooHigh = ns.DisenchantDeals(state.search)
     for _, e in ipairs(list) do e.yellow, e.revenue = e.skill, e.deValue end
   else
@@ -397,7 +444,10 @@ function Update()
   end
   local hasSkills = false
   for name in pairs(ns.ProfessionNames) do if ns.SkillLevel(name) then hasSkills = true end end
-  if deMode then
+  if UpgradesTab() then
+    window.status:SetText(string.format("%d upgrades on the auction house, from your last Auctionator scan. " ..
+      "Gain: Forever Leveling BiS's score over what you wear. Per gold: gain for each gold of price.", #list))
+  elseif deMode then
     window.status:SetText(string.format("%d items worth more disenchanted than their auction price%s. " ..
       "Prices from your last Auctionator scan.", #list,
       tooHigh > 0 and string.format(" (%d more need more Enchanting skill)", tooHigh) or ""))
@@ -541,7 +591,7 @@ local function CreateWindow()
     header:SetScript("OnClick", function(_, button)
       if (header:GetText() or "") == "" then return end
       if button == "RightButton" then
-        if not col.batch or DisenchantMode() then return end
+        if not col.batch or ItemList() then return end
         state.perCraft[state.batchMode] = state.perCraft[state.batchMode] or {}
         state.perCraft[state.batchMode][col[1]] = not Each(col[1])
         Update()
@@ -557,7 +607,7 @@ local function CreateWindow()
       Update()
     end)
     header:SetScript("OnEnter", function(self)
-      if not col.batch or DisenchantMode() or self:GetText() == "" then return end
+      if not col.batch or ItemList() or self:GetText() == "" then return end
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
       GameTooltip:SetText(self:GetText())
       GameTooltip:AddLine("Click to sort. Right-click to show it " .. (Each(col[1]) and "for the whole batch."
@@ -612,8 +662,18 @@ local function CreateWindow()
     end)
     star:Hide()
     row.star = star
-    row:SetScript("OnEnter", UpdateStar)
-    row:SetScript("OnLeave", UpdateStar)
+    -- In Upgrades, the item's tooltip, where Forever Leveling BiS compares it with what you wear.
+    row:SetScript("OnEnter", function(self)
+      UpdateStar(self)
+      if not (UpgradesTab() and self.e) then return end
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:SetHyperlink("item:" .. self.e.itemID)
+      GameTooltip:Show()
+    end)
+    row:SetScript("OnLeave", function(self)
+      UpdateStar(self)
+      if UpgradesTab() then GameTooltip:Hide() end
+    end)
     -- Click shows the breakdown, and opens the game's profession window at recipes you know, or
     -- searches the auction house (through Auctionator, when it's open) for an item to disenchant.
     -- Right-click adds or removes a favorite.
@@ -779,6 +839,29 @@ local function CreateWindow()
 
   f.measure = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall") -- for ColumnWidths
   f.measure:SetAlpha(0) -- invisible but laid out, so its width can be measured
+
+  -- Tabs (TABS) under the window; Update shows them while there's more than Crafts. PanelTabButtonTemplate
+  -- where the client has it, else the Classic character frame's.
+  local template = C_XMLUtil and C_XMLUtil.GetTemplateInfo and C_XMLUtil.GetTemplateInfo("PanelTabButtonTemplate")
+    and "PanelTabButtonTemplate" or "CharacterFrameTabButtonTemplate"
+  f.tabs = {}
+  for i, t in ipairs(TABS) do
+    local tab = CreateFrame("Button", "ProfitWindowTab" .. i, f, template)
+    tab:SetID(i)
+    tab:SetText(t[2])
+    if i == 1 then
+      tab:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 11, 2)
+    else
+      tab:SetPoint("LEFT", f.tabs[i - 1], "RIGHT", template == "PanelTabButtonTemplate" and 3 or -15, 0)
+    end
+    tab:SetScript("OnClick", function() SelectTab(t[1]) end)
+    tab:Hide()
+    f.tabs[i] = tab
+  end
+  if PanelTemplates_SetNumTabs then PanelTemplates_SetNumTabs(f, #TABS) end
+  if ns.UpgradesAvailable() and ForeverLevelingBiS_API.OnChanged then
+    ForeverLevelingBiS_API.OnChanged(function() if UpgradesTab() then ns.Refresh() end end) -- gear, level, spec
+  end
 
   f.status = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   f.status:SetPoint("BOTTOMLEFT", 14, 14)
