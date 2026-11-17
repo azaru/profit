@@ -27,7 +27,8 @@ for f in LibDBIcon-1.0.lua lib.xml; do curl -so Libs/LibDBIcon-1.0/$f $W/libdbic
 In game, after an Auctionator scan:
 
 - `/prof`: opens the window. Dropdowns pick the filter (Known only, the default / Known +
-  trainable, which leaves out recipes only learned from patterns / Known + learnable / All
+  trainable, which leaves out recipes only learned from patterns / Known + available, which adds patterns
+  you can learn now that a vendor sells or that were in Auctionator's latest full scan / Known + learnable / All
   recipes) and the profession (all, your main professions, i.e. the primary
   ones you have, or one profession); click a column to sort and a recipe for its breakdown;
   clicking a recipe you know also opens it in your profession window. The Skill column shows

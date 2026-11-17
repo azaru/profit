@@ -12,6 +12,7 @@ local ROWS, ROW_HEIGHT = 18, 18
 -- to enchanters.
 local FILTERS = {
   { "favorites", "Favorites" }, { "known", "Known only" }, { "trainable", "Known + trainable" },
+  { "available", "Known + available" },
   { "mine", "Known + learnable" }, { "all", "All recipes" }, { "disenchant", "Disenchant from AH" },
 }
 local DEFAULT_FILTER = 2 -- Known only

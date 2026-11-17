@@ -862,12 +862,26 @@ local function TrainableNow(spellID)
   return false
 end
 
+-- A pattern of the recipe is on sale (a vendor's, or in Auctionator's latest full scan) and the
+-- character's skill is enough to learn it.
+local function PatternOnSale(spellID)
+  local r = ns.Recipes[spellID]
+  local skill, scan = ns.SkillLevel(r.p), PatternScan()
+  for i = 1, skill and r.ri and #r.ri or 0, 2 do
+    local itemID = r.ri[i]
+    if skill >= r.ri[i + 1] and (ns.VendorSupply(itemID) or scan and scan.items[itemID]) then return true end
+  end
+  return false
+end
+
 -- Recipes to rank, each with its evaluation. Filters:
 --   "mine"  (default) this character's professions: known recipes plus ones learnable now,
 --           including ones whose learn level hasn't been recorded (learnable = nil)
 --   "known" known recipes only
 --   "trainable" known recipes plus ones a trainer teaches at the character's skill, including
 --           probable trainer recipes ("trainer_inferred"); leaves out pattern-only recipes
+--   "available" "trainable", plus recipes with a pattern the character's skill can learn that's on sale:
+--           sold by a vendor, or in Auctionator's latest full scan (PatternScan)
 --   "favorites" this character's favorite recipes
 --   "all"   every recipe
 -- `profession` is one profession's name, a set of names (see ns.MainProfessions), or nil for all.
@@ -966,6 +980,8 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
         include = ns.IsFavorite(spellID)
       elseif filter == "trainable" then
         include = known or TrainableNow(spellID)
+      elseif filter == "available" then
+        include = known or TrainableNow(spellID) or PatternOnSale(spellID)
       else
         include = ns.SkillLevel(recipe.p) ~= nil and (known or ns.CanLearn(spellID) ~= false)
       end
