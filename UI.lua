@@ -68,10 +68,11 @@ local UPGRADE_COLUMNS = {
 
 local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", search = "", sortKey = "profit", ascending = false,
   offset = 0, crafts = 1, batchMode = "crafts", amount = 5, perCraft = {}, -- amount: gold
-  tab = "crafts", sorts = {} } -- sorts: each tab's { sortKey, ascending } while another tab is shown
+  tab = "crafts", sorts = {}, -- sorts: each tab's { sortKey, ascending } while another tab is shown
+  upSlot = false, upMaxGold = nil } -- Upgrades' filters: a slot's name (false: all), the most to pay in gold
 -- Kept per character in ProfitCharDB.window, so the window opens as it was left; the filter by its key.
 local SAVED = { "profession", "sellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft",
-  "tab", "sorts" }
+  "tab", "sorts", "upSlot", "upMaxGold" }
 local function SaveState()
   local saved = { filter = FILTERS[state.filter][1] }
   for _, key in ipairs(SAVED) do saved[key] = state[key] end
@@ -388,6 +389,9 @@ function Update()
   local filter = FILTERS[state.filter]
   window.filterDropdown:Refresh(filter[2])
   window.filterDropdown:SetShown(not UpgradesTab())
+  window.slotDropdown:Refresh(state.upSlot or "All slots")
+  window.slotDropdown:SetShown(UpgradesTab())
+  window.maxGold:SetShown(UpgradesTab())
   window.professionDropdown:Refresh(ProfessionLabel())
   local deMode, items = DisenchantMode(), ItemList()
   window.professionDropdown:SetShown(not items)
@@ -404,10 +408,18 @@ function Update()
   window.scanButton:SetText(searched and string.format("Stop (%d/%d)", searched, total) or "Scan materials")
   for _, header in ipairs(window.headers) do header:SetText(HeaderText(header.col)) end
 
-  local list, tooHigh
+  local list, tooHigh, hidden
   if UpgradesTab() then
-    list = ns.Upgrades(state.search)
-    for _, e in ipairs(list) do e.profit, e.margin, e.yellow = e.gain, e.perGold, e.slot end
+    list, hidden = {}, 0
+    local maxCopper = state.upMaxGold and state.upMaxGold * 10000
+    for _, e in ipairs(ns.Upgrades(state.search)) do
+      if (state.upSlot and e.slot ~= state.upSlot) or (maxCopper and e.cost > maxCopper) then
+        hidden = hidden + 1
+      else
+        e.profit, e.margin, e.yellow = e.gain, e.perGold, e.slot
+        table.insert(list, e)
+      end
+    end
   elseif deMode then
     list, tooHigh = ns.DisenchantDeals(state.search)
     for _, e in ipairs(list) do e.yellow, e.revenue = e.skill, e.deValue end
@@ -445,8 +457,9 @@ function Update()
   local hasSkills = false
   for name in pairs(ns.ProfessionNames) do if ns.SkillLevel(name) then hasSkills = true end end
   if UpgradesTab() then
-    window.status:SetText(string.format("%d upgrades on the auction house, from your last Auctionator scan. " ..
-      "Gain: Forever Leveling BiS's score over what you wear. Per gold: gain for each gold of price.", #list))
+    window.status:SetText(string.format("%d upgrades on the auction house%s, from your last Auctionator scan. " ..
+      "Gain: Forever Leveling BiS's score over what you wear. Per gold: gain for each gold of price.", #list,
+      hidden > 0 and string.format(" (%d more hidden by the filters)", hidden) or ""))
   elseif deMode then
     window.status:SetText(string.format("%d items worth more disenchanted than their auction price%s. " ..
       "Prices from your last Auctionator scan.", #list,
@@ -541,6 +554,44 @@ local function CreateWindow()
     Update()
   end)
   f.filterDropdown:SetPoint("TOPLEFT", 12 - f.filterDropdown.inset, -30)
+
+  -- Upgrades' filters, in the filter's place: a slot (those in the list), and the most to pay.
+  f.slotDropdown = CreateDropdown(f, "ProfitSlotDropdown", 140, function()
+    local slots, seen = {}, {}
+    for _, e in ipairs(ns.Upgrades("")) do
+      if not seen[e.slot] then seen[e.slot] = true table.insert(slots, e.slot) end
+    end
+    table.sort(slots)
+    local choices = { { false, "All slots" } }
+    for _, slot in ipairs(slots) do table.insert(choices, { slot, slot }) end
+    return choices
+  end, function() return state.upSlot end, function(value)
+    state.upSlot, state.offset = value, 0
+    Update()
+  end)
+  f.slotDropdown:SetPoint("TOPLEFT", 12 - f.slotDropdown.inset, -30)
+  local maxGold = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+  maxGold:SetSize(60, 20)
+  maxGold:SetPoint("LEFT", f.slotDropdown, "RIGHT", 14 - f.slotDropdown.inset, 0)
+  maxGold:SetAutoFocus(false)
+  maxGold:SetMaxLetters(7)
+  maxGold:SetText(state.upMaxGold and string.format("%g", state.upMaxGold) or "")
+  local maxGoldLabel = maxGold:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  maxGoldLabel:SetPoint("BOTTOMLEFT", maxGold, "TOPLEFT", 0, 1)
+  maxGoldLabel:SetText("Max gold")
+  -- Empty (or 0) for no limit; "2.5" or "2,5" for 2g 50s.
+  maxGold:SetScript("OnEditFocusLost", function(self)
+    local value = tonumber(((self:GetText() or ""):gsub(",", ".")))
+    value = value and value > 0 and value or nil
+    self:SetText(value and string.format("%g", value) or "")
+    if value ~= state.upMaxGold then
+      state.upMaxGold, state.offset = value, 0
+      Update()
+    end
+  end)
+  maxGold:SetScript("OnEnterPressed", maxGold.ClearFocus)
+  maxGold:SetScript("OnEscapePressed", maxGold.ClearFocus)
+  f.maxGold = maxGold
 
   f.professionDropdown = CreateDropdown(f, "ProfitProfessionDropdown", 140, ProfessionChoices,
     function() return state.profession or false end, function(value)
