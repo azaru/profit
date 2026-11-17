@@ -8,12 +8,12 @@ Profit shows which of your profession crafts actually make gold. It combines Auc
 *   **Craft** setting: make the materials you can make when it's cheapest, only when it gives more gold per hour, or never
 *   **Time** and **gold per hour** for that batch, counting the cast times of the recipe and of the materials you make yourself, with a warning when the auction house didn't have enough of a material in your last scan
 *   **Market depth**: a batch's materials are priced from every auction Profit has seen (in a full scan with Auctionator's slower scan mode, when you select the material in Auctionator's search results, or with **Scan materials**, which searches the materials of the listed recipes one at a time), cheapest first, not just the lowest price, so one cheap listing doesn't throw off the numbers
-*   **Sells fast** (with AHledger installed): boots beside the favorite star mark crafted items that sell fast on your auction house, so you don't craft something that's listed high but never sells
+*   **Stock** (with AHledger installed): how many days what's listed of a crafted item, plus yours, takes to sell on your auction house, colored from fast to barely selling (you set the limits in the options) and sortable, so you don't craft something that's listed high but never sells
 *   **Vendor flips**: rank crafts by what a vendor pays instead of the auction house, or by whichever pays more
 *   **Skill color** at your current level (grey recipes are included, since they can still be profitable)
 *   **Where to learn it** if you don't know it yet: trainer (with the skill needed; a book in the list when you can learn it now, and the training cost with how many crafts pay it back), pattern or recipe item (with its vendor or auction price, and whether it was in Auctionator's last full scan; in the list, a coin marks patterns that were, and a dim coin ones seen only before), or both, plus where it drops, which vendor sells it, or which quest gives it
 *   **Disenchant profit**: what you'd make crafting the item to disenchant instead of selling it
-*   **Options** (`/prof config`, right-click the minimap button, or Options > AddOns > Profit), in a window of their own so the auction house stays open: the Craft setting, the time to switch between recipes, forgetting saved auctions, hiding everything about disenchanting, tooltips and the minimap button. The window remembers its filters, sort and batch for each character.
+*   **Options** (`/prof config`, right-click the minimap button, or Options > AddOns > Profit), in a window of their own so the auction house stays open: the Craft setting, the time to switch between recipes, forgetting saved auctions, the Stock colors, hiding everything about disenchanting, tooltips and the minimap button. The window remembers its filters, sort and batch for each character.
 
 ## Disenchanting
 

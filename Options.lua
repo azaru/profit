@@ -45,7 +45,7 @@ end
 
 local function Create()
   local p = CreateFrame("Frame", "ProfitOptionsPanel", UIParent, "BasicFrameTemplateWithInset")
-  p:SetSize(600, 500)
+  p:SetSize(600, 570)
   p:SetPoint("CENTER")
   p:SetFrameStrata("DIALOG")
   p:SetMovable(true)
@@ -160,6 +160,38 @@ local function Create()
     saved:SetText(string.format("Saved auctions: %d material%s", count, count == 1 and "" or "s"))
     forget:SetEnabled(count > 0)
   end)
+  y = y - 52
+
+  Section("Selling pace", "all characters, with AHledger")
+  Text(p, "GameFontHighlight", "Stock colors, in days", 44)
+  Help("The Stock column: days for what's listed of an item, plus yours, to sell at AHledger's estimated " ..
+    "sales. Green under the first, white under the second, yellow under the third, grey beyond.")
+  local paceBoxes, paceColors = {}, { { 0.25, 0.75, 0.25 }, { 1, 1, 1 }, { 1, 0.82, 0 } }
+  local function PaceText() for i, box in ipairs(paceBoxes) do box:SetText(tostring(ns.PaceDays()[i])) end end
+  for i = 1, 3 do
+    local box = CreateFrame("EditBox", nil, p, "InputBoxTemplate")
+    box:SetSize(36, 20)
+    box:SetPoint("TOPLEFT", 306 + (i - 1) * 50, y + 2)
+    box:SetAutoFocus(false)
+    box:SetMaxLetters(4)
+    box:SetTextColor(unpack(paceColors[i]))
+    box:SetScript("OnEditFocusLost", function(self)
+      local value, days = tonumber(self:GetText()), { unpack(ns.PaceDays()) }
+      if value and value > 0 and value ~= days[i] then
+        days[i] = math.min(999, value)
+        -- Keep them in order: the limits after this one at least as high, the ones before at most.
+        for j = i + 1, 3 do days[j] = math.max(days[j], days[i]) end
+        for j = 1, i - 1 do days[j] = math.min(days[j], days[i]) end
+        ProfitDB.paceDays = days
+        ns.Refresh()
+      end
+      PaceText()
+    end)
+    box:SetScript("OnEnterPressed", box.ClearFocus)
+    box:SetScript("OnEscapePressed", box.ClearFocus)
+    paceBoxes[i] = box
+  end
+  table.insert(refreshers, PaceText)
   y = y - 52
 
   Section("Disenchanting", "all characters")

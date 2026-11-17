@@ -81,14 +81,24 @@ local function AuctionAge(itemID)
   return ok and age or nil
 end
 
--- How fast an item sells, from AHledger's price table (AHledgerAPI, optional): { listed, perDay, fast }, or nil
--- without AHledger or an estimate. fast: what's listed sells in under a day, at one a day or more. perDay is
--- AHledger's estimate from auctions gone between players' scans, so it's on the high side.
+-- How fast an item sells, from AHledger's price table (AHledgerAPI, optional): { listed, perDay, days }, or nil
+-- without AHledger or an estimate. days: for what's listed plus one of yours to sell (math.huge when none sell).
+-- perDay is AHledger's estimate from auctions gone between players' scans, so it's on the high side.
 function ns.Pace(itemID)
   local p = AHledgerAPI and AHledgerAPI.GetPrice and AHledgerAPI.GetPrice(itemID)
   if not p or not p.soldPerDay then return nil end
   local listed, perDay = p.quantity or 0, p.soldPerDay
-  return { listed = listed, perDay = perDay, fast = perDay >= 1 and listed < perDay }
+  return { listed = listed, perDay = perDay, days = perDay > 0 and (listed + 1) / perDay or math.huge }
+end
+
+-- The days of stock where the Stock column's colors end: { fast, steady, slow }, set in Options.
+ns.DEFAULT_PACE_DAYS = { 1, 3, 14 }
+function ns.PaceDays() return ProfitDB.paceDays or ns.DEFAULT_PACE_DAYS end
+-- 1 fast, 2 steady, 3 slow, 4 barely sells.
+ns.PaceNames = { "sells fast", "sells steadily", "sells slowly", "barely sells" }
+function ns.PaceTier(days)
+  for i, limit in ipairs(ns.PaceDays()) do if days < limit then return i end end
+  return 4
 end
 
 -- The latest full scan's patterns (SavePatternScan), for this realm and faction; nil before one.
@@ -1003,6 +1013,8 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
       local e = ns.Evaluate(spellID, sellTo, n or 1)
       e.known, e.canLearn, e.color = ns.IsKnown(spellID), ns.CanLearn(spellID), ns.Color(spellID)
       e.key, e.name, e.crafts, e.noBatch = spellID, recipe.n, n, why
+      local pace = recipe.m and ns.Pace(recipe.m[1])
+      e.stock = pace and pace.days
       if n then
         local batch
         e.perHour, batch = ns.PerHour(spellID, n, e.revenue, e.batch)
@@ -1343,8 +1355,9 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     add("Sells for (after %d%% cut): %s", AH_CUT * 100, FormatMoney(e.ahRevenue))
     local pace = ns.Pace(r.m[1])
     if pace then
-      add("Pace: %d listed, ~%s sold a day%s", pace.listed, pace.perDay >= 10 and string.format("%d", pace.perDay)
-        or string.format("%.1f", pace.perDay), pace.fast and "  |cff40c040(sells fast)|r" or "")
+      add("Pace: %d listed, ~%s sold a day: %s with yours (%s)", pace.listed, pace.perDay >= 10
+        and string.format("%d", pace.perDay) or string.format("%.1f", pace.perDay), pace.days == math.huge
+        and "never" or string.format("%.1f days", pace.days), ns.PaceNames[ns.PaceTier(pace.days)])
       add("|cffa0a0a0%s|r", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)")
     end
     add("Vendor value: %s%s", e.vendorValue and FormatMoney(e.vendorValue) or "can't be sold to vendors",
@@ -1473,7 +1486,7 @@ local API_FEATURES = {
     optional = true },
   { "Disenchant deals (AH search)", { "Auctionator", "Auctionator.API.v1.MultiSearchExact" }, optional = true },
   { "Pattern last seen", { "Auctionator", "Auctionator.API.v1.GetAuctionAgeByItemID" }, optional = true },
-  { "Sells fast mark", { "AHledger", "AHledgerAPI.GetPrice" }, optional = true },
+  { "Stock column", { "AHledger", "AHledgerAPI.GetPrice" }, optional = true },
   { "Patterns in quick scans", { "Auctionator scan event", "Auctionator.EventBus.Register",
     "Auctionator.IncrementalScan.Events.ScanComplete" }, optional = true },
   { "Upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain", "ForeverLevelingBiS_API.OnChanged",
