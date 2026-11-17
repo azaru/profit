@@ -934,9 +934,14 @@ local function RequestItem(itemID)
   pcall(C_Item.RequestLoadItemDataByID, itemID)
 end
 
+-- Names are kept once the game has given them: it drops data of items it hasn't used lately, and a name
+-- would turn back into "item:<id>" on the next redraw.
+local itemNames = {}
 function ns.ItemDisplayName(itemID)
+  if itemNames[itemID] then return itemNames[itemID] end
   local ok, name = pcall(GetItemInfo, itemID)
-  return ok and name or ns.ItemName(itemID)
+  if ok and name then itemNames[itemID] = name return name end
+  return ns.ItemName(itemID)
 end
 
 -- Gear on the auction house worth more disenchanted than it costs, for an enchanter. Each row:
@@ -1019,7 +1024,9 @@ end
 -- ID by its base stats, so for items with random suffixes the gain leaves out the suffix's stats.
 -- Scoring every priced item is slow, so the rows are kept until prices, items or the gear change
 -- (ns.ClearUpgrades); a search only filters them.
-local upgradeRows
+-- BiS answers "loading" for an item whose data the game has dropped; its last answer stands until then,
+-- or rows would come and go on every redraw.
+local upgradeRows, lastGain = nil, {}
 function ns.ClearUpgrades() upgradeRows = nil end
 
 local function AllUpgrades()
@@ -1028,7 +1035,12 @@ local function AllUpgrades()
     local okInstant, _, _, _, _, _, class = pcall(GetItemInfoInstant, itemID)
     if not (okInstant and class) or class == ITEM_CLASS_WEAPON or class == ITEM_CLASS_ARMOR then
       local ok, gain, loading = pcall(getGain, itemID)
-      if ok and loading then RequestItem(itemID) end
+      if ok and loading then
+        RequestItem(itemID)
+        gain = lastGain[itemID]
+      elseif ok then
+        lastGain[itemID] = gain
+      end
       local price = ok and gain and gain >= MIN_GAIN and AuctionPrice(itemID)
       if price and price > 0 then
         table.insert(rows, { key = "item:" .. itemID, itemID = itemID, name = ns.ItemDisplayName(itemID),
