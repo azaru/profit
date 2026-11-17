@@ -374,7 +374,7 @@ end
 
 function Update()
   if not window then return end
-  local upgrades = ns.UpgradesAvailable()
+  local upgrades = #window.tabs > 0 and ns.UpgradesAvailable()
   if not upgrades and UpgradesTab() then SelectTab("crafts") return end -- Forever Leveling BiS was disabled
   for i, tab in ipairs(window.tabs) do
     tab:SetShown(upgrades)
@@ -690,7 +690,9 @@ local function CreateWindow()
       ShowDetail(self.e.key)
       Update()
       if self.e.itemID then
-        pcall(Auctionator.API.v1.MultiSearchExact, addonName, { self.e.name })
+        -- An item with random suffixes is listed as "<name> of the Bear", which an exact search misses.
+        local search = self.e.suffix and Auctionator.API.v1.MultiSearch or Auctionator.API.v1.MultiSearchExact
+        pcall(search, addonName, { self.e.name })
       elseif self.e.known then
         ns.OpenRecipe(self.e.spellID)
       end
@@ -840,27 +842,39 @@ local function CreateWindow()
   f.measure = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall") -- for ColumnWidths
   f.measure:SetAlpha(0) -- invisible but laid out, so its width can be measured
 
-  -- Tabs (TABS) under the window; Update shows them while there's more than Crafts. PanelTabButtonTemplate
-  -- where the client has it, else the Classic character frame's.
-  local template = C_XMLUtil and C_XMLUtil.GetTemplateInfo and C_XMLUtil.GetTemplateInfo("PanelTabButtonTemplate")
-    and "PanelTabButtonTemplate" or "CharacterFrameTabButtonTemplate"
+  -- Tabs (TABS) under the window, only with Forever Leveling BiS (Crafts alone needs none); Update shows
+  -- them. PanelTabButtonTemplate where the client has it, else the Classic character frame's. If neither
+  -- works the window goes without tabs, and Upgrades with them.
   f.tabs = {}
-  for i, t in ipairs(TABS) do
-    local tab = CreateFrame("Button", "ProfitWindowTab" .. i, f, template)
-    tab:SetID(i)
-    tab:SetText(t[2])
-    if i == 1 then
-      tab:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 11, 2)
-    else
-      tab:SetPoint("LEFT", f.tabs[i - 1], "RIGHT", template == "PanelTabButtonTemplate" and 3 or -15, 0)
+  if ns.UpgradesAvailable() then
+    local ok, err = pcall(function()
+      local template = C_XMLUtil and C_XMLUtil.GetTemplateInfo and C_XMLUtil.GetTemplateInfo("PanelTabButtonTemplate")
+        and "PanelTabButtonTemplate" or "CharacterFrameTabButtonTemplate"
+      for i, t in ipairs(TABS) do
+        local tab = CreateFrame("Button", "ProfitWindowTab" .. i, f, template)
+        tab:Hide()
+        f.tabs[i] = tab
+        tab:SetID(i)
+        tab:SetText(t[2])
+        if i == 1 then
+          tab:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 11, 2)
+        else
+          tab:SetPoint("LEFT", f.tabs[i - 1], "RIGHT", template == "PanelTabButtonTemplate" and 3 or -15, 0)
+        end
+        tab:SetScript("OnClick", function() SelectTab(t[1]) end)
+      end
+      if PanelTemplates_SetNumTabs then PanelTemplates_SetNumTabs(f, #TABS) end
+    end)
+    if not ok then
+      for _, tab in ipairs(f.tabs) do tab:Hide() end
+      f.tabs = {}
+      print("|cffffd100Profit:|r couldn't create the window's tabs, so Upgrades is off: " .. tostring(err))
+    elseif ForeverLevelingBiS_API.OnChanged then
+      ForeverLevelingBiS_API.OnChanged(function() -- gear, level, spec or weights changed
+        ns.ClearUpgrades()
+        if UpgradesTab() then ns.Refresh() end
+      end)
     end
-    tab:SetScript("OnClick", function() SelectTab(t[1]) end)
-    tab:Hide()
-    f.tabs[i] = tab
-  end
-  if PanelTemplates_SetNumTabs then PanelTemplates_SetNumTabs(f, #TABS) end
-  if ns.UpgradesAvailable() and ForeverLevelingBiS_API.OnChanged then
-    ForeverLevelingBiS_API.OnChanged(function() if UpgradesTab() then ns.Refresh() end end) -- gear, level, spec
   end
 
   f.status = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -883,6 +897,7 @@ end
 local pending = false
 function ns.Refresh()
   ns.ClearCraftsCache() -- prices or recordings changed
+  ns.ClearUpgrades()
   if not (window and window:IsShown()) or pending then return end
   pending = true
   C_Timer.After(0.5, function()

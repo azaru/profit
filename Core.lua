@@ -1017,8 +1017,12 @@ end
 -- Gear Auctionator has priced that's an upgrade the character can wear now. Each row: { key, itemID,
 -- name, slot, cost (auction price), gain, perGold (gain per gold of price), suffix }. BiS scores an item
 -- ID by its base stats, so for items with random suffixes the gain leaves out the suffix's stats.
-function ns.Upgrades(search)
-  search = search and search ~= "" and search:lower() or nil
+-- Scoring every priced item is slow, so the rows are kept until prices, items or the gear change
+-- (ns.ClearUpgrades); a search only filters them.
+local upgradeRows
+function ns.ClearUpgrades() upgradeRows = nil end
+
+local function AllUpgrades()
   local getGain, suffixed, rows = ForeverLevelingBiS_API.GetGain, SuffixedItemIDs(), {}
   for _, itemID in ipairs((PricedItemIDs())) do
     local okInstant, _, _, _, _, _, class = pcall(GetItemInfoInstant, itemID)
@@ -1027,13 +1031,20 @@ function ns.Upgrades(search)
       if ok and loading then RequestItem(itemID) end
       local price = ok and gain and gain >= MIN_GAIN and AuctionPrice(itemID)
       if price and price > 0 then
-        local name = ns.ItemDisplayName(itemID)
-        if not search or name:lower():find(search, 1, true) then
-          table.insert(rows, { key = "item:" .. itemID, itemID = itemID, name = name, slot = SlotName(itemID),
-            cost = price, gain = gain, perGold = gain / price * 10000, suffix = suffixed[itemID] })
-        end
+        table.insert(rows, { key = "item:" .. itemID, itemID = itemID, name = ns.ItemDisplayName(itemID),
+          slot = SlotName(itemID), cost = price, gain = gain, perGold = gain / price * 10000, suffix = suffixed[itemID] })
       end
     end
+  end
+  return rows
+end
+
+function ns.Upgrades(search)
+  search = search and search ~= "" and search:lower() or nil
+  upgradeRows = upgradeRows or AllUpgrades()
+  local rows = {}
+  for _, e in ipairs(upgradeRows) do
+    if not search or e.name:lower():find(search, 1, true) then table.insert(rows, e) end
   end
   return rows
 end
