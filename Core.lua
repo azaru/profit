@@ -234,6 +234,19 @@ local function TrainerSkill(spellID)
   return seen and seen.skill or ns.Recipes[spellID].t
 end
 
+-- Whether a trainer can teach this character the recipe: "now" when its skill reaches the trainer's
+-- level, "later" when not yet; nil when no trainer teaches it, the level isn't known, or the character
+-- doesn't have the profession. Second value: the trainer's level.
+function ns.TrainerState(spellID)
+  local hasTrainer = false
+  for _, source in ipairs(ns.Sources(spellID)) do
+    if source == "trainer" then hasTrainer = true end
+  end
+  local trainer, skill = hasTrainer and TrainerSkill(spellID), ns.SkillLevel(ns.Recipes[spellID].p)
+  if not (trainer and skill) then return nil end
+  return skill >= trainer and "now" or "later", trainer
+end
+
 function ns.ItemName(itemID)
   local item = ns.Items[itemID]
   return item and item.n or ("item:" .. itemID)
@@ -1218,7 +1231,17 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   for _, source in ipairs(sources) do
     if source == "trainer" then
       local trainer = TrainerSkill(spellID)
-      add(trainer and ("Trainer: learn at skill " .. trainer) or "Trainer: learn level unknown (visit a trainer to record it)")
+      add(trainer and ("Trainer: learn at skill " .. trainer .. (skill and skill < trainer
+        and string.format(" (needs %d more skill)", trainer - skill) or ""))
+        or "Trainer: learn level unknown (visit a trainer to record it)")
+      -- What the trainer charges (recorded at a trainer), and how many crafts at this batch's profit pay it back.
+      local seen = Recorded("trainer", spellID)
+      if seen and seen.cost and seen.cost > 0 then
+        local payback = e.profit and e.profit > 0 and math.ceil(seen.cost / e.profit)
+        add("  Training: %s, %s", FormatMoney(seen.cost), payback
+          and string.format("paid back after %d craft%s", payback, payback == 1 and "" or "s")
+          or "not paid back at these prices")
+      end
     elseif source == "trainer_inferred" then
       add("Probably a trainer: learn level unknown (visit a trainer to record it)")
     elseif source == "unknown" then

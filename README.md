@@ -31,7 +31,9 @@ In game, after an Auctionator scan:
   recipes) and the profession (all, your main professions, i.e. the primary
   ones you have, or one profession); click a column to sort and a recipe for its breakdown;
   clicking a recipe you know also opens it in your profession window. The Skill column shows
-  where an unlearned recipe comes from (trainer, pattern or both) and the skill to learn it, with a coin when
+  where an unlearned recipe comes from (trainer, pattern or both) and the skill to learn it, with a book when your
+  skill is enough to learn it at its trainer (dim when not yet; the details say how much more skill it needs, and
+  with the trainer's price recorded, how many crafts pay it back), and a coin when
   its pattern was on the auction house in Auctionator's latest full scan (quick or slow; saved as
   `ProfitDB.patternScan`, per realm and faction), and a dim coin when Auctionator saw it before but not in that
   scan; the details say which, when that scan was, and when the pattern was last seen.

@@ -220,7 +220,11 @@ end
 -- Where an unknown recipe is learned: "trainer 40", "pattern 15", "trainer/pattern 15".
 local SOURCE_LABELS = { trainer = "trainer", item = "pattern", trainer_inferred = "trainer?",
   drop = "drop", vendor = "vendor", quest = "quest" }
--- After an unknown recipe's source, a coin for its patterns on the auction house (ns.PatternState): bright
+-- After an unknown recipe's source, a book for its trainer (ns.TrainerState): bright when the character's
+-- skill is enough to learn it now, dim when not yet.
+local BOOK = " |TInterface\\Icons\\INV_Misc_Book_09:0:0:2:0:64:64:5:59:5:59%s|t"
+local TRAINER_ICONS = { now = BOOK:format(""), later = BOOK:format(":90:90:90") }
+-- Then a coin for its patterns on the auction house (ns.PatternState): bright
 -- when one was in Auctionator's latest full scan, dim when one was only seen before.
 local AH_ICONS = {
   listed = " |TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t",
@@ -238,8 +242,10 @@ local function SkillText(e)
     text = (#labels > 0 and table.concat(labels, "/") or "learn") .. " " .. (ns.LearnSkill(e.spellID) or "?")
   end
   local code = e.color and ns.ColorCodes[e.color]
+  local trainer = not e.known and ns.TrainerState(e.spellID)
   local pattern = not e.known and ns.PatternState(e.spellID)
-  return (code and ("|c" .. code .. text .. "|r") or text) .. (pattern and AH_ICONS[pattern] or "")
+  return (code and ("|c" .. code .. text .. "|r") or text) .. (trainer and TRAINER_ICONS[trainer] or "")
+    .. (pattern and AH_ICONS[pattern] or "")
 end
 
 -- key is a recipe's spell ID, or "item:<id>" for an item in Disenchant from AH.
@@ -274,8 +280,9 @@ local function ShowDetail(key)
     "also searches for it." or
     "Select a recipe to see its materials, where to learn it, and its profit. " ..
     "Clicking a recipe you know also opens it in your profession window. Click the star to the " ..
-    "left of a recipe to add it to your favorites. A coin after a recipe's skill: its pattern was on the " ..
-    "auction house in Auctionator's last full scan; a dim coin: seen before, but not in that scan.")
+    "left of a recipe to add it to your favorites. After a recipe's skill, a book: your skill is enough to " ..
+    "learn it at its trainer (dim: not yet); a coin: its pattern was on the auction house in Auctionator's " ..
+    "last full scan (dim: seen before, but not in that scan).")
   window.detailChild:SetHeight(math.max(1, window.detail:GetStringHeight()))
   -- A new selection starts at the top; redraws of the same one keep the scroll position.
   if key ~= window.detailKey then window.detailScroll:SetVerticalScroll(0) end
