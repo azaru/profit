@@ -91,6 +91,9 @@ function ns.Pace(itemID)
   return { listed = listed, perDay = perDay, days = perDay > 0 and (listed + 1) / perDay or math.huge }
 end
 
+-- How far over AHledger's usual price an auction price gets a warning in recipe details.
+local HIGH_PRICE = 1.5
+
 -- The days of stock where the Stock column's colors end: { fast, steady, slow }, set in Options.
 ns.DEFAULT_PACE_DAYS = { 1, 3, 14 }
 function ns.PaceDays() return ProfitDB.paceDays or ns.DEFAULT_PACE_DAYS end
@@ -1358,8 +1361,21 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       add("Pace: %d listed, ~%s sold a day: %s with yours (%s)", pace.listed, pace.perDay >= 10
         and string.format("%d", pace.perDay) or string.format("%.1f", pace.perDay), pace.days == math.huge
         and "never" or string.format("%.1f days", pace.days), ns.PaceNames[ns.PaceTier(pace.days)])
-      add("|cffa0a0a0%s|r", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)")
     end
+    -- AHledger's medians, to tell a price listed far above what the item usually goes for.
+    local ah = AHledgerAPI and AHledgerAPI.GetPrice and AHledgerAPI.GetPrice(r.m[1])
+    local usual = ah and (ah.median7d or ah.median30d)
+    if usual then
+      add("Usual price: %s (median over %s)%s", FormatMoney(usual), ah.median7d and "7 days" or "30 days",
+        ah.low30d and ah.high30d and string.format(", 30 days %s to %s", FormatMoney(ah.low30d),
+        FormatMoney(ah.high30d)) or "")
+      local now = AuctionPrice(r.m[1])
+      if now and now > usual * HIGH_PRICE then
+        add("  |cffff4040Auctionator's price %s is %d%% above it: it may not sell at that.|r", FormatMoney(now),
+          math.floor((now / usual - 1) * 100 + 0.5))
+      end
+    end
+    if pace or usual then add("|cffa0a0a0%s|r", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)") end
     add("Vendor value: %s%s", e.vendorValue and FormatMoney(e.vendorValue) or "can't be sold to vendors",
       e.belowVendor and sellTo ~= "vendor" and sellTo ~= "highest" and "  |cffff4040(vendor it instead)|r" or "")
     add("Profit%s: %s%s", e.soldTo == "vendor" and " (sold to vendor)" or sellTo and e.soldTo == "auction"
