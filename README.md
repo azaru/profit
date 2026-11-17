@@ -78,8 +78,9 @@ In game, after an Auctionator scan:
   gives more gold per hour for the batch in the box, charging the time they take at the batch's own
   rate and re-picking until the rate stops improving (Dinkelbach's method); *never* buys
   everything. With a recipe that loses money, *best gold/h* picks like *cheapest*.
-- `/prof config`: Profit's page in the game's options (Options > AddOns > Profit; also the **Options** button
-  in the window): how materials you can make are handled, seconds to switch recipe, **Forget saved auctions**
+- `/prof config`: Profit's options window (also the **Options** button in the window, a right-click on the minimap
+  button, and a link in Options > AddOns > Profit; it's a window of its own because the game's options close the
+  auction house, bags and other windows): how materials you can make are handled, seconds to switch recipe, **Forget saved auctions**
   (empties `ProfitDB.market` for this realm and faction), **Show disenchanting** (the Disenchant column,
   Disenchant from AH and the details' disenchant lines; `ProfitDB.showDisenchant`), disenchant values in
   tooltips, the minimap button, and What's new, Export and Debug buttons. The window's filter, profession,

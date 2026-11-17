@@ -22,8 +22,8 @@ the data pipeline and the recording workflow.
   `Libs/`, which isn't committed: the packager fetches them (`externals` in `.pkgmeta`).
 - `CURSEFORGE.md`: the CurseForge project description, pasted into CurseForge by hand (not packaged).
   Update it when adding player-facing features.
-- `Options.lua`: Profit's page in the game's options (`/prof config`), through the Settings API with
-  fallbacks. Settings live in `ProfitDB`; the window's filters and batch in `ProfitCharDB.window`.
+- `Options.lua`: Profit's options window (`/prof config`), plus a page in the game's options that opens it
+  (opening those closes every other window). Settings live in `ProfitDB`; the window's filters and batch in `ProfitCharDB.window`.
 - `Tooltip.lua`: disenchant value in item tooltips (`/prof tooltip` toggles it).
 - `tools/`: Python scripts that build the data from wago.tools DB2 CSVs and merge recordings
   into `export/recorded.json`. `tools/disenchant.py` holds the disenchant results by hand

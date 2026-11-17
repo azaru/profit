@@ -1,11 +1,11 @@
 local addonName, ns = ...
 
--- Profit's page in the game's options (Options > AddOns > Profit), also opened with /prof config and
--- the window's Options button. Uses the Settings API where the client has it, else the old interface
--- options, else shows the page as a window of its own. Each control reads its setting when shown.
+-- Profit's options window, opened with /prof config, the window's Options button and a right-click on the
+-- minimap button. It's a window of its own because opening the game's options closes the auction house,
+-- profession windows, bags and the Profit window; Options > AddOns > Profit only links to it.
+-- Each control reads its setting when shown.
 
-local panel, mode -- mode: "settings", "interface" or "window"
-local category -- the Settings category, in "settings" mode
+local panel
 local refreshers = {}
 
 StaticPopupDialogs.PROFIT_FORGET_MARKET = {
@@ -19,33 +19,45 @@ StaticPopupDialogs.PROFIT_FORGET_MARKET = {
   timeout = 0, whileDead = true, hideOnEscape = true,
 }
 
-local function Create()
-  if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory and Settings.OpenToCategory then
-    mode = "settings"
-  elseif InterfaceOptions_AddCategory and InterfaceOptionsFrame_OpenToCategory then
-    mode = "interface"
-  else
-    mode = "window"
+-- A page in the game's options that opens the window, where the client has one.
+local function RegisterLink()
+  local page = CreateFrame("Frame")
+  page.name = "Profit"
+  local text = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  text:SetPoint("TOPLEFT", 16, -16)
+  text:SetText("Profit's options open in a window of their own, so your other windows stay open.")
+  local button = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+  button:SetSize(160, 22)
+  button:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
+  button:SetText("Open Profit options")
+  button:SetScript("OnClick", function()
+    for _, f in ipairs({ SettingsPanel, InterfaceOptionsFrame }) do
+      if f and f:IsShown() then HideUIPanel(f) end
+    end
+    ns.OpenOptions()
+  end)
+  if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
+    Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutCategory(page, "Profit"))
+  elseif InterfaceOptions_AddCategory then
+    InterfaceOptions_AddCategory(page)
   end
-  local p
-  if mode == "window" then
-    p = CreateFrame("Frame", "ProfitOptionsPanel", UIParent, "BasicFrameTemplateWithInset")
-    p:SetSize(600, 480)
-    p:SetPoint("CENTER")
-    p:SetFrameStrata("DIALOG")
-    p:SetMovable(true)
-    p:EnableMouse(true)
-    p:RegisterForDrag("LeftButton")
-    p:SetScript("OnDragStart", p.StartMoving)
-    p:SetScript("OnDragStop", p.StopMovingOrSizing)
-    p:Hide()
-    table.insert(UISpecialFrames, "ProfitOptionsPanel")
-  else
-    p = CreateFrame("Frame", "ProfitOptionsPanel")
-  end
-  p.name = "Profit"
+end
 
-  local y = mode == "window" and -32 or -16
+local function Create()
+  local p = CreateFrame("Frame", "ProfitOptionsPanel", UIParent, "BasicFrameTemplateWithInset")
+  p:SetSize(600, 500)
+  p:SetPoint("CENTER")
+  p:SetFrameStrata("DIALOG")
+  p:SetMovable(true)
+  p:EnableMouse(true)
+  p:RegisterForDrag("LeftButton")
+  p:SetScript("OnDragStart", p.StartMoving)
+  p:SetScript("OnDragStop", p.StopMovingOrSizing)
+  p:SetClampedToScreen(true)
+  p:Hide()
+  table.insert(UISpecialFrames, "ProfitOptionsPanel")
+
+  local y = -32
   local function Text(parent, font, text, x, dy)
     local s = parent:CreateFontString(nil, "OVERLAY", font)
     s:SetPoint("TOPLEFT", x, y + (dy or 0))
@@ -181,28 +193,12 @@ local function Create()
   end
 
   p:SetScript("OnShow", function() for _, refresh in ipairs(refreshers) do refresh() end end)
-  if mode == "settings" then
-    category = Settings.RegisterCanvasLayoutCategory(p, "Profit")
-    Settings.RegisterAddOnCategory(category)
-  elseif mode == "interface" then
-    InterfaceOptions_AddCategory(p)
-  end
   panel = p
+  RegisterLink()
 end
 
 function ns.OpenOptions()
-  if not panel then return end
-  if mode == "window" then return panel:Show() end
-  if InCombatLockdown() then
-    print("|cffffd100Profit:|r the game's options can't open in combat.")
-    return
-  end
-  if mode == "settings" then
-    Settings.OpenToCategory(category.GetID and category:GetID() or category)
-  else
-    InterfaceOptionsFrame_OpenToCategory(panel)
-    InterfaceOptionsFrame_OpenToCategory(panel) -- the first call can open the wrong page
-  end
+  if panel then panel:Show() end
 end
 
 local frame = CreateFrame("Frame")
