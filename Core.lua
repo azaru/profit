@@ -1024,24 +1024,42 @@ end
 -- ID by its base stats, so for items with random suffixes the gain leaves out the suffix's stats.
 -- Scoring every priced item is slow, so the rows are kept until prices, items or the gear change
 -- (ns.ClearUpgrades); a search only filters them.
--- BiS answers "loading" for an item whose data the game has dropped; its last answer stands until then,
--- or rows would come and go on every redraw.
-local upgradeRows, lastGain = nil, {}
+-- Each item is scored once for the gear it was scored against (GearKey): scoring makes the game load the
+-- item's data and drop others', and rescoring every item on each redraw kept items loading, which redrew
+-- the window again. New prices only rebuild the rows. gains[itemID] = { gain (false: not an upgrade the
+-- character can wear), key }; an item BiS answers "loading" for keeps its last gain until it's scored.
+local upgradeRows, gains, notGear = nil, {}, {}
 function ns.ClearUpgrades() upgradeRows = nil end
 
+-- What gains depend on: level, BiS's spec and weapon setup, and the worn gear.
+local function GearKey()
+  local ok, spec, setup = pcall(ForeverLevelingBiS_API.GetSpec)
+  local parts = { UnitLevel("player"), ok and tostring(spec) or "", ok and tostring(setup) or "" }
+  for slot = 1, 19 do parts[#parts + 1] = GetInventoryItemLink("player", slot) or "" end
+  return table.concat(parts, "|")
+end
+
 local function AllUpgrades()
-  local getGain, suffixed, rows = ForeverLevelingBiS_API.GetGain, SuffixedItemIDs(), {}
+  local getGain, suffixed, key, rows = ForeverLevelingBiS_API.GetGain, SuffixedItemIDs(), GearKey(), {}
   for _, itemID in ipairs((PricedItemIDs())) do
-    local okInstant, _, _, _, _, _, class = pcall(GetItemInfoInstant, itemID)
-    if not (okInstant and class) or class == ITEM_CLASS_WEAPON or class == ITEM_CLASS_ARMOR then
-      local ok, gain, loading = pcall(getGain, itemID)
-      if ok and loading then
-        RequestItem(itemID)
-        gain = lastGain[itemID]
-      elseif ok then
-        lastGain[itemID] = gain
+    local scored = gains[itemID]
+    if not notGear[itemID] and not (scored and scored.key == key) then
+      local okInstant, _, _, _, _, _, class = pcall(GetItemInfoInstant, itemID)
+      if okInstant and class and class ~= ITEM_CLASS_WEAPON and class ~= ITEM_CLASS_ARMOR then
+        notGear[itemID] = true
+      else
+        local ok, gain, loading = pcall(getGain, itemID)
+        if ok and loading then
+          RequestItem(itemID)
+        elseif ok then
+          scored = { gain = gain or false, key = key }
+          gains[itemID] = scored
+        end
       end
-      local price = ok and gain and gain >= MIN_GAIN and AuctionPrice(itemID)
+    end
+    local gain = not notGear[itemID] and scored and scored.gain
+    if gain and gain >= MIN_GAIN then
+      local price = AuctionPrice(itemID)
       if price and price > 0 then
         table.insert(rows, { key = "item:" .. itemID, itemID = itemID, name = ns.ItemDisplayName(itemID),
           slot = SlotName(itemID), cost = price, gain = gain, perGold = gain / price * 10000, suffix = suffixed[itemID] })
@@ -1306,7 +1324,8 @@ local API_FEATURES = {
   { "Disenchant (skip non-gear)", { "C_Item", "C_Item.GetItemInfoInstant" }, { "GetItemInfoInstant", "GetItemInfoInstant" },
     optional = true },
   { "Disenchant deals (AH search)", { "Auctionator", "Auctionator.API.v1.MultiSearchExact" }, optional = true },
-  { "Upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain", "ForeverLevelingBiS_API.OnChanged" },
+  { "Upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain", "ForeverLevelingBiS_API.OnChanged",
+    "ForeverLevelingBiS_API.GetSpec", "GetInventoryItemLink", "UnitLevel" },
     optional = true },
   { "Window tabs", { "panel tabs", "C_XMLUtil.GetTemplateInfo", "PanelTemplates_SetNumTabs", "PanelTemplates_SetTab" },
     { "Classic tabs", "PanelTemplates_SetNumTabs", "PanelTemplates_SetTab" }, optional = true },
@@ -1443,7 +1462,11 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 frame:SetScript("OnEvent", function(_, event, itemID)
   if event == "GET_ITEM_INFO_RECEIVED" then
-    if requested[itemID] then ns.Refresh() end
+    -- Only the first time: the game drops and reloads items, and each reload would redraw the window.
+    if requested[itemID] == true then
+      requested[itemID] = "loaded"
+      ns.Refresh()
+    end
     return
   end
   if Auctionator.API.v1.RegisterForDBUpdate then
