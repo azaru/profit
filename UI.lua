@@ -314,7 +314,8 @@ local function ShowDetail(key)
     "learn it at its trainer (dim: not yet); a coin: its pattern was on the auction house in Auctionator's " ..
     "last full scan (dim: seen before, but not in that scan). Stock, with AHledger installed: days for what's listed of " ..
     "the item, plus yours, to sell (green fast, white steady, yellow slow, grey barely; set in Options); a red ^ after " ..
-    "Sells for: the price is over 50% above what it usually sells for.")
+    "Sells for: the price is over " .. (ProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE) .. "% above what it usually " ..
+    "sells for (set in Options).")
   window.detailChild:SetHeight(math.max(1, window.detail:GetStringHeight()))
   -- A new selection starts at the top; redraws of the same one keep the scroll position.
   if key ~= window.detailKey then window.detailScroll:SetVerticalScroll(0) end

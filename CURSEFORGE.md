@@ -13,7 +13,7 @@ Profit shows which of your profession crafts actually make gold. It combines Auc
 *   **Skill color** at your current level (grey recipes are included, since they can still be profitable)
 *   **Where to learn it** if you don't know it yet: trainer (with the skill needed; a book in the list when you can learn it now, and the training cost with how many crafts pay it back), pattern or recipe item (with its vendor or auction price, and whether it was in Auctionator's last full scan; in the list, a coin marks patterns that were, and a dim coin ones seen only before), or both, plus where it drops, which vendor sells it, or which quest gives it
 *   **Disenchant profit**: what you'd make crafting the item to disenchant instead of selling it
-*   **Options** (`/prof config`, right-click the minimap button, or Options > AddOns > Profit), in a window of their own so the auction house stays open: the Craft setting, the time to switch between recipes, forgetting saved auctions, the Stock colors, hiding everything about disenchanting, tooltips and the minimap button. The window remembers its filters, sort and batch for each character.
+*   **Options** (`/prof config`, right-click the minimap button, or Options > AddOns > Profit), in a window of their own so the auction house stays open: the Craft setting, the time to switch between recipes, forgetting saved auctions, the Stock colors and what counts as an inflated price, hiding everything about disenchanting, tooltips and the minimap button. The window remembers its filters, sort and batch for each character.
 
 ## Disenchanting
 

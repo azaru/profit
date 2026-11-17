@@ -44,7 +44,7 @@ In game, after an Auctionator scan:
   between players' scans, so on the high side): green under 1 day, white under 3, yellow under 14, grey beyond
   (the limits are set in `/prof config`, saved as `ProfitDB.paceDays`); the details show both numbers.
   The details also show AHledger's usual price (median over 7 days, else 30) and its 30-day range, in red
-  when Auctionator's price is more than 50% above it, since a listing that high may not sell; in the list, a red
+  when Auctionator's price is more than 50% above it (set in `/prof config`, `ProfitDB.highPricePct`), since a listing that high may not sell; in the list, a red
   **^** after Sells for, and Stock turns red (its pace was at the usual price; not with Sell: Safe, which counts
   the usual price). **Sell: Safe** (with AHledger)
   counts the auction house only for items that sell fast (green Stock) at a normal price (under 50% above the

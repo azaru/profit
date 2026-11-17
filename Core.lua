@@ -107,8 +107,10 @@ function ns.UsualPrice(itemID)
   local usual = p and (p.median7d or p.median30d)
   if usual and usual > 0 then return usual, p end
 end
--- How far over the usual price an auction price gets a warning ("^" in the list, red in recipe details).
-local HIGH_PRICE = 1.5
+-- How far over the usual price, in percent, an auction price counts as inflated ("^" in the list, red in recipe
+-- details, and Sell: Safe counts the vendor), set in Options.
+ns.DEFAULT_HIGH_PRICE = 50
+local function HighPrice() return 1 + (ProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE) / 100 end
 
 -- The days of stock where the Stock column's colors end: { fast, steady, slow }, set in Options.
 ns.DEFAULT_PACE_DAYS = { 1, 3, 14 }
@@ -121,12 +123,11 @@ function ns.PaceTier(days)
 end
 
 -- The auction price Sell: Safe counts on: the lower of Auctionator's `price` and the usual one, and only for an
--- item that sells fast (Stock under the first limit) at a normal price; nil otherwise. A price HIGH_PRICE times
--- the usual one or more means someone bought up the cheap ones to relist them, and their buyouts count as
+-- item that sells fast (Stock under the first limit) at a normal price; nil otherwise. An inflated price (HighPrice) means someone bought up the cheap ones to relist them, and their buyouts count as
 -- sales in the pace too.
 local function SafePrice(itemID, price)
   local usual, pace = ns.UsualPrice(itemID), ns.Pace(itemID)
-  if price and usual and pace and ns.PaceTier(pace.days) == 1 and price < usual * HIGH_PRICE then
+  if price and usual and pace and ns.PaceTier(pace.days) == 1 and price < usual * HighPrice() then
     return math.min(price, usual)
   end
 end
@@ -385,9 +386,9 @@ function ns.Evaluate(spellID, sellTo, crafts)
       result.ahRevenue = price * count * (1 - AH_CUT)
       -- Selling to a vendor pays more than the auction house would.
       result.belowVendor = result.vendorValue ~= nil and result.ahRevenue < result.vendorValue
-      -- How many times the usual price it's listed at, when that's HIGH_PRICE or more: it may not sell.
+      -- How many times the usual price it's listed at, when that's HighPrice() or more: it may not sell.
       local usual = ns.UsualPrice(itemID)
-      result.overUsual = usual and price > usual * HIGH_PRICE and price / usual or nil
+      result.overUsual = usual and price > usual * HighPrice() and price / usual or nil
     end
     local ah, vendor = result.ahRevenue, result.vendorValue
     if sellTo == "safe" then

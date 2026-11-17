@@ -45,7 +45,7 @@ end
 
 local function Create()
   local p = CreateFrame("Frame", "ProfitOptionsPanel", UIParent, "BasicFrameTemplateWithInset")
-  p:SetSize(600, 580)
+  p:SetSize(600, 624)
   p:SetPoint("CENTER")
   p:SetFrameStrata("DIALOG")
   p:SetMovable(true)
@@ -194,6 +194,30 @@ local function Create()
   end
   table.insert(refreshers, PaceText)
   y = y - 60
+
+  Text(p, "GameFontHighlight", "Inflated price, % above usual", 44)
+  Help("An auction price this far above AHledger's usual one gets a red ^, and Sell: Safe counts the vendor.")
+  local high = CreateFrame("EditBox", nil, p, "InputBoxTemplate")
+  high:SetSize(40, 20)
+  high:SetPoint("TOPLEFT", 306, y + 2)
+  high:SetAutoFocus(false)
+  high:SetMaxLetters(4)
+  local function HighText() high:SetText(tostring(ProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE)) end
+  high:SetScript("OnEditFocusLost", function(self)
+    local value = tonumber(self:GetText())
+    if value then
+      value = math.max(1, math.min(1000, math.floor(value)))
+      if value ~= (ProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE) then
+        ProfitDB.highPricePct = value
+        ns.Refresh()
+      end
+    end
+    HighText()
+  end)
+  high:SetScript("OnEnterPressed", high.ClearFocus)
+  high:SetScript("OnEscapePressed", high.ClearFocus)
+  table.insert(refreshers, HighText)
+  y = y - 44
 
   Section("Disenchanting", "all characters")
   Check("Show disenchanting", "The Disenchant column, Disenchant from AH (for enchanters) and what crafted gear " ..
