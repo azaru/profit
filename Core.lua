@@ -960,7 +960,9 @@ end
 -- prices (ns.Batch: auctions bought cheapest first, whole crafts of the materials): "spend", the most
 -- whose materials cost at most `amount`; "earn", the fewest whose profit reaches it. When none does,
 -- nil and why: "price" (a price is missing), "budget" (one craft costs more), "max" (it takes more than
--- MAX_CRAFTS), "market" (dearer auctions eat the profit first) or "loss" (no batch makes a profit).
+-- MAX_CRAFTS), "market" (dearer auctions eat the profit first), "loss" (no batch makes a profit) or "listed"
+-- (the last scan listed too few of a material; the third value is the most crafts it has them for). A batch
+-- never needs more of a material than was listed (ns.Batch's short).
 -- Searches from the per-craft estimate. Answers are kept while one craft's sale and cost stay the same
 -- (Auctionator doesn't announce every price it saves) and until ns.ClearCraftsCache (auctions seen).
 local MAX_CRAFTS = 999
@@ -973,20 +975,30 @@ function ns.CraftsFor(spellID, sellTo, mode, amount)
   local key = table.concat({ spellID, sellTo or "", mode, amount, ns.CraftMode(), one.revenue or "",
     one.cost or "" }, ":")
   if craftsCache[key] == nil then craftsCache[key] = { CraftsFor(spellID, mode, amount, one.revenue) } end
-  return craftsCache[key][1], craftsCache[key][2]
+  return craftsCache[key][1], craftsCache[key][2], craftsCache[key][3]
 end
 function CraftsFor(spellID, mode, amount, revenue)
   if mode == "earn" and not revenue then return nil, "price" end
-  local costs = {}
-  local function Cost(n)
-    if costs[n] == nil then costs[n] = ns.Batch(spellID, n, revenue).cost or false end
-    return costs[n] or nil
+  local batches = {}
+  local function Batch(n)
+    if not batches[n] then batches[n] = ns.Batch(spellID, n, revenue) end
+    return batches[n]
   end
+  local function Cost(n) return Batch(n).cost end
+  local function Listed(n) return #Batch(n).short == 0 end -- enough of every material listed for n crafts
   local function Fits(n)
     local cost = Cost(n)
-    if not cost then return false end
+    if not cost or not Listed(n) then return false end
     if mode == "spend" then return cost <= amount end
     return revenue * n - cost >= amount
+  end
+  -- The most crafts the listed materials allow, between lo (enough) and hi (too few).
+  local function MostListed(lo, hi)
+    while hi - lo > 1 do
+      local mid = math.floor((lo + hi) / 2)
+      if Listed(mid) then lo = mid else hi = mid end
+    end
+    return lo
   end
   -- Binary search between lo and hi, where Fits(lo) ~= Fits(hi): the last n that fits when spending,
   -- the first when earning.
@@ -999,6 +1011,7 @@ function CraftsFor(spellID, mode, amount, revenue)
   end
   local one = Cost(1)
   if not one then return nil, "price" end
+  if not Listed(1) then return nil, "listed", 0 end
   if mode == "spend" then
     if not Fits(1) then return nil, "budget" end
     local n = math.max(1, math.min(MAX_CRAFTS, math.floor(amount / math.max(one, 1))))
@@ -1017,6 +1030,11 @@ function CraftsFor(spellID, mode, amount, revenue)
   while not Fits(n) do -- dearer auctions can make it take more than the estimate, or never get there
     local cost = Cost(n)
     if not cost then return nil, "price" end
+    if not Listed(n) then -- the listed materials run out first: the most they allow, if that gets there
+      local most = MostListed(lo, n)
+      if Fits(most) then return Between(lo, most) end
+      return nil, "listed", most
+    end
     local profit = revenue * n - cost
     gained = gained or profit > 0
     -- Past a few crafts, whole crafts of the materials no longer lower the cost per craft, and
@@ -1031,7 +1049,8 @@ end
 -- With `crafts`, each row also gets perHour, short and seconds for a batch of that many (see ns.PerHour).
 -- `crafts` may instead be { mode = "spend" | "earn", amount = copper }: each row's batch is then
 -- ns.CraftsFor's, in e.crafts (nil when none fits, with why in e.noBatch; the row is priced for 1 craft,
--- without a batch).
+-- without a batch). A set number of crafts the listed materials can't supply has no batch either
+-- (e.noBatch "listed"); e.mostCrafts is then how many they can.
 function ns.Rank(filter, profession, search, sellTo, crafts)
   filter = filter or "mine"
   search = search and search ~= "" and search:lower() or nil
@@ -1056,17 +1075,21 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
     end
     if include then
       local n = crafts
-      local why
-      if type(crafts) == "table" then n, why = ns.CraftsFor(spellID, sellTo, crafts.mode, crafts.amount) end
+      local why, most
+      if type(crafts) == "table" then n, why, most = ns.CraftsFor(spellID, sellTo, crafts.mode, crafts.amount) end
       local e = ns.Evaluate(spellID, sellTo, n or 1)
       e.known, e.canLearn, e.color = ns.IsKnown(spellID), ns.CanLearn(spellID), ns.Color(spellID)
-      e.key, e.name, e.crafts, e.noBatch = spellID, recipe.n, n, why
+      e.key, e.name, e.crafts, e.noBatch, e.mostCrafts = spellID, recipe.n, n, why, most
       local pace = recipe.m and ns.Pace(recipe.m[1])
       e.stock = pace and pace.days
       if n then
         local batch
         e.perHour, batch = ns.PerHour(spellID, n, e.revenue, e.batch)
         e.short, e.seconds = #batch.short > 0, batch.seconds
+        if e.short then -- a set number of crafts (ns.CraftsFor's batches never run short)
+          e.crafts, e.noBatch, e.perHour, e.mostCrafts = nil, "listed", nil, n
+          for _, s in ipairs(batch.short) do e.mostCrafts = math.min(e.mostCrafts, math.floor(s.listed * n / s.count)) end
+        end
       end
       table.insert(rows, e)
     end

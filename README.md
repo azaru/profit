@@ -67,8 +67,11 @@ In game, after an Auctionator scan:
   The box at the top sets the batch for the whole list. With **Crafts**, every recipe gets that many
   crafts; with **Gold to spend**, each recipe gets as many crafts as its materials fit in that much gold;
   with **Gold to earn**, the fewest crafts that make that much profit (a **Crafts** column shows each
-  recipe's: ">999" when it takes more crafts, "-" when it can't, e.g. it loses money or the auctions seen
-  run out first; its details say why). Materials cost what buying that many would. Profit,
+  recipe's: ">999" when it takes more crafts, "-" when it can't, e.g. it loses money; its details say why).
+  A batch never needs more of a material than your last scan listed: Gold to spend stops there, Gold to earn
+  and Crafts get no batch ("-" in the batch columns; the details say how many crafts the listed materials
+  allow). **Profitable only** (bottom bar) hides the recipes without a batch or a profit, so with **Sell: Safe**
+  it lists the low-risk crafts you can make now. Materials cost what buying that many would. Profit,
   Cost, Sells for and Disenchant are for the whole batch (titled "Profit x20" or "Profit total"), or per
   craft ("Profit each"): right-click a column's title to switch it. Each batch mode remembers its own choice
   (in `ProfitCharDB.window.perCraft`); by default Cost is per craft with Gold to spend and Profit per craft

@@ -78,10 +78,11 @@ local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", s
   offset = 0, crafts = 1, batchMode = "crafts", amount = 5, perCraft = {}, -- amount: gold
   tab = "crafts", sorts = {}, -- sorts: each tab's { sortKey, ascending } while another tab is shown
   upSlot = false, upMaxGold = nil, -- Upgrades' filters: a slot's name (false: all), the most to pay in gold,
-  upBest = false } -- and only the biggest upgrade in each slot
+  upBest = false, -- and only the biggest upgrade in each slot
+  profitable = false } -- Crafts: only recipes that make a profit with a batch
 -- Kept per character in ProfitCharDB.window, so the window opens as it was left; the filter by its key.
 local SAVED = { "profession", "sellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft",
-  "tab", "sorts", "upSlot", "upMaxGold", "upBest" }
+  "tab", "sorts", "upSlot", "upMaxGold", "upBest", "profitable" }
 local function SaveState()
   local saved = { filter = FILTERS[state.filter][1] }
   for _, key in ipairs(SAVED) do saved[key] = state[key] end
@@ -150,13 +151,18 @@ local NO_BATCH = {
   price = "a material or the crafted item has no price",
   budget = "one craft costs more than that",
   max = "it takes more than " .. ns.MAX_CRAFTS .. " crafts",
-  market = "the auctions seen run out, or get too dear, before it gets there",
+  market = "the auctions seen get too dear before it gets there",
   loss = "it loses money",
 }
 local function NoBatchText(e)
+  local why = NO_BATCH[e.noBatch] or "no price"
+  if e.noBatch == "listed" then
+    why = (e.mostCrafts or 0) > 0 and string.format("your last scan listed the materials for %d craft%s",
+      e.mostCrafts, e.mostCrafts == 1 and "" or "s") or "your last scan didn't list the materials for one craft"
+  end
+  if state.batchMode == "crafts" then return string.format("Can't make %d crafts: %s.", state.crafts, why) end
   local gold = ns.FormatMoney(math.floor(state.amount * 10000 + 0.5))
-  return string.format(state.batchMode == "spend" and "No batch for %s: %s." or "Doesn't make %s: %s.",
-    gold, NO_BATCH[e.noBatch] or "no price")
+  return string.format(state.batchMode == "spend" and "No batch for %s: %s." or "Doesn't make %s: %s.", gold, why)
 end
 
 -- What Rank prices each recipe's batch for (see ns.Rank).
@@ -287,11 +293,11 @@ local function ShowDetail(key)
     window.shopping:SetEnabled(crafts ~= nil)
   end
   local lines = itemID and (UpgradesTab() and ns.UpgradeLines(itemID) or ns.DisenchantLines(itemID)) or key and ns.BreakdownLines(key, state.sellTo, crafts or 1)
-  -- Without a batch for the gold, say why; the details are then for 1 craft.
-  if lines and not crafts and not itemID then
+  -- Without a batch, say why; the details are then for 1 craft (for a set number of crafts, for them).
+  if lines and not itemID then
     for _, e in ipairs(state.list or {}) do
       if e.key == key and e.noBatch then
-        table.insert(lines, 2, "|cffff4040" .. NoBatchText(e) .. " Below: 1 craft.|r")
+        table.insert(lines, 2, "|cffff4040" .. NoBatchText(e) .. (crafts and "" or " Below: 1 craft.") .. "|r")
       end
     end
   end
@@ -449,6 +455,8 @@ function Update()
   end
   local searched, total = ns.MaterialScanProgress()
   window.scanButton:SetShown(not items)
+  window.profitable:SetShown(not items)
+  window.profitable:SetChecked(state.profitable)
   window.scanButton:SetEnabled(searched ~= nil or ns.CanScanMaterials())
   window.scanButton:SetText(searched and string.format("Stop (%d/%d)", searched, total) or "Scan materials")
   for _, header in ipairs(window.headers) do header:SetText(HeaderText(header.col)) end
@@ -497,6 +505,15 @@ function Update()
     if profession == "main" then profession = ns.MainProfessions() end
     list = ns.Rank(filter[1], profession, state.search, state.sellTo, BatchSpec())
     for _, e in ipairs(list) do e.yellow = e.recipe.y end
+    -- Profitable only: recipes with a batch (one the listed materials can make) that makes a profit.
+    if state.profitable then
+      local shown = {}
+      hidden = 0
+      for _, e in ipairs(list) do
+        if e.crafts and e.profit and e.profit > 0 then table.insert(shown, e) else hidden = hidden + 1 end
+      end
+      list = shown
+    end
   end
   -- Batch columns sort by what they show.
   local sortKey = state.sortKey
@@ -541,13 +558,17 @@ function Update()
   elseif state.batchMode ~= "crafts" then
     local without = 0
     for _, e in ipairs(list) do if not e.crafts then without = without + 1 end end
-    window.status:SetText(string.format("%d recipes, %d with a batch %s %s. " ..
+    window.status:SetText(string.format("%d recipes, %d with a batch %s %s%s. " ..
       "|cffff4040>%d|r: it takes more crafts; |cffff4040-|r: it can't (select it for why).%s", #list, #list - without,
       state.batchMode == "spend" and "for" or "making", ns.FormatMoney(math.floor(state.amount * 10000 + 0.5)),
-      ns.MAX_CRAFTS, craftLabel))
+      hidden and string.format(" (%d more hidden: not profitable)", hidden) or "", ns.MAX_CRAFTS, craftLabel))
   else
-    window.status:SetText(string.format("%d recipes, %d fully priced. Colors show your skill-up chance%s. " ..
-      "Data build %s.%s", #list, priced, state.sellTo == "auction" and "; \"v\" = sells for less than vendor value"
+    local without = 0
+    for _, e in ipairs(list) do if not e.crafts then without = without + 1 end end
+    window.status:SetText(string.format("%d recipes, %d fully priced%s%s. Colors show your skill-up chance%s. " ..
+      "Data build %s.%s", #list, priced, without > 0 and string.format(", %d without the materials listed for %d crafts",
+      without, state.crafts) or "", hidden and string.format(" (%d more hidden: not profitable)", hidden) or "",
+      state.sellTo == "auction" and "; \"v\" = sells for less than vendor value"
       or state.sellTo == "safe" and "; Safe counts the AH only for items that sell fast, at their usual price at most"
       or "", ns.DataBuild or "?", craftLabel))
   end
@@ -970,6 +991,20 @@ local function CreateWindow()
     "(and of the materials you can make) for all its auctions, so batches are priced from them. Faster " ..
     "than a full scan; searching in Auctionator meanwhile skips a material.")
   f.scanButton = scanButton
+
+  local profitable = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+  profitable:SetSize(24, 24)
+  profitable:SetPoint("BOTTOMLEFT", 14 + 140 + 4 + 80 + 8, 35)
+  local profitableLabel = profitable:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  profitableLabel:SetPoint("LEFT", profitable, "RIGHT", 0, 1)
+  profitableLabel:SetText("Profitable only")
+  profitable:SetScript("OnClick", function(self)
+    state.profitable, state.offset = self:GetChecked() and true or false, 0
+    Update()
+  end)
+  Tip(profitable, "Only recipes that make a profit, with a batch the auctions in your last scan have the " ..
+    "materials for.")
+  f.profitable = profitable
 
   local options = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   options:SetSize(80, 22)
