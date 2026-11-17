@@ -72,10 +72,11 @@ local UPGRADE_COLUMNS = {
 local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", search = "", sortKey = "profit", ascending = false,
   offset = 0, crafts = 1, batchMode = "crafts", amount = 5, perCraft = {}, -- amount: gold
   tab = "crafts", sorts = {}, -- sorts: each tab's { sortKey, ascending } while another tab is shown
-  upSlot = false, upMaxGold = nil } -- Upgrades' filters: a slot's name (false: all), the most to pay in gold
+  upSlot = false, upMaxGold = nil, -- Upgrades' filters: a slot's name (false: all), the most to pay in gold,
+  upBest = false } -- and only the biggest upgrade in each slot
 -- Kept per character in ProfitCharDB.window, so the window opens as it was left; the filter by its key.
 local SAVED = { "profession", "sellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft",
-  "tab", "sorts", "upSlot", "upMaxGold" }
+  "tab", "sorts", "upSlot", "upMaxGold", "upBest" }
 local function SaveState()
   local saved = { filter = FILTERS[state.filter][1] }
   for _, key in ipairs(SAVED) do saved[key] = state[key] end
@@ -410,6 +411,8 @@ function Update()
   window.slotDropdown:Refresh(state.upSlot or "All slots")
   window.slotDropdown:SetShown(UpgradesTab())
   window.maxGold:SetShown(UpgradesTab())
+  window.bestPerSlot:SetShown(UpgradesTab())
+  window.bestPerSlot:SetChecked(state.upBest)
   window.professionDropdown:Refresh(ProfessionLabel())
   local deMode, items = DisenchantMode(), ItemList()
   window.professionDropdown:SetShown(not items)
@@ -430,8 +433,32 @@ function Update()
   if UpgradesTab() then
     list, hidden = {}, 0
     local maxCopper = state.upMaxGold and state.upMaxGold * 10000
+    local shown = {}
     for _, e in ipairs(ns.Upgrades(state.search)) do
       if (state.upSlot and e.slot ~= state.upSlot) or (maxCopper and e.cost > maxCopper) then
+        hidden = hidden + 1
+      else
+        table.insert(shown, e)
+      end
+    end
+    -- Best per slot: of what the other filters leave, the biggest gain in each slot (two for rings and
+    -- trinkets, which take two slots).
+    local best
+    if state.upBest then
+      best = {}
+      local byGain, taken = {}, {}
+      for _, e in ipairs(shown) do table.insert(byGain, e) end
+      table.sort(byGain, function(a, b) return a.gain > b.gain end)
+      for _, e in ipairs(byGain) do
+        local room = (e.slot == INVTYPE_FINGER or e.slot == INVTYPE_TRINKET) and 2 or 1
+        if (taken[e.slot] or 0) < room then
+          taken[e.slot] = (taken[e.slot] or 0) + 1
+          best[e] = true
+        end
+      end
+    end
+    for _, e in ipairs(shown) do
+      if best and not best[e] then
         hidden = hidden + 1
       else
         e.profit, e.margin, e.perHour, e.yellow = e.gain, e.pct, e.perGold, e.slot
@@ -611,6 +638,24 @@ local function CreateWindow()
   maxGold:SetScript("OnEnterPressed", maxGold.ClearFocus)
   maxGold:SetScript("OnEscapePressed", maxGold.ClearFocus)
   f.maxGold = maxGold
+  local bestPerSlot = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+  bestPerSlot:SetSize(24, 24)
+  bestPerSlot:SetPoint("LEFT", maxGold, "RIGHT", 8, 0)
+  local bestLabel = bestPerSlot:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  bestLabel:SetPoint("LEFT", bestPerSlot, "RIGHT", 0, 1)
+  bestLabel:SetText("Best per slot")
+  bestPerSlot:SetScript("OnClick", function(self)
+    state.upBest, state.offset = self:GetChecked() and true or false, 0
+    Update()
+  end)
+  bestPerSlot:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Only the biggest upgrade in each slot (two for rings and trinkets), of what the " ..
+      "other filters leave.", nil, nil, nil, nil, true)
+    GameTooltip:Show()
+  end)
+  bestPerSlot:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  f.bestPerSlot = bestPerSlot
 
   f.professionDropdown = CreateDropdown(f, "ProfitProfessionDropdown", 140, ProfessionChoices,
     function() return state.profession or false end, function(value)
