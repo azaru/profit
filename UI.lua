@@ -220,6 +220,9 @@ end
 -- Where an unknown recipe is learned: "trainer 40", "pattern 15", "trainer/pattern 15".
 local SOURCE_LABELS = { trainer = "trainer", item = "pattern", trainer_inferred = "trainer?",
   drop = "drop", vendor = "vendor", quest = "quest" }
+-- After an unknown recipe's source: Auctionator saw one of its patterns on the auction house lately.
+local PATTERN_DAYS = 3
+local AH_ICON = " |TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t"
 local function SkillText(e)
   local text
   if e.known then
@@ -232,7 +235,8 @@ local function SkillText(e)
     text = (#labels > 0 and table.concat(labels, "/") or "learn") .. " " .. (ns.LearnSkill(e.spellID) or "?")
   end
   local code = e.color and ns.ColorCodes[e.color]
-  return code and ("|c" .. code .. text .. "|r") or text
+  local age = not e.known and ns.PatternAge(e.spellID)
+  return (code and ("|c" .. code .. text .. "|r") or text) .. (age and age <= PATTERN_DAYS and AH_ICON or "")
 end
 
 -- key is a recipe's spell ID, or "item:<id>" for an item in Disenchant from AH.
@@ -267,7 +271,8 @@ local function ShowDetail(key)
     "also searches for it." or
     "Select a recipe to see its materials, where to learn it, and its profit. " ..
     "Clicking a recipe you know also opens it in your profession window. Click the star to the " ..
-    "left of a recipe to add it to your favorites.")
+    "left of a recipe to add it to your favorites. A coin after a recipe's skill: Auctionator saw its " ..
+    "pattern on the auction house in the last " .. PATTERN_DAYS .. " days.")
   window.detailChild:SetHeight(math.max(1, window.detail:GetStringHeight()))
   -- A new selection starts at the top; redraws of the same one keep the scroll position.
   if key ~= window.detailKey then window.detailScroll:SetVerticalScroll(0) end

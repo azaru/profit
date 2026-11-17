@@ -75,6 +75,23 @@ local function AuctionPrice(itemID)
   return ok and price or nil
 end
 
+-- Days since Auctionator last saw the item on the auction house (0: today); nil if never.
+local function AuctionAge(itemID)
+  local ok, age = pcall(Auctionator.API.v1.GetAuctionAgeByItemID, addonName, itemID)
+  return ok and age or nil
+end
+
+-- Days since Auctionator last saw any of a recipe's patterns on the auction house; nil if never.
+function ns.PatternAge(spellID)
+  local r = ns.Recipes[spellID]
+  local freshest
+  for i = 1, r and r.ri and #r.ri or 0, 2 do
+    local age = AuctionPrice(r.ri[i]) and AuctionAge(r.ri[i])
+    if age and (not freshest or age < freshest) then freshest = age end
+  end
+  return freshest
+end
+
 local function Recorded(section, key)
   return ProfitDB and ProfitDB[section] and ProfitDB[section][key]
 end
@@ -1118,6 +1135,15 @@ end
 
 -- Breakdown of one recipe as display lines, shared by chat and the window. `sellTo` as in ns.Evaluate.
 -- `crafts` (default 1) is the batch size for the gold per hour.
+-- A pattern on the auction house: its price and when Auctionator last saw it, which says whether to look.
+local function AuctionWhere(itemID)
+  local price = AuctionPrice(itemID)
+  if not price then return "never seen on the auction house by Auctionator" end
+  local age = AuctionAge(itemID)
+  return "auction " .. FormatMoney(price) .. (age == 0 and " (seen today)" or age == 1 and " (seen yesterday)"
+    or age and string.format(" (seen %d days ago)", age) or "")
+end
+
 function ns.BreakdownLines(spellID, sellTo, crafts)
   crafts = crafts or 1
   local e = ns.Evaluate(spellID, sellTo, crafts)
@@ -1146,7 +1172,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         local itemID, supply = r.ri[i], ns.VendorSupply(r.ri[i])
         local where = supply == "unlimited" and ("vendor " .. FormatMoney(ns.Items[itemID].b))
           or supply == "limited" and ("vendor (limited) " .. FormatMoney(ns.Items[itemID].b))
-          or ("auction " .. FormatMoney(AuctionPrice(itemID)))
+          or AuctionWhere(itemID)
         add("%s: learn at skill %d, %s", ItemName(itemID), r.ri[i + 1], where)
       end
     end
@@ -1324,6 +1350,7 @@ local API_FEATURES = {
   { "Disenchant (skip non-gear)", { "C_Item", "C_Item.GetItemInfoInstant" }, { "GetItemInfoInstant", "GetItemInfoInstant" },
     optional = true },
   { "Disenchant deals (AH search)", { "Auctionator", "Auctionator.API.v1.MultiSearchExact" }, optional = true },
+  { "Pattern last seen", { "Auctionator", "Auctionator.API.v1.GetAuctionAgeByItemID" }, optional = true },
   { "Upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain", "ForeverLevelingBiS_API.OnChanged",
     "ForeverLevelingBiS_API.GetSpec", "GetInventoryItemLink", "UnitLevel" },
     optional = true },
