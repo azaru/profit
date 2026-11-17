@@ -25,3 +25,4 @@ UI.lua
 Tooltip.lua
 Changelog.lua
 Minimap.lua
+Options.lua

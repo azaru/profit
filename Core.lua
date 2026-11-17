@@ -96,7 +96,7 @@ local function BuyPrice(itemID)
   return AuctionPrice(itemID), "auction"
 end
 
--- How materials the character can make are handled (the window's materials dropdown), saved as
+-- How materials the character can make are handled (the Craft setting in Options), saved as
 -- ProfitDB.craftMode: "buy" (always bought), "cheapest" (made when that costs less, the default) or
 -- "goldh" (made when that gives more gold per hour of crafting, see ns.Evaluate and ns.Batch).
 -- ProfitDB.craftMaterials = false, from an earlier checkbox, counts as "buy".
@@ -110,6 +110,12 @@ end
 
 -- Whether materials the character can make may be made at all (any mode but "buy").
 function ns.CraftMaterials() return ns.CraftMode() ~= "buy" end
+-- The modes in menu order, with their labels (Options and the window's status line).
+ns.CraftModes = { { "cheapest", "Cheapest" }, { "goldh", "Best gold/h" }, { "buy", "Never" } }
+
+-- Whether the window shows disenchanting: the Disenchant column, Disenchant from AH and the details'
+-- disenchant lines. ProfitDB.showDisenchant = false (Options) hides them; tooltips have their own setting.
+function ns.ShowDisenchant() return not (ProfitDB and ProfitDB.showDisenchant == false) end
 
 -- Item ID -> spell IDs of the recipes that make it.
 local MadeBy = {}
@@ -361,6 +367,18 @@ local function SaveMarket(items)
   ProfitDB.market[MarketKey()] = market
 end
 
+-- Options: how many materials have auctions kept for this realm and faction, and forgetting them.
+function ns.MarketCount()
+  local n = 0
+  for _ in pairs(market and market.items or {}) do n = n + 1 end
+  return n
+end
+function ns.ForgetMarket()
+  market = nil
+  if ProfitDB.market then ProfitDB.market[MarketKey()] = nil end
+  ns.Refresh()
+end
+
 -- A full scan sees every auction, so it replaces what was kept. Only the full scan that reads every
 -- auction (legacy auction house, or "Use alternate slower scan mode" in Auctionator's Advanced options
 -- on the modern one) fires this; the fast one sees only each item's lowest price and total.
@@ -566,10 +584,11 @@ end
 -- casts = { [spellID] = crafts }, seconds, node }; node is the choice as a tree, { itemID, count,
 -- cost, and when made spellID, times (crafts) and children (the materials' nodes) }; cost is nil when a price is missing, and then crafting
 -- is only chosen over an unpriced purchase. seconds is the casting it takes (nil if a cast time is
--- unknown), plus SWITCH_SECONDS per recipe; with `lambda` > 0 (copper per second) the time counts
+-- unknown), plus SwitchSeconds() per recipe; with `lambda` > 0 (copper per second) the time counts
 -- as cost when choosing, as in ReagentPrice. Auction buys cost AuctionCost after `used` (item ID ->
 -- count already bought for the batch), which the chosen plan's buys are added to.
-local SWITCH_SECONDS = 5 -- picking a recipe and starting its queue; queued casts follow each other
+-- Picking a recipe and starting its queue; queued casts follow each other. ProfitDB.switchSeconds (Options).
+local function SwitchSeconds() return ProfitDB and ProfitDB.switchSeconds or 5 end
 local function Plan(itemID, count, visiting, lambda, used)
   local price, source = BuyPrice(itemID)
   if source == "auction" and price then price = AuctionCost(itemID, used[itemID] or 0, count) / count end
@@ -586,7 +605,7 @@ local function Plan(itemID, count, visiting, lambda, used)
         for id, n in pairs(used) do before[id] = n end
         local times, cost = math.ceil(count / recipe.m[2]), 0
         local casts, cast, children = { [spellID] = times }, CastSeconds(spellID), {}
-        local seconds = cast and cast * times + SWITCH_SECONDS
+        local seconds = cast and cast * times + SwitchSeconds()
         for i = 1, #recipe.r, 2 do
           local sub = Plan(recipe.r[i], recipe.r[i + 1] * times, visiting, lambda, used)
           cost = cost and sub.cost and cost + sub.cost
@@ -614,7 +633,7 @@ end
 -- given what one craft sells for (`revenue`): { cost, seconds, auction, vendor, short, nodes }. auction and vendor list
 -- { itemID, count } to buy, in the order first needed; short lists auction materials needing more
 -- than were listed, as { itemID, count, listed }; nodes has Plan's tree for each material, in order. seconds counts every cast (the recipe's and the
--- materials') plus SWITCH_SECONDS for each recipe used. cost or seconds is nil when a price or a
+-- materials') plus SwitchSeconds() for each recipe used. cost or seconds is nil when a price or a
 -- cast time is missing.
 local function BuildBatch(spellID, crafts, lambda)
   local recipe, cost, casts = ns.Recipes[spellID], 0, { [spellID] = crafts }
@@ -641,7 +660,7 @@ local function BuildBatch(spellID, crafts, lambda)
   local seconds = 0
   for id, n in pairs(casts) do
     local cast = CastSeconds(id)
-    seconds = seconds and cast and seconds + cast * n + SWITCH_SECONDS
+    seconds = seconds and cast and seconds + cast * n + SwitchSeconds()
   end
   return { cost = cost, seconds = seconds, auction = auction, vendor = vendor, short = short, nodes = nodes }
 end
@@ -1082,7 +1101,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     add("Gold per hour: %s", perHour and FormatMoney(perHour)
       or batch.seconds and "no price" or "unknown (the game gave no cast time)")
     add("|cffa0a0a0Cast times of the recipe and the materials you make, plus %d s per recipe used. " ..
-      "Buying and selling take extra.|r", SWITCH_SECONDS)
+      "Buying and selling take extra.|r", SwitchSeconds())
     -- Which auction materials are priced from all their auctions (Ladder) and which only from the lowest.
     local seen, unseen = {}, {}
     for _, m in ipairs(batch.auction) do
@@ -1098,7 +1117,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         "full scan with \"alternate slower scan mode\" on, to price every auction.|r", table.concat(unseen, ", "))
     end
     for _, line in ipairs(ns.ShortLines(batch.short)) do add("%s", line) end
-    if e.disenchant then
+    if e.disenchant and ns.ShowDisenchant() then
       add(" ")
       add("Disenchants into%s:", r.m[2] > 1 and string.format(" (each of %d)", r.m[2]) or "")
       for _, o in ipairs(e.disenchant) do
@@ -1192,6 +1211,9 @@ local API_FEATURES = {
   { "Disenchant deals (AH search)", { "Auctionator", "Auctionator.API.v1.MultiSearchExact" }, optional = true },
   { "Shopping lists", { "Auctionator", "Auctionator.API.v1.CreateShoppingList", "Auctionator.API.v1.ConvertToSearchString" },
     optional = true },
+  { "Options page", { "Settings", "Settings.RegisterCanvasLayoutCategory", "Settings.RegisterAddOnCategory",
+    "Settings.OpenToCategory" }, { "Interface options", "InterfaceOptions_AddCategory", "InterfaceOptionsFrame_OpenToCategory" },
+    optional = true },
   { "Cast times (gold per hour)", { "C_Spell", "C_Spell.GetSpellInfo" }, { "GetSpellInfo", "GetSpellInfo" },
     optional = true },
   { "Listed quantities", { "Auctionator price database", "Auctionator.Database.db" }, optional = true },
@@ -1271,6 +1293,7 @@ SlashCmdList.PROFIT = function(msg)
     if ns.ToggleWindow then ns.ToggleWindow() end
   elseif cmd == "help" then
     print("/prof - open the Profit window")
+    print("/prof config - Profit's options")
     print("/prof top [count] [profession] - most profitable known or learnable crafts")
     print("/prof export - copy your trainer and merchant recordings to share")
     print("/prof minimap - show or hide the minimap button")
@@ -1297,6 +1320,8 @@ SlashCmdList.PROFIT = function(msg)
     else
       print(DebugText())
     end
+  elseif cmd == "config" or cmd == "options" then
+    if ns.OpenOptions then ns.OpenOptions() end
   elseif cmd == "minimap" then
     if ns.ToggleMinimapButton then ns.ToggleMinimapButton() end
   elseif cmd == "tooltip" then

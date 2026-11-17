@@ -55,7 +55,8 @@ In game, after an Auctionator scan:
   printed in chat. The crafted item is added last, with no quantity, so searching the list also
   refreshes its price.
   **Gold/h** is the batch's profit divided by its time: the cast times of the recipe and of the materials made along the way,
-  plus 5 s for each recipe used (queued casts follow each other; switching recipe doesn't). Cast
+  plus 5 s for each recipe used (queued casts follow each other; switching recipe doesn't; "Seconds to switch
+  recipe" in Options changes it, saved as `ProfitDB.switchSeconds`). Cast
   times come from the game's spell data. Auction materials for the batch cost what buying that many
   would: Profit keeps every auction of each material it sees (saved as `ProfitDB.market`, per realm and
   faction) and walks them cheapest first, so one cheap listing no longer sets the price of the whole
@@ -68,12 +69,18 @@ In game, after an Auctionator scan:
   Auctionator's latest full scan that are below its lowest price are taken as gone. A red "!" means
   fewer were listed than the batch needs; the rest are priced at the dearest auction seen.
   Cost, Profit and the material lines in the details are per craft of that batch, so they agree with the list.
-  The **Craft** dropdown next to the search box (saved as `ProfitDB.craftMode`) picks how
-  materials you can make are handled, for Cost, Profit, Gold/h, the details and the shopping list:
+  **Craft materials you can make** in Options (saved as `ProfitDB.craftMode`, and named at the end of
+  the window's status line) picks how materials you can make are handled, for Cost, Profit, Gold/h, the details and the shopping list:
   *cheapest* (the default) makes them when that costs less; *best gold/h* makes them only when that
   gives more gold per hour for the batch in the box, charging the time they take at the batch's own
   rate and re-picking until the rate stops improving (Dinkelbach's method); *never* buys
   everything. With a recipe that loses money, *best gold/h* picks like *cheapest*.
+- `/prof config`: Profit's page in the game's options (Options > AddOns > Profit; also the **Options** button
+  in the window): how materials you can make are handled, seconds to switch recipe, **Forget saved auctions**
+  (empties `ProfitDB.market` for this realm and faction), **Show disenchanting** (the Disenchant column,
+  Disenchant from AH and the details' disenchant lines; `ProfitDB.showDisenchant`), disenchant values in
+  tooltips, the minimap button, and What's new, Export and Debug buttons. The window's filter, profession,
+  where you sell, sort and batch box are kept per character (`ProfitCharDB.window`).
 - `/prof top [count] [profession]`: most profitable known or learnable crafts, in chat
 - `/prof <recipe name>`: learn level, cost, sale value after the auction house cut, vendor value, profit,
   and for green or better gear what it disenchants into and the disenchant profit

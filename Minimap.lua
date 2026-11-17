@@ -19,7 +19,13 @@ local function Settings()
   return settings
 end
 
-function ns.ToggleMinimapButton()
+-- Whether the button is shown, or nil when LibDBIcon is missing (for Options).
+function ns.MinimapButtonShown()
+  if DBIcon then return not Settings().hide end
+end
+
+-- quiet: from the Options checkbox, which shows the setting itself.
+function ns.ToggleMinimapButton(quiet)
   if not DBIcon then
     print("Profit: the minimap button needs LibDBIcon, which is missing from this copy of Profit.")
     return
@@ -27,6 +33,7 @@ function ns.ToggleMinimapButton()
   local settings = Settings()
   settings.hide = not settings.hide
   if settings.hide then DBIcon:Hide(addonName) else DBIcon:Show(addonName) end
+  if quiet then return end
   print("Profit: minimap button " .. (settings.hide and "hidden; /prof minimap to show it again" or "shown"))
 end
 

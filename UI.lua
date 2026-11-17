@@ -17,9 +17,6 @@ local FILTERS = {
 local DEFAULT_FILTER = 2 -- Known only
 -- Where crafted items are sold, for revenue and profit (see ns.Evaluate).
 local SELL_TO = { { "auction", "Sell: AH" }, { "vendor", "Sell: Vendor" }, { "highest", "Sell: Highest" } }
--- Materials you can make (ns.CraftMode): made when cheaper, made when that gives more gold per
--- hour, or always bought.
-local CRAFT_MODES = { { "cheapest", "Craft: cheapest" }, { "goldh", "Craft: best gold/h" }, { "buy", "Craft: never" } }
 -- What the box next to it sets: a number of crafts for every recipe, or gold to spend or to earn,
 -- which gives each recipe its own number of crafts (ns.CraftsFor).
 local BATCH_MODES = { { "crafts", "Crafts" }, { "spend", "Gold to spend" }, { "earn", "Gold to earn" } }
@@ -53,13 +50,26 @@ local COLUMNS = {
     text = function(e) return RevenueText(e) end },
   -- profit if disenchanted instead of sold
   { "deProfit", "Disenchant", 100, "RIGHT", "", fit = true, batch = true,
-    text = function(e) return Money(Total(e, e.deProfit), true) end },
+    text = function(e) return ns.ShowDisenchant() and Money(Total(e, e.deProfit), true) or "" end },
 }
 local LIST_WIDTH = 0
 for _, c in ipairs(COLUMNS) do LIST_WIDTH = LIST_WIDTH + c[3] end
 
 local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", search = "", sortKey = "profit", ascending = false,
   offset = 0, crafts = 1, batchMode = "crafts", amount = 5, each = false } -- amount: gold
+-- Kept per character in ProfitCharDB.window, so the window opens as it was left; the filter by its key.
+local SAVED = { "profession", "sellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "each" }
+local function SaveState()
+  local saved = { filter = FILTERS[state.filter][1] }
+  for _, key in ipairs(SAVED) do saved[key] = state[key] end
+  ProfitCharDB.window = saved
+end
+local function LoadState()
+  local saved = ProfitCharDB.window
+  if not saved then return end
+  for _, key in ipairs(SAVED) do if saved[key] ~= nil then state[key] = saved[key] end end
+  for i, filter in ipairs(FILTERS) do if filter[1] == saved.filter then state.filter = i end end
+end
 local rows, window, Update = {}
 
 function Money(copper, colorSign)
@@ -83,6 +93,7 @@ end
 local function HeaderText(col)
   if DisenchantMode() then return col[5] end
   if col[1] == "crafts" then return state.batchMode == "crafts" and "" or col[2] end
+  if col[1] == "deProfit" and not ns.ShowDisenchant() then return "" end
   if not col.batch then return col[2] end
   if state.batchMode == "crafts" and state.crafts == 1 then return col[2] end
   if state.each then return col[2] .. " each" end
@@ -315,6 +326,11 @@ end
 
 function Update()
   if not window then return end
+  if not ns.ShowDisenchant() then -- turned off in Options
+    if DisenchantMode() then state.filter, state.selected = DEFAULT_FILTER, nil end
+    if state.sortKey == "deProfit" then state.sortKey, state.ascending = "profit", false end
+  end
+  SaveState()
   local filter = FILTERS[state.filter]
   window.filterDropdown:Refresh(filter[2])
   window.professionDropdown:Refresh(ProfessionLabel())
@@ -328,14 +344,10 @@ function Update()
   for _, mode in ipairs(BATCH_MODES) do
     if mode[1] == state.batchMode then window.batchDropdown:Refresh(mode[2]) end
   end
-  window.craftDropdown:SetShown(not deMode)
   local searched, total = ns.MaterialScanProgress()
   window.scanButton:SetShown(not deMode)
   window.scanButton:SetEnabled(searched ~= nil or ns.CanScanMaterials())
   window.scanButton:SetText(searched and string.format("Stop (%d/%d)", searched, total) or "Scan materials")
-  for _, mode in ipairs(CRAFT_MODES) do
-    if mode[1] == ns.CraftMode() then window.craftDropdown:Refresh(mode[2]) end
-  end
   for _, header in ipairs(window.headers) do header:SetText(HeaderText(header.col)) end
 
   local list, tooHigh
@@ -369,6 +381,10 @@ function Update()
 
   local priced = 0
   for _, e in ipairs(list) do if e.profit then priced = priced + 1 end end
+  local craftLabel = ""
+  for _, mode in ipairs(ns.CraftModes) do
+    if mode[1] == ns.CraftMode() then craftLabel = " Craft materials: " .. mode[2]:lower() .. " (Options)." end
+  end
   local hasSkills = false
   for name in pairs(ns.ProfessionNames) do if ns.SkillLevel(name) then hasSkills = true end end
   if deMode then
@@ -383,13 +399,13 @@ function Update()
     local without = 0
     for _, e in ipairs(list) do if not e.crafts then without = without + 1 end end
     window.status:SetText(string.format("%d recipes, %d with a batch %s %s. " ..
-      "|cffff4040>%d|r: it takes more crafts; |cffff4040-|r: it can't (select it for why).", #list, #list - without,
+      "|cffff4040>%d|r: it takes more crafts; |cffff4040-|r: it can't (select it for why).%s", #list, #list - without,
       state.batchMode == "spend" and "for" or "making", ns.FormatMoney(math.floor(state.amount * 10000 + 0.5)),
-      ns.MAX_CRAFTS))
+      ns.MAX_CRAFTS, craftLabel))
   else
     window.status:SetText(string.format("%d recipes, %d fully priced. Colors show your skill-up chance%s. " ..
-      "Data build %s.", #list, priced, state.sellTo == "auction" and "; \"v\" = sells for less than vendor value"
-      or "", ns.DataBuild or "?"))
+      "Data build %s.%s", #list, priced, state.sellTo == "auction" and "; \"v\" = sells for less than vendor value"
+      or "", ns.DataBuild or "?", craftLabel))
   end
   if state.selected then ShowDetail(state.selected) end
 end
@@ -429,8 +445,10 @@ local function CreateDropdown(parent, name, width, choices, selected, onSelect)
   d.inset = 16
   return d
 end
+ns.CreateDropdown = CreateDropdown -- for Options
 
 local function CreateWindow()
+  LoadState()
   local f = CreateFrame("Frame", "ProfitWindow", UIParent, "BasicFrameTemplateWithInset")
   f:SetSize(LIST_WIDTH + 330, 470)
   f:SetPoint("CENTER")
@@ -450,7 +468,7 @@ local function CreateWindow()
   f.filterDropdown = CreateDropdown(f, "ProfitFilterDropdown", 140, function()
     local choices = {}
     for i, filter in ipairs(FILTERS) do
-      if filter[1] ~= "disenchant" or ns.SkillLevel("Enchanting") or i == state.filter then
+      if filter[1] ~= "disenchant" or ns.ShowDisenchant() and ns.SkillLevel("Enchanting") or i == state.filter then
         table.insert(choices, { i, filter[2] })
       end
     end
@@ -490,14 +508,6 @@ local function CreateWindow()
   local searchLabel = search:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   searchLabel:SetPoint("BOTTOMLEFT", search, "TOPLEFT", 0, 1)
   searchLabel:SetText("Search")
-
-  -- How materials you can make are handled (ns.CraftMode), for every cost, Gold/h and the list.
-  f.craftDropdown = CreateDropdown(f, "ProfitCraftDropdown", 170, function() return CRAFT_MODES end,
-    function() return ns.CraftMode() end, function(value)
-      ProfitDB.craftMode, ProfitDB.craftMaterials = value, nil
-      Update()
-    end)
-  f.craftDropdown:SetPoint("LEFT", search, "RIGHT", 12 - f.craftDropdown.inset, 0)
 
   -- Column headers; click to sort, click again to reverse. Headers are left-aligned (a right-aligned
   -- first header would run into the next one); Update() sets their titles.
@@ -664,7 +674,7 @@ local function CreateWindow()
       crafts:SetText(BoxText())
       Update()
     end)
-  f.batchDropdown:SetPoint("LEFT", f.craftDropdown, "RIGHT", 6 - 2 * f.craftDropdown.inset, 0)
+  f.batchDropdown:SetPoint("LEFT", search, "RIGHT", 12 - f.batchDropdown.inset, 0)
   crafts:SetSize(50, 20)
   crafts:SetPoint("LEFT", f.batchDropdown, "RIGHT", 10 - f.batchDropdown.inset, 0)
   crafts:SetAutoFocus(false)
@@ -688,6 +698,7 @@ local function CreateWindow()
   local each = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
   each:SetSize(24, 24)
   each:SetPoint("LEFT", crafts, "RIGHT", 6, 0)
+  each:SetChecked(state.each)
   local eachLabel = each:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   eachLabel:SetPoint("LEFT", each, "RIGHT", 0, 1)
   eachLabel:SetText("Each")
@@ -740,6 +751,14 @@ local function CreateWindow()
     "(and of the materials you can make) for all its auctions, so batches are priced from them. Faster " ..
     "than a full scan; searching in Auctionator meanwhile skips a material.")
   f.scanButton = scanButton
+
+  local options = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  options:SetSize(80, 22)
+  options:SetPoint("BOTTOMLEFT", 14 + 140 + 4, 36)
+  options:SetText("Options")
+  options:SetScript("OnClick", function() ns.OpenOptions() end)
+  Tip(options, "Profit's options: how materials you can make are handled, time per recipe, disenchanting, " ..
+    "the minimap button. Also /prof config.")
 
   f.measure = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall") -- for ColumnWidths
   f.measure:SetAlpha(0) -- invisible but laid out, so its width can be measured
