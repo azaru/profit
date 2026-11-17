@@ -83,7 +83,8 @@ In game, after an Auctionator scan:
   where you sell, sort and batch box are kept per character (`ProfitCharDB.window`).
 - `/prof top [count] [profession]`: most profitable known or learnable crafts, in chat
 - `/prof <recipe name>`: learn level, cost, sale value after the auction house cut, vendor value, profit,
-  and for green or better gear what it disenchants into and the disenchant profit
+  and for green or better gear what it disenchants into and the disenchant profit (unless Show disenchanting
+  is off in Options)
 - `/prof export`: a string of your trainer, merchant and disenchant recordings to copy and share
 - `/prof minimap`: show or hide the minimap button (click it to open the window, drag to move it)
 - `/prof tooltip`: show or hide the estimated disenchant value in item tooltips (on by default;

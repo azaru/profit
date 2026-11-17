@@ -162,8 +162,8 @@ local function Create()
     end)
   y = y - 12
 
-  Section("Window", "this character")
-  Check("Minimap button", nil, ns.MinimapButtonShown, function(on)
+  Section("Window", "")
+  Check("Minimap button", "On all your characters.", ns.MinimapButtonShown, function(on)
     if on ~= ns.MinimapButtonShown() then ns.ToggleMinimapButton(true) end
   end)
   Text(p, "GameFontDisableSmall", "The filter, profession, where you sell, the sort and the batch box are " ..
