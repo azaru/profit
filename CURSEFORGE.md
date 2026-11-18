@@ -22,8 +22,8 @@ Profit shows which of your profession crafts actually make gold. It combines Auc
 ## Disenchanting
 
 *   **Item tooltips** show the estimated disenchant value of green, blue and epic weapons and armor, based on the auction prices of the materials. Hold **Shift** to see each material with its chance and price.
-*   **Upgrades** (with Forever Leveling BiS installed): a tab listing gear on the auction house that's an upgrade for you, with its gain (in points and %), price and gain per gold, filtered by slot, the most you want to pay, or just the best one for each slot, so you can see which buy improves your character the most for the money.
-*   **Disenchant from AH** (enchanters only): a list of gear on the auction house that's worth more disenchanted than it costs, leaving out items above your Enchanting skill. Click an item with the auction house open to search for it.
+*   **Upgrades** (with Forever Leveling BiS installed): a tab listing gear on the auction house in your last scan that's an upgrade for you, with its gain (in points and %), price and gain per gold, filtered by slot, the most you want to pay, or just the best one for each slot, so you can see which buy improves your character the most for the money.
+*   **Disenchant from AH** (enchanters only): a list of gear on the auction house in your last scan that's worth more disenchanted than it costs, leaving out items above your Enchanting skill. Click an item with the auction house open to search for it.
 *   Recipe details show what crafted gear disenchants into, and say when disenchanting beats selling.
 
 ## How to use

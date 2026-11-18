@@ -562,14 +562,20 @@ function Update()
   end
   local hasSkills = false
   for name in pairs(ns.ProfessionNames) do if ns.SkillLevel(name) then hasSkills = true end end
-  if UpgradesTab() then
-    window.status:SetText(string.format("%d upgrades on the auction house%s, from your last Auctionator scan. " ..
+  -- Upgrades and Disenchant from AH list only gear in the last scan of the whole auction house (ns.LastScanTime).
+  local scanned = ns.LastScanTime()
+  local fromScan = scanned and ("in your last scan of the whole auction house, " .. ns.Ago(time() - scanned) .. " ago")
+  if (UpgradesTab() or deMode) and not scanned then
+    window.status:SetText("Scan the whole auction house in Auctionator (full or quick scan): this lists only what " ..
+      "that scan saw, since Auctionator keeps prices of items no longer listed.")
+  elseif UpgradesTab() then
+    window.status:SetText(string.format("%d upgrades %s%s. " ..
       "Gain: Forever Leveling BiS's score over what you wear (%%: as a share of it). Per gold: gain for each gold " ..
-      "of price.", #list,
+      "of price.", #list, fromScan,
       hidden > 0 and string.format(" (%d more hidden by the filters)", hidden) or ""))
   elseif deMode then
-    window.status:SetText(string.format("%d items worth more disenchanted than their auction price%s. " ..
-      "Prices from your last Auctionator scan.", #list,
+    window.status:SetText(string.format("%d items worth more disenchanted than their auction price, %s%s.", #list,
+      fromScan,
       tooHigh > 0 and string.format(" (%d more need more Enchanting skill)", tooHigh) or ""))
   elseif #list == 0 and filter[1] == "favorites" then
     window.status:SetText("No favorites yet: point at a recipe and click the star on its left.")
