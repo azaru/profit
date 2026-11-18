@@ -361,7 +361,7 @@ local function BuyPrice(itemID)
 end
 
 -- How materials the character can make are handled (the Craft setting in Options), saved as
--- ProfitDB.craftMode: "buy" (always bought), "cheapest" (made when that costs less, the default) or
+-- ProfitDB.craftMode: "buy" (always bought, "Fastest"), "cheapest" (made when that costs less, the default) or
 -- "goldh" (made when that gives more gold per hour of crafting, see ns.Evaluate and ns.Batch).
 -- ProfitDB.craftMaterials = false, from an earlier checkbox, counts as "buy".
 local CRAFT_MODES = { buy = true, cheapest = true, goldh = true }
@@ -375,7 +375,7 @@ end
 -- Whether materials the character can make may be made at all (any mode but "buy").
 function ns.CraftMaterials() return ns.CraftMode() ~= "buy" end
 -- The modes in menu order, with their labels (Options and the window's status line).
-ns.CraftModes = { { "cheapest", "Cheapest" }, { "goldh", "Best gold/h" }, { "buy", "Never" } }
+ns.CraftModes = { { "cheapest", "Cheapest" }, { "goldh", "Best gold/h" }, { "buy", "Fastest" } }
 
 -- Whether the window shows disenchanting: the Disenchant column, Disenchant from AH and the details'
 -- disenchant lines. ProfitDB.showDisenchant = false (Options) hides them; tooltips have their own setting.

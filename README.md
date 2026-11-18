@@ -140,7 +140,7 @@ In game, after an Auctionator scan:
   the window's status line) picks how materials you can make are handled, for Cost, Profit, Gold/h, the details and the shopping list:
   *cheapest* (the default) makes them when that costs less; *best gold/h* makes them only when that
   gives more gold per hour for the batch in the box, charging the time they take at the batch's own
-  rate and re-picking until the rate stops improving (Dinkelbach's method); *never* buys
+  rate and re-picking until the rate stops improving (Dinkelbach's method); *fastest* buys
   everything. With a recipe that loses money, *best gold/h* picks like *cheapest*. *Best gold/h* rates a batch at
   the least a craft sells for (the suggested price after the cut or a vendor's, or nothing when Sell: Safe would
   count neither), whichever Sell is chosen, so Sell changes only what a batch sells for, never its materials or how

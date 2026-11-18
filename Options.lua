@@ -109,7 +109,7 @@ local function Create()
   Section("Prices and crafting", "all characters")
   Text(p, "GameFontHighlight", "Craft materials you can make", 44)
   Help("Cheapest: when that costs less than buying, for the most profit. Best gold/h: when that gives more gold per " ..
-    "hour even at the lowest price it sells for, to craft faster; the same whatever Sell picks. Never: always buy.")
+    "hour even at the lowest price it sells for, to craft faster; the same whatever Sell picks. Fastest: always buy, the quickest.")
   local function CraftLabel()
     for _, m in ipairs(ns.CraftModes) do if m[1] == ns.CraftMode() then return m[2] end end
   end
