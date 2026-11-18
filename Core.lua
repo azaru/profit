@@ -281,7 +281,6 @@ local function Ago(seconds)
   local days = math.floor(seconds / 86400)
   return days .. (days == 1 and " day" or " days")
 end
-ns.Ago = Ago
 
 local function Recorded(section, key)
   return ProfitDB and ProfitDB[section] and ProfitDB[section][key]
@@ -638,9 +637,8 @@ end
 -- A full scan sees every auction, so it replaces what was kept. Only the full scan that reads every
 -- auction (legacy auction house, or "Use alternate slower scan mode" in Auctionator's Advanced options
 -- on the modern one) fires this; the fast one sees only each item's lowest price and total.
--- Which patterns (recipe items) and gear were on the auction house in Auctionator's latest scan of the whole auction
--- house (full or quick), per realm and faction: ProfitDB.patternScan[MarketKey()] = { time, gear = true,
--- items = { [itemID] = true } }. Without `gear`, the scan was saved before gear was.
+-- Which patterns (recipe items) were on the auction house in Auctionator's latest full scan, of either
+-- kind, per realm and faction: ProfitDB.patternScan[MarketKey()] = { time, items = { [itemID] = true } }.
 -- Entries are auctions (auctionInfo/replicateInfo, item ID at 17) or browse results (itemKey).
 local patternItems
 local function SavePatternScan(entries)
@@ -655,16 +653,11 @@ local function SavePatternScan(entries)
     if type(entry) == "table" then
       local info = entry.replicateInfo or entry.auctionInfo
       local itemID = type(info) == "table" and info[17] or type(entry.itemKey) == "table" and entry.itemKey.itemID
-      if patternItems[itemID] then
-        present[itemID] = true
-      elseif itemID and present[itemID] == nil then
-        local ok, _, _, _, _, _, class = pcall(GetItemInfoInstant, itemID)
-        present[itemID] = ok and (class == ITEM_CLASS_WEAPON or class == ITEM_CLASS_ARMOR) or nil
-      end
+      if patternItems[itemID] then present[itemID] = true end
     end
   end
   ProfitDB.patternScan = ProfitDB.patternScan or {}
-  ProfitDB.patternScan[MarketKey()] = { time = time(), gear = true, items = present }
+  ProfitDB.patternScan[MarketKey()] = { time = time(), items = present }
 end
 
 local function OnFullScan(rawFullScan)
@@ -1325,21 +1318,12 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
   return rows
 end
 
+-- Upgrades and Disenchant from AH list only gear Auctionator saw today: it keeps an item's price after its
+-- auctions are gone.
+local function SeenToday(itemID) return AuctionAge(itemID) == 0 end
+
 -- Item IDs Auctionator has prices for. Reads its price database, which isn't part of its API,
 -- so fall back to every item in our data if that changes. Second value: true if from Auctionator.
--- When Auctionator's latest scan of the whole auction house was, if Profit saved the gear in it; nil before one.
--- Upgrades and Disenchant from AH list only that scan's gear: Auctionator keeps an item's price after its auctions
--- are gone, and its own record of when it saw an item is by day. Before such a scan, the gear it saw today.
-function ns.LastScanTime()
-  local scan = PatternScan()
-  return scan and scan.gear and scan.time
-end
-local function InLastScan(itemID)
-  local scan = PatternScan()
-  if scan and scan.gear then return scan.items[itemID] or false end
-  return AuctionAge(itemID) == 0
-end
-
 local function PricedItemIDs()
   local ok, db = pcall(function() return Auctionator.Database.db end)
   if ok and type(db) == "table" then
@@ -1384,7 +1368,7 @@ function ns.DisenchantDeals(search)
   local rows, tooHigh = {}, 0
   for _, itemID in ipairs((PricedItemIDs())) do
     local bracket, loading
-    if InLastScan(itemID) then bracket, loading = FindBracket(itemID) end
+    if SeenToday(itemID) then bracket, loading = FindBracket(itemID) end
     if loading then RequestItem(itemID) end
     local price = bracket and AuctionPrice(itemID)
     local deValue = price and ns.DisenchantValue(itemID)
@@ -1480,7 +1464,7 @@ local function AllUpgrades()
   local getGain, suffixed, key, rows = ForeverLevelingBiS_API.GetGain, SuffixedItemIDs(), GearKey(), {}
   for _, itemID in ipairs((PricedItemIDs())) do
     local scored = gains[itemID]
-    if not InLastScan(itemID) then
+    if not SeenToday(itemID) then
       scored = nil
     elseif not notGear[itemID] and not (scored and scored.key == key) then
       local okInstant, _, _, _, _, _, class = pcall(GetItemInfoInstant, itemID)

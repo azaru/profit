@@ -562,10 +562,7 @@ function Update()
   end
   local hasSkills = false
   for name in pairs(ns.ProfessionNames) do if ns.SkillLevel(name) then hasSkills = true end end
-  -- Upgrades and Disenchant from AH list only gear in the last scan of the whole auction house (ns.LastScanTime).
-  local scanned = ns.LastScanTime()
-  local fromScan = scanned and ("in your last scan of the whole auction house, " .. ns.Ago(time() - scanned) .. " ago")
-    or "seen by Auctionator today (scan the whole auction house for only what's listed now)"
+  local fromScan = "seen by Auctionator today" -- Upgrades and Disenchant from AH (SeenToday in Core.lua)
   if UpgradesTab() then
     window.status:SetText(string.format("%d upgrades %s%s. " ..
       "Gain: Forever Leveling BiS's score over what you wear (%%: as a share of it). Per gold: gain for each gold " ..

@@ -67,14 +67,13 @@ In game, after an Auctionator scan:
   Recipe names are colored by skill-up chance at your skill; grey recipes are listed too,
   since they can still be profitable. The Disenchant column is the profit from disenchanting
   the crafted item instead of selling it, using the expected value of its materials.
-  Enchanters also get **Disenchant from AH**: gear in Auctionator's latest scan of the whole auction house (full
-  or quick; Profit saves which gear it saw, `ProfitDB.patternScan`, since Auctionator keeps the prices of items no
-  longer listed; until such a scan, the gear Auctionator saw that day) that's worth more
+  Enchanters also get **Disenchant from AH**: gear Auctionator saw today (it keeps the prices of
+  items no longer listed) that's worth more
   disenchanted than it costs, leaving out items above your Enchanting skill. Clicking an item
   with the auction house open searches for it through Auctionator.
   With Forever Leveling BiS installed, tabs
-  under the window switch between **Crafts** (all of the above) and **Upgrades**: gear in that same latest
-  scan that BiS scores as an upgrade you can wear now, for your main spec over what you wear (its public
+  under the window switch between **Crafts** (all of the above) and **Upgrades**: gear Auctionator saw today
+  that BiS scores as an upgrade you can wear now, for your main spec over what you wear (its public
   API, `ForeverLevelingBiS_API.GetGain`). **Gain** is that score, **%** the gain as a share of what it replaces
   (as BiS's tooltip shows it; "-" for an empty slot), **Per gold** the gain for each gold of the price; point at an item for its tooltip, click it to search for it. BiS scores items with random
   suffixes ("(random)") without one, so the suffix adds to the gain. **Slot**, **Max gold** and **Best per slot** (only
