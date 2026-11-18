@@ -62,10 +62,10 @@ for _, recipe in pairs(ns.Recipes) do ns.ProfessionNames[recipe.p] = true end
 ns.SecondaryProfessions = { Cooking = true, ["First Aid"] = true, Fishing = true }
 
 -- This character's primary professions, as a set, e.g. { Tailoring = true, Enchanting = true }.
-function ns.MainProfessions()
+function ns.MainProfessions(any) -- with `any`, your other characters' too
   local set = {}
   for name in pairs(ns.ProfessionNames) do
-    if ns.SkillLevel(name) and not ns.SecondaryProfessions[name] then set[name] = true end
+    if ns.HasProfession(name, any) and not ns.SecondaryProfessions[name] then set[name] = true end
   end
   return set
 end
@@ -1026,6 +1026,15 @@ end
 -- `crafts` crafts (see ns.Batch; `revenue` as there), and says in chat what to buy from vendors. The crafted item
 -- goes last with no quantity: searching the list then refreshes its price too, since Auctionator
 -- saves what its searches find.
+-- "Indur 20, Khamul 4" from ns.Owned's counts by character, with first names.
+local function OwnedBy(by)
+  local parts = {}
+  for name, count in pairs(by) do table.insert(parts, (name:match("^(%S+)") or name) .. " " .. count) end
+  table.sort(parts)
+  return table.concat(parts, ", ")
+end
+ns.OwnedBy = OwnedBy
+
 function ns.CreateShoppingList(spellID, crafts, revenue)
   local batch = ns.Batch(spellID, crafts, revenue)
   local auction, vendor = batch.auction, batch.vendor
@@ -1036,6 +1045,20 @@ function ns.CreateShoppingList(spellID, crafts, revenue)
     for _, m in ipairs(list) do table.insert(parts, m.count .. "x " .. ns.ItemName(m.itemID)) end
     return table.concat(parts, ", ")
   end
+  -- What you already hold (ns.Owned, every character) comes off: the costs stay at market prices.
+  local have = {}
+  local function ToBuy(list)
+    local left = {}
+    for _, m in ipairs(list) do
+      local owned, by = ns.Owned(m.itemID)
+      if owned > 0 then
+        table.insert(have, string.format("%dx %s (%s)", math.min(owned, m.count), ns.ItemName(m.itemID), OwnedBy(by)))
+      end
+      if m.count > owned then table.insert(left, { itemID = m.itemID, count = m.count - owned }) end
+    end
+    return left
+  end
+  auction, vendor = ToBuy(auction), ToBuy(vendor)
   local terms = {}
   for _, m in ipairs(auction) do
     table.insert(terms, Auctionator.API.v1.ConvertToSearchString(addonName,
@@ -1056,18 +1079,20 @@ function ns.CreateShoppingList(spellID, crafts, revenue)
     print(string.format("|cffffd100Profit:|r The list also searches %s, to refresh its price.", ns.ItemName(recipe.m[1])))
   end
   if #vendor > 0 then print("|cffffd100Profit:|r From vendors: " .. Names(vendor)) end
+  if #have > 0 then print("|cffffd100Profit:|r You already have: " .. table.concat(have, ", ")) end
   for _, line in ipairs(ns.ShortLines(batch.short)) do print("|cffffd100Profit:|r " .. line) end
 end
 
 -- Skill color of a recipe at this character's current skill: "red" (can't learn yet), "orange",
 -- "yellow", "green", "grey", or nil when the skill or the recipe's ranges aren't known.
 ns.ColorCodes = { red = "ffff4040", orange = "ffff8040", yellow = "ffffff00", green = "ff40c040", grey = "ff808080" }
-function ns.Color(spellID)
-  local recipe = ns.Recipes[spellID]
-  local skill = ns.SkillLevel(recipe.p)
+-- With `skill`, at another character's skill, for a recipe they know.
+function ns.Color(spellID, skill)
+  local recipe, other = ns.Recipes[spellID], skill ~= nil
+  skill = skill or ns.SkillLevel(recipe.p)
   if not skill then return nil end
   local learn = ns.LearnSkill(spellID)
-  if learn and skill < learn and not ns.IsKnown(spellID) then return "red" end
+  if learn and skill < learn and not other and not ns.IsKnown(spellID) then return "red" end
   local yellow, grey = recipe.y, recipe.g
   if not (yellow and grey) then return nil end
   if skill < yellow then return "orange" end
@@ -1231,6 +1256,8 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
       local known = ns.IsKnown(spellID)
       if filter == "known" then
         include = known
+      elseif filter == "characters" then
+        include = known or ns.KnownByOther(spellID) ~= nil
       elseif filter == "favorites" then
         include = ns.IsFavorite(spellID)
       elseif filter == "trainable" then
@@ -1247,6 +1274,11 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
       if type(crafts) == "table" then n, why, most = ns.CraftsFor(spellID, sellTo, crafts.mode, crafts.amount) end
       local e = ns.Evaluate(spellID, sellTo, n or 1)
       e.known, e.canLearn, e.color = ns.IsKnown(spellID), ns.CanLearn(spellID), ns.Color(spellID)
+      if filter == "characters" and not e.known then -- another character's: who, at their skill
+        local skill
+        e.crafter, skill = ns.KnownByOther(spellID)
+        e.color = ns.Color(spellID, skill)
+      end
       e.key, e.name, e.crafts, e.noBatch, e.mostCrafts = spellID, recipe.n, n, why, most
       local pace = recipe.m and ns.Pace(recipe.m[1], recipe.m[2] * (n or 1))
       e.stock = pace and pace.days
@@ -1512,9 +1544,17 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   -- Line 1 stays the name: the window puts why there's no batch under it.
   local color, skill = ns.Color(spellID), ns.SkillLevel(r.p)
   local sources = ns.IsKnown(spellID) and {} or ns.Sources(spellID)
+  local crafter, theirs
+  if #sources > 0 then crafter, theirs = ns.KnownByOther(spellID) end
   add("|cffffd100%s|r (%s)", r.n, r.p)
-  add("%sSkill: yellow %s, grey %s%s", #sources == 0 and "Known. " or "", r.y or "?", r.g or "?",
-    color and string.format(" (|c%s%s|r at your %d)", ns.ColorCodes[color], color, skill) or "")
+  if crafter then -- the skill color at the other character's skill
+    local other = ns.Color(spellID, theirs)
+    add("Known by %s. Skill: yellow %s, grey %s%s", crafter:match("^(%S+)") or crafter, r.y or "?", r.g or "?", other and theirs
+      and string.format(" (|c%s%s|r at their %d)", ns.ColorCodes[other], other, theirs) or "")
+  else
+    add("%sSkill: yellow %s, grey %s%s", #sources == 0 and "Known. " or "", r.y or "?", r.g or "?",
+      color and string.format(" (|c%s%s|r at your %d)", ns.ColorCodes[color], color, skill) or "")
+  end
   if r.x then add("|cffff4040Data issue: %s|r", table.concat(r.x, ", ")) end
 
   local perHour, batch
@@ -1661,6 +1701,18 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     add("|cffa0a0a0Auction materials bought cheapest first from the auctions seen %d min ago or later.|r",
       math.floor((time() - math.min(unpack(seen))) / 60))
   end
+  -- What you already hold of the batch's materials to buy (costs stay at market prices).
+  local have = {}
+  for _, list in ipairs({ batch and batch.auction or {}, batch and batch.vendor or {} }) do
+    for _, m in ipairs(list) do
+      local owned, by = ns.Owned(m.itemID)
+      if owned > 0 then
+        table.insert(have, string.format("%d of %d %s (%s)", math.min(owned, m.count), m.count, ItemName(m.itemID),
+          OwnedBy(by)))
+      end
+    end
+  end
+  if #have > 0 then add("You have: %s. The shopping list leaves them out.", table.concat(have, ", ")) end
   if #unseen > 0 then
     add("|cffa0a0a0Only the lowest price known for %s: select it in Auctionator's search results, or do a " ..
       "full scan with \"alternate slower scan mode\" on, to price every auction.|r", table.concat(unseen, ", "))

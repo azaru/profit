@@ -26,8 +26,9 @@ for f in LibDBIcon-1.0.lua lib.xml; do curl -so Libs/LibDBIcon-1.0/$f $W/libdbic
 
 In game, after an Auctionator scan:
 
-- `/prof`: opens the window. Dropdowns pick the filter (Known only, the default / Known +
-  trainable, which leaves out recipes only learned from patterns / Known + available, which adds patterns
+- `/prof`: opens the window. Dropdowns pick the filter (Known only, the default / Known by my characters,
+  which adds recipes your other characters on this realm and faction know, with their name in the Skill column
+  and their skill for its color / Known + trainable, which leaves out recipes only learned from patterns / Known + available, which adds patterns
   you can learn now that a vendor sells or that were in Auctionator's latest full scan / Known + learnable / All
   recipes) and the profession (all, your main professions, i.e. the primary
   ones you have, or one profession); click a column to sort and a recipe for its breakdown;
@@ -111,6 +112,10 @@ In game, after an Auctionator scan:
   one at a time, skipping items Auctionator has no price for. The details say which materials have only Auctionator's lowest price. Auctions seen before
   Auctionator's latest full scan that are below its lowest price are taken as gone. A red "!" means
   fewer were listed than the batch needs; the rest are priced at the dearest auction seen.
+  Profit saves each character's professions, and the materials in its bags (at logout) and bank (at each bank
+  visit), account-wide in `ProfitDB.characters["realm-faction"][name]`. The details say which of the batch's
+  materials you already hold and on which character, and shopping lists leave them out; costs stay at market
+  prices, since you could sell them instead. Mail isn't counted.
   The details start with the batch's profit, gold per hour, sale and materials (the same numbers as its row),
   then whether it sells (Stock, usual price, your own sales), then the materials per craft of that batch,
   disenchanting, and where to learn it when you don't know it.

@@ -11,11 +11,12 @@ local ROWS, ROW_HEIGHT = 18, 18
 -- "disenchant" lists auction house gear to buy and disenchant instead of recipes; only offered
 -- to enchanters.
 local FILTERS = {
-  { "favorites", "Favorites" }, { "known", "Known only" }, { "trainable", "Known + trainable" },
+  { "favorites", "Favorites" }, { "known", "Known only" }, { "characters", "Known by my characters" },
+  { "trainable", "Known + trainable" },
   { "available", "Known + available" },
   { "mine", "Known + learnable" }, { "all", "All recipes" }, { "disenchant", "Disenchant from AH" },
 }
-local DEFAULT_FILTER = 2 -- Known only
+local DEFAULT_FILTER = 2 -- Known only (saved by key, so the order can change)
 -- Where crafted items are sold, for revenue and profit (see ns.Evaluate).
 -- Safe needs AHledger's sales and usual prices (ns.Evaluate), so it's listed only while Profit uses AHledger.
 local SELL_TO = { { "auction", "Sell: AH" }, { "vendor", "Sell: Vendor" }, { "highest", "Sell: Highest" },
@@ -226,18 +227,19 @@ function TimeText(e)
   return string.format("%dh %02dm", math.floor(s / 3600), math.floor(s % 3600 / 60))
 end
 
--- Profession dropdown choices: the character's own professions, or every profession for
--- "All recipes" (and when no professions have been detected yet). state.profession is false for
+-- Profession dropdown choices: the character's own professions (with "Known by my characters", your other
+-- characters' too), or every profession for "All recipes" (and when no professions have been detected yet). state.profession is false for
 -- all professions, "main" for the character's primary professions, or a profession's name.
 local function ProfessionChoices()
   local list = {}
+  local filter = FILTERS[state.filter][1]
   for name in pairs(ns.ProfessionNames) do
-    if FILTERS[state.filter][1] == "all" or ns.SkillLevel(name) then table.insert(list, name) end
+    if filter == "all" or ns.HasProfession(name, filter == "characters") then table.insert(list, name) end
   end
   if #list == 0 then for name in pairs(ns.ProfessionNames) do table.insert(list, name) end end
   table.sort(list)
   local choices = { { false, "All professions" } }
-  if next(ns.MainProfessions()) then table.insert(choices, { "main", "Main professions" }) end
+  if next(ns.MainProfessions(filter == "characters")) then table.insert(choices, { "main", "Main professions" }) end
   for _, name in ipairs(list) do table.insert(choices, { name, name }) end
   return choices
 end
@@ -268,6 +270,8 @@ local function SkillText(e)
   local text
   if e.known then
     text = "known"
+  elseif e.crafter then -- known by another character (Known by my characters)
+    text = e.crafter:match("^(%S+)") or e.crafter
   else
     local labels = {}
     for _, source in ipairs(ns.Sources(e.spellID)) do
@@ -507,7 +511,7 @@ function Update()
     for _, e in ipairs(list) do e.yellow, e.revenue = e.skill, e.deValue end
   else
     local profession = state.profession or nil
-    if profession == "main" then profession = ns.MainProfessions() end
+    if profession == "main" then profession = ns.MainProfessions(filter[1] == "characters") end
     list = ns.Rank(filter[1], profession, state.search, state.sellTo, BatchSpec())
     for _, e in ipairs(list) do e.yellow = e.recipe.y end
     -- Profitable only: recipes with a batch (one the listed materials can make) that makes a profit.

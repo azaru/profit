@@ -160,6 +160,93 @@ function ns.IsKnown(spellID)
   return nil
 end
 
+-- Every character's professions and materials, account-wide, so the window can show what your other characters
+-- craft and hold: ProfitDB.characters["realm-faction"][name] = { skills, known, items }. skills and known are
+-- ProfitCharDB's own tables (linked at login); items[itemID] = { bags, bank } counts each material, the bank as of
+-- the last bank visit. Characters on another realm or faction aren't listed: they can't trade or mail.
+local function Characters()
+  ProfitDB.characters = ProfitDB.characters or {}
+  local key = (GetRealmName() or "") .. "-" .. (UnitFactionGroup("player") or "")
+  ProfitDB.characters[key] = ProfitDB.characters[key] or {}
+  return ProfitDB.characters[key]
+end
+local myName
+local function Me() return Characters()[myName] end
+
+-- Your other characters on this realm and faction: { [name] = entry }.
+function ns.OtherCharacters()
+  local others = {}
+  if not (ProfitDB and myName) then return others end
+  for name, entry in pairs(Characters()) do if name ~= myName then others[name] = entry end end
+  return others
+end
+
+-- The other character who knows a recipe this one doesn't, and their skill in its profession; nil if none
+-- (the highest skill when several do).
+function ns.KnownByOther(spellID)
+  local recipe, who, skill = ns.Recipes[spellID], nil, nil
+  for name, entry in pairs(ns.OtherCharacters()) do
+    local known = entry.known and entry.known[recipe.p]
+    local level = entry.skills and entry.skills[recipe.p]
+    if known and known[spellID] and (not who or (level or 0) > (skill or 0)) then who, skill = name, level end
+  end
+  return who, skill
+end
+
+-- Whether this character or, with `any`, another one has a profession.
+function ns.HasProfession(profession, any)
+  if ns.SkillLevel(profession) then return true end
+  if not any then return false end
+  for _, entry in pairs(ns.OtherCharacters()) do
+    if entry.skills and entry.skills[profession] then return true end
+  end
+  return false
+end
+
+-- Materials (anything a recipe uses), the items whose counts are kept.
+local materialIDs
+local function Materials()
+  if not materialIDs then
+    materialIDs = {}
+    for _, recipe in pairs(ns.Recipes) do
+      for i = 1, #recipe.r, 2 do materialIDs[recipe.r[i]] = true end
+    end
+  end
+  return materialIDs
+end
+
+-- Counts this character's materials in its bags, and with `bank` (while it's open) in its bank too.
+local function ScanItems(bank)
+  local me = Me()
+  if not (me and GetItemCount) then return end
+  local items = {}
+  for itemID in pairs(Materials()) do
+    local bags = GetItemCount(itemID) or 0
+    local old = me.items and me.items[itemID]
+    local inBank = bank and math.max(0, (GetItemCount(itemID, true) or 0) - bags) or old and old[2] or 0
+    if bags > 0 or inBank > 0 then items[itemID] = { bags, inBank } end
+  end
+  me.items = items
+end
+
+-- How many of an item you hold: the total, and { [name] = count } by character (this one live from its bags).
+function ns.Owned(itemID)
+  local total, by = 0, {}
+  local function Add(name, count)
+    if count > 0 then total, by[name] = total + count, (by[name] or 0) + count end
+  end
+  local me = myName and Me()
+  if me then
+    Add(myName, GetItemCount and GetItemCount(itemID) or 0)
+    Add(myName, me.items and me.items[itemID] and me.items[itemID][2] or 0)
+  end
+  for name, entry in pairs(ns.OtherCharacters()) do
+    local counts = entry.items and entry.items[itemID]
+    if counts then Add(name, counts[1] + counts[2]) end
+  end
+  return total, by
+end
+
 -- Favorite recipes, per character: ProfitCharDB.favorites[spellID] = true.
 function ns.IsFavorite(spellID)
   return ProfitCharDB and ProfitCharDB.favorites and ProfitCharDB.favorites[spellID] or false
@@ -174,7 +261,9 @@ local frame = CreateFrame("Frame")
 frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("SKILL_LINES_CHANGED")
-for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE" }) do
+frame:RegisterEvent("PLAYER_LOGOUT")
+for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE",
+  "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }) do
   pcall(frame.RegisterEvent, frame, event) -- not every client has every event
 end
 frame:SetScript("OnEvent", function(_, event, arg1)
@@ -184,7 +273,18 @@ frame:SetScript("OnEvent", function(_, event, arg1)
     ProfitCharDB.known = ProfitCharDB.known or {}
     ProfitCharDB.skills = ProfitCharDB.skills or {}
     ProfitCharDB.favorites = ProfitCharDB.favorites or {}
-  elseif event == "PLAYER_LOGIN" or event == "SKILL_LINES_CHANGED" then
+  elseif event == "PLAYER_LOGIN" then
+    myName = GetUnitName and GetUnitName("player") or UnitName("player")
+    local me = Characters()[myName] or {}
+    Characters()[myName] = me
+    me.skills, me.known = ProfitCharDB.skills, ProfitCharDB.known
+    ScanSkills()
+    ScanItems()
+  elseif event == "PLAYER_LOGOUT" then
+    ScanItems() -- the bags as you leave, for your other characters
+  elseif event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED" then -- closing: after what you moved
+    ScanItems(true)
+  elseif event == "SKILL_LINES_CHANGED" then
     ScanSkills()
   elseif event == "CRAFT_SHOW" or event == "CRAFT_UPDATE" then
     ScanCraft()

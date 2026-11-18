@@ -11,7 +11,8 @@ the data pipeline and the recording workflow.
 - `Core.lua`: the optional addons it reads (`ns.Integrations`, `ns.Uses`), pricing (`ns.Evaluate`, with the Sell: Safe mode), the suggested price (`ns.SuggestedPrice`), sell pace and usual price from AHledger (`ns.Pace`,
   `ns.UsualPrice`), your last sale and return from Journalator's logs (`ns.YourAuctions`), trainer levels and fees from SkillUp Forever's API, skill colors, `ns.Rank` (filters and search),
   `ns.BreakdownLines`, `ns.FormatMoney`, and the `/prof` slash commands, including `/prof debug`.
-- `Known.lua`: the character's profession skills and known recipes (`ProfitCharDB`), and
+- `Known.lua`: the character's profession skills and known recipes (`ProfitCharDB`), every character's
+  professions and materials held account-wide (`ProfitDB.characters`, `ns.KnownByOther`, `ns.Owned`), and
   `ns.OpenRecipe`. Supports both modern `C_TradeSkillUI` and Classic trade skill / craft APIs.
 - `Record.lua`: records trainer skill levels, merchant items and disenchant results into `ProfitDB`,
   plus the export string. Disenchant results the data didn't predict trigger a popup asking for an export.
