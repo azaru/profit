@@ -86,10 +86,12 @@ local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", s
   upSlot = false, upMaxGold = nil, -- Upgrades' filters: a slot's name (false: all), the most to pay in gold,
   upBest = false, -- and only the biggest upgrade in each slot
   profitable = false, -- Crafts: only recipes that make a profit with a batch
-  skillUps = false } -- and only recipes that can still give a skill point to whoever crafts them
+  skillUps = false, -- and only recipes that can still give a skill point to whoever crafts them
+  confident = false } -- and only recipes whose Confidence is CONFIDENT or more
 -- Kept per character in ProfitCharDB.window, so the window opens as it was left; the filter by its key.
 local SAVED = { "profession", "sellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft",
-  "tab", "sorts", "upSlot", "upMaxGold", "upBest", "profitable", "skillUps" }
+  "tab", "sorts", "upSlot", "upMaxGold", "upBest", "profitable", "skillUps", "confident" }
+local CONFIDENT = 7 -- the lowest Confidence "Confident only" keeps: the greens
 local function SaveState()
   local saved = { filter = FILTERS[state.filter][1] }
   for _, key in ipairs(SAVED) do saved[key] = state[key] end
@@ -485,6 +487,8 @@ function Update()
   window.profitable:SetChecked(state.profitable)
   window.skillUps:SetShown(not items)
   window.skillUps:SetChecked(state.skillUps)
+  window.confident:SetShown(not items)
+  window.confident:SetChecked(state.confident)
   window.scanButton:SetEnabled(searched ~= nil or ns.CanScanMaterials())
   window.scanButton:SetText(searched and string.format("Stop (%d/%d)", searched, total) or "Scan materials")
   for _, header in ipairs(window.headers) do header:SetText(HeaderText(header.col)) end
@@ -534,13 +538,15 @@ function Update()
     list = ns.Rank(filter[1], profession, state.search, state.sellTo, BatchSpec())
     for _, e in ipairs(list) do e.yellow = e.recipe.y end
     -- Profitable only: recipes with a batch (one the listed materials can make) that makes a profit. Skill-ups
-    -- only: orange, yellow or green for whoever crafts it (you, or the character named in Skill).
-    if state.profitable or state.skillUps then
+    -- only: orange, yellow or green for whoever crafts it (you, or the character named in Skill). Confident only:
+    -- a Confidence of CONFIDENT or more.
+    if state.profitable or state.skillUps or state.confident then
       local shown = {}
       hidden = 0
       for _, e in ipairs(list) do
         if (not state.profitable or e.crafts and e.profit and e.profit > 0)
-          and (not state.skillUps or SKILL_UP[e.color]) then
+          and (not state.skillUps or SKILL_UP[e.color])
+          and (not state.confident or (e.confidence or 0) >= CONFIDENT) then
           table.insert(shown, e)
         else
           hidden = hidden + 1
@@ -1067,6 +1073,20 @@ local function CreateWindow()
   Tip(skillUps, "Only recipes that can still give a skill point (orange, yellow or green) to whoever crafts them: " ..
     "you, or with Known by my characters, the character in Skill. With Profitable only, the ones that pay to level.")
   f.skillUps = skillUps
+
+  local confident = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+  confident:SetSize(24, 24)
+  confident:SetPoint("LEFT", skillUpsLabel, "RIGHT", 8, -1)
+  local confidentLabel = confident:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  confidentLabel:SetPoint("LEFT", confident, "RIGHT", 0, 1)
+  confidentLabel:SetText("Confident only")
+  confident:SetScript("OnClick", function(self)
+    state.confident, state.offset = self:GetChecked() and true or false, 0
+    Update()
+  end)
+  Tip(confident, string.format("Only recipes with a Confidence (Conf) of %d or more: likely enough to sell that " ..
+    "the profit is worth the risk of it not selling.", CONFIDENT))
+  f.confident = confident
 
   local options = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   options:SetSize(80, 22)
