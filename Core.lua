@@ -153,14 +153,35 @@ function ns.PaceTier(days)
   return 4
 end
 
--- The auction price Sell: Safe counts on: the lower of Auctionator's `price` and the usual one, and only for an
--- item that sells fast (Stock, with the `yours` of it a batch makes, under the first limit) at a normal price; nil
+-- The AHledger price Sell: Safe counts at most (ProfitDB.safePrice, set in Options): "usual" (ns.UsualPrice, the
+-- default), "lower" (the lower of the 7 and 30 day medians) or "low" (the lowest in 30 days). The third field is
+-- how recipe details name it.
+ns.SafePrices = { { "usual", "Usual price", "its usual price" },
+  { "lower", "Lower of 7 and 30 days", "the lower of its 7 and 30 day medians" },
+  { "low", "Lowest in 30 days", "its lowest price in 30 days" } }
+function ns.SafePriceMode()
+  local mode = ProfitDB and ProfitDB.safePrice
+  for _, m in ipairs(ns.SafePrices) do if m[1] == mode then return mode, m end end
+  return "usual", ns.SafePrices[1]
+end
+
+-- The auction price Sell: Safe counts on: the lower of Auctionator's `price` and AHledger's (ns.SafePrices), and only
+-- for an item that sells fast (Stock, with the `yours` of it a batch makes, under the first limit) at a normal price; nil
 -- otherwise. An inflated price (HighPrice) means someone bought up the cheap ones to relist them, and their buyouts count as
 -- sales in the pace too.
 local function SafePrice(itemID, price, yours)
-  local usual, pace = ns.UsualPrice(itemID), ns.Pace(itemID, yours)
+  local usual, p = ns.UsualPrice(itemID)
+  local pace = ns.Pace(itemID, yours)
   if price and usual and pace and ns.PaceTier(pace.days) == 1 and price < usual * HighPrice() then
-    return math.min(price, usual)
+    local mode, cap = ns.SafePriceMode(), usual
+    if mode == "lower" then
+      for _, median in ipairs({ p.median7d or 0, p.median30d or 0 }) do
+        if median > 0 then cap = math.min(cap, median) end
+      end
+    elseif mode == "low" and p.low30d and p.low30d > 0 then
+      cap = math.min(cap, p.low30d)
+    end
+    return math.min(price, cap)
   end
 end
 
@@ -1582,7 +1603,8 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     -- What Sell: Safe counted, and why not the auction house when it didn't.
     if sellTo == "safe" and e.soldTo ~= "auction" or sellTo == "safe" and e.revenue < e.ahRevenue then
       local pace = ns.Pace(r.m[1], r.m[2] * crafts)
-      add("  |cffa0a0a0Sell: Safe counts %s|r", e.soldTo == "auction" and "its usual price, under the auction price"
+      add("  |cffa0a0a0Sell: Safe counts %s|r", e.soldTo == "auction"
+        and select(2, ns.SafePriceMode())[3] .. ", under the auction price"
         or "no auction sale: " .. (not AuctionPrice(r.m[1]) and "it has no auction price"
         or not (pace and ns.UsualPrice(r.m[1])) and "AHledger has no sales for it"
         or e.overUsual and "its auction price is far above the usual one"

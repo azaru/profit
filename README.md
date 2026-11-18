@@ -47,9 +47,9 @@ In game, after an Auctionator scan:
   The details also show AHledger's usual price (median over 7 days, or 30 with that set in `/prof config`) and its 30-day range, in red
   when Auctionator's price is more than 50% above it (set in `/prof config`, `ProfitDB.highPricePct`), since a listing that high may not sell; in the list, a red
   **^** after Sells for, and Stock turns red (its pace was at the usual price; not with Sell: Safe, which counts
-  the usual price). **Sell: Safe** (with AHledger)
+  at most the usual price). **Sell: Safe** (with AHledger)
   counts the auction house only for items that sell fast (green Stock) at a normal price (under 50% above the
-  usual one: higher means someone bought up the cheap ones), at the lower of Auctionator's and the usual price, else the vendor price ("none" when vendors don't buy it), so sorting by Profit ranks low-risk crafts. For a
+  usual one: higher means someone bought up the cheap ones), at the lower of Auctionator's and the usual price (or, set in `/prof config` and saved as `ProfitDB.safePrice`, the lower of AHledger's 7 and 30 day medians, or its lowest price in 30 days), else the vendor price ("none" when vendors don't buy it), so sorting by Profit ranks low-risk crafts. For a
   craft sold on the auction house, the details say what's left if it doesn't sell: its vendor price, less the
   deposit (`C_AuctionHouse.CalculateCommodityDeposit`, for Auctionator's auction duration).
   With Journalator installed, the details also show your own last sale of the crafted item and your last

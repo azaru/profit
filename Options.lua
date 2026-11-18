@@ -45,7 +45,7 @@ end
 
 local function Create()
   local p = CreateFrame("Frame", "ProfitOptionsPanel", UIParent, "BasicFrameTemplateWithInset")
-  p:SetSize(850, 664)
+  p:SetSize(850, 708)
   p:SetPoint("CENTER")
   p:SetFrameStrata("DIALOG")
   p:SetMovable(true)
@@ -224,6 +224,21 @@ local function Create()
   high:SetScript("OnEnterPressed", high.ClearFocus)
   high:SetScript("OnEscapePressed", high.ClearFocus)
   table.insert(refreshers, HighText)
+  y = y - 44
+
+  Text(p, "GameFontHighlight", "Sell: Safe counts at most", 44)
+  Help("The price Sell: Safe counts for an item that sells fast, when Auctionator's is higher: lower ones are safer " ..
+    "against a price that swings.")
+  local function SafeLabel() return select(2, ns.SafePriceMode())[2] end
+  local safe
+  safe = ns.CreateDropdown(p, "ProfitOptionsSafeDropdown", 190, function() return ns.SafePrices end,
+    ns.SafePriceMode, function(value)
+      ProfitDB.safePrice = value ~= "usual" and value or nil
+      safe:Refresh(SafeLabel())
+      ns.Refresh()
+    end)
+  safe:SetPoint("TOPLEFT", 300 - safe.inset, y + 4)
+  table.insert(refreshers, function() safe:Refresh(SafeLabel()) end)
   y = y - 44
 
   Section("Disenchanting", "all characters")
