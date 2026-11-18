@@ -34,6 +34,24 @@ end
 
 local function Count(n) return math.floor(n + 0.5) end
 
+-- A route step's recipe name: SkillUp's, else Profit's (SkillUp's is nil until the game has the spell's name).
+local function Name(spellID, name)
+  return name or ns.Recipes[spellID] and ns.Recipes[spellID].n or ("recipe " .. tostring(spellID))
+end
+
+-- The materials SkillUp's route makes for a step (API.SubComponents, minor 4), deepest first, as "30 Bolt of Silk
+-- Cloth", leaving out recipes that are steps of the routes themselves; "" when none.
+local function MadeFirst(step, inRoute)
+  local api = SkillUpForever.API
+  if not api.SubComponents then return "" end
+  local ok, subs = pcall(api.SubComponents, step.spellID, step.count)
+  local parts = {}
+  for _, sub in ipairs(ok and type(subs) == "table" and subs or {}) do
+    if not inRoute[sub.recipeID] then table.insert(parts, sub.crafts .. " " .. Name(sub.recipeID)) end
+  end
+  return table.concat(parts, ", ")
+end
+
 -- "12 Strange Dust, 3 Lesser Magic Essence" for { [itemID] = count }, by name, leaving out what rounds to none.
 local function List(counts)
   local ids = {}
@@ -43,11 +61,15 @@ local function List(counts)
   return table.concat(ids, ", ")
 end
 
+local ROUTE_RECIPES = 25 -- the most recipes of a route SkillUp's API gives
+
 local function Cross(ench, craft)
   local E, C = ench.recipes, craft.recipes
   local eSkill, eEnd = ench.rank, #E > 0 and E[#E].toRank or ench.rank
   local cStart, cEnd = craft.rank, #C > 0 and C[#C].toRank or craft.rank
-  local stock, lines = {}, {}
+  local stock, lines, inRoute = {}, {}, {}
+  for _, step in ipairs(E) do inRoute[step.spellID] = true end
+  for _, step in ipairs(C) do inRoute[step.spellID] = true end
   local i, j = 1, 1
   local function Progress(step, start, finish) return finish > start and (step.fromRank - start) / (finish - start) or 1 end
   while i <= #E or j <= #C do
@@ -72,8 +94,9 @@ local function Cross(ench, craft)
     end
     local step = craftFirst and c or e
     local train = step.learned == false and " (train it first)" or ""
-    local text = string.format("%s %d-%d: craft %d %s%s", craftFirst and craft.name or "Enchanting", step.fromRank,
-      step.toRank, step.count, step.name or ns.ItemName(step.itemID), train)
+    local made = MadeFirst(step, inRoute)
+    local text = string.format("%s %d-%d: %scraft %d %s%s", craftFirst and craft.name or "Enchanting", step.fromRank,
+      step.toRank, made ~= "" and ("craft " .. made .. ", then ") or "", step.count, Name(step.spellID, step.name), train)
     if craftFirst then
       local yield = Disenchants(c, eSkill)
       if yield then
@@ -105,6 +128,10 @@ local function Cross(ench, craft)
   end
   local left = List(stock)
   if left ~= "" then table.insert(lines, "Left over from disenchanting: ~" .. left .. " (sell or keep)") end
+  if #E >= ROUTE_RECIPES or #C >= ROUTE_RECIPES then
+    table.insert(lines, string.format("SkillUp Forever gives the first %d recipes of a route: type /prof path again " ..
+      "once you're past these.", ROUTE_RECIPES))
+  end
   return lines, cEnd, eEnd
 end
 
@@ -113,7 +140,7 @@ function ns.PathText()
   if not (ns.Uses("SkillUpForever") and SkillUpForever.API.Professions) then
     return nil, "Profit: /prof path needs SkillUp Forever, which plans each profession's route."
   end
-  local ok, list, reason = pcall(SkillUpForever.API.Professions, { recipes = 25 })
+  local ok, list, reason = pcall(SkillUpForever.API.Professions, { recipes = ROUTE_RECIPES })
   if not ok or type(list) ~= "table" then
     return nil, reason == "loading" and "Profit: SkillUp Forever is still loading, try again in a moment."
       or "Profit: SkillUp Forever didn't give its routes."

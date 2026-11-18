@@ -166,6 +166,7 @@ local NO_BATCH = {
   max = "it takes more than " .. ns.MAX_CRAFTS .. " crafts",
   market = "the auctions seen get too dear before it gets there",
   loss = "it loses money",
+  slow = "a batch that big doesn't sell fast, so Sell: Safe counts it at the vendor's price",
 }
 local function NoBatchText(e)
   local why = NO_BATCH[e.noBatch] or "no price"

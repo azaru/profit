@@ -157,8 +157,9 @@ In game, after an Auctionator scan:
 - `/prof path`: for a character with Enchanting and a crafting profession, SkillUp Forever's two routes (to the
   targets set on its route page) crossed into one step-by-step list: the other profession's crafts are
   disenchanted once Enchanting can, Enchanting's steps say how much of each material comes from those
-  disenchants and how much to buy, and what's left over is listed. Needs SkillUp Forever (`API.Professions`);
-  Profit plans no route itself
+  disenchants and how much to buy, and what's left over is listed. Each step names the materials SkillUp's route
+  makes for it first (`API.SubComponents`), and the list says so when SkillUp gave only the first 25 recipes of a
+  route. Needs SkillUp Forever (`API.Professions`); Profit plans no route itself
 - `/prof <recipe name>`: learn level, cost, sale value after the auction house cut, vendor value, profit,
   and for green or better gear what it disenchants into and the disenchant profit (unless Show disenchanting
   is off in Options)

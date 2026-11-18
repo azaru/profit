@@ -1243,7 +1243,8 @@ end
 -- prices (ns.Batch: auctions bought cheapest first, whole crafts of the materials): "spend", the most
 -- whose materials cost at most `amount`; "earn", the fewest whose profit reaches it. When none does,
 -- nil and why: "price" (a price is missing), "budget" (one craft costs more), "max" (it takes more than
--- MAX_CRAFTS), "market" (dearer auctions eat the profit first), "loss" (no batch makes a profit) or "listed"
+-- MAX_CRAFTS), "market" (dearer auctions eat the profit first), "loss" (no batch makes a profit), "slow" (with Sell:
+-- Safe, a batch big enough doesn't sell fast and loses at the vendor's price) or "listed"
 -- (the last scan listed too few of a material; the third value is the most crafts it has them for). A batch
 -- never needs more of a material than was listed (ns.Batch's short).
 -- Searches from the per-craft estimate. Answers are kept while one craft's sale and cost stay the same
@@ -1309,6 +1310,17 @@ function CraftsFor(spellID, mode, amount, Revenue)
     return n
   end
   if Fits(1) then return 1 end
+  -- With Safe, a craft's price drops to the vendor's once the batch is too big to sell fast, so the profit can fall as
+  -- the batch grows. Drop(lo, hi): the biggest size from lo below hi still sold at lo's price, when hi's is lower.
+  local function Drop(lo, hi)
+    local first = Revenue(lo) or 0
+    if (Revenue(hi) or 0) >= first then return nil end
+    while hi - lo > 1 do
+      local mid = math.floor((lo + hi) / 2)
+      if (Revenue(mid) or 0) >= first then lo = mid else hi = mid end
+    end
+    return lo
+  end
   local each = Revenue(1) - one
   local lo, n = 1, each > 0 and math.max(2, math.min(MAX_CRAFTS, math.ceil(amount / each))) or 2
   local gained = each > 0 -- some batch tried makes a profit
@@ -1324,11 +1336,17 @@ function CraftsFor(spellID, mode, amount, Revenue)
     gained = gained or profit > 0
     -- Past a few crafts, whole crafts of the materials no longer lower the cost per craft, and
     -- dearer auctions only raise it: losing money now means never getting there.
-    if n >= 8 and profit <= 0 then return nil, gained and "market" or "loss" end
+    if n >= 8 and profit <= 0 then
+      local drop = Drop(lo, n) -- a smaller batch that still sells fast may get there
+      if drop and Fits(drop) then return Between(lo, drop) end
+      return nil, drop and "slow" or gained and "market" or "loss"
+    end
     if n >= MAX_CRAFTS then return nil, "max" end
     lo, n = n, math.min(MAX_CRAFTS, n * 2)
   end
-  return Between(lo, n)
+  local drop = Drop(lo, n) -- the fewest is below the drop if any size there gets there: Between needs it monotonic
+  if drop and Fits(drop) then return Between(lo, drop) end
+  return Between(drop or lo, n)
 end
 
 -- With `crafts`, each row also gets perHour, short and seconds for a batch of that many (see ns.PerHour).
@@ -1649,7 +1667,7 @@ end
 -- How far to trust a batch's profit, 0 to 10, and why. It weighs the chance it sells against the chance it needs to
 -- sell to break even. The chance is a guess by Stock (SELL_CHANCE; no AHledger sales data: 60%), lowered for a price
 -- from a previous day, an inflated price (not with Sell: Safe, which counts the usual price instead), a falling price
--- and your last one coming back. Break-even is the loss if it doesn't sell (vendor price less the deposit and the
+-- and your last one coming back in the last 7 days. Break-even is the loss if it doesn't sell (vendor price less the deposit and the
 -- materials) over that loss plus the profit: 0% when vendoring it pays back the materials. Confidence is how far the
 -- chance is above break-even, from 0 (at or under it) to 10 (certain). A vendor sale is 10; no profit is 0. Learning
 -- the recipe isn't counted (it pays over many batches) but is given as a reason. Also returns the chance and break-even.
@@ -1683,7 +1701,8 @@ function ns.Confidence(spellID, e, crafts, sellTo)
     table.insert(why, string.format("price falling (7 days %d%% under 30)", math.floor((1 - ah.median7d / ah.median30d) * 100 + 0.5)))
   end
   local mine = ns.YourAuctions(itemID)
-  if mine and mine.returned and not (mine.sold and mine.sold.time >= mine.returned.time) then
+  local back = mine and mine.returned -- recent, and none sold since or in that mailbox visit (as ns.SuggestedPrice)
+  if back and time() - back.time < 7 * 86400 and not (mine.sold and mine.sold.time >= back.time - 600) then
     chance = chance * 0.75
     table.insert(why, "your last one came back")
   end
@@ -1808,6 +1827,8 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     if suggest and suggest.vendor then
       add("|cffff4040Suggested: vendor it.|r Listed at %s each, you'd get less than vendors pay", FormatMoney(suggest.price))
     elseif suggest then
+      -- Safe counted no auction sale (said under Sells): what follows is for listing it anyway.
+      if sellTo == "safe" and e.soldTo ~= "auction" then add("|cffa0a0a0Sell: Safe doesn't list it. To list it anyway:|r") end
       add("Suggested price: list at |cff40c040%s|r each, you get %s after the cut", FormatMoney(suggest.price),
         FormatMoney(suggest.price * (1 - AH_CUT)))
       add("  |cffa0a0a0%s%s|r", suggest.under and ("1c under the cheapest auction, " .. FormatMoney(suggest.under))
