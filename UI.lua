@@ -39,6 +39,9 @@ local TimeText -- defined below
 -- the title, see Each); the title says which, and sorting follows what's shown (e["t_" .. key]).
 local COLUMNS = {
   { "favorite", "", 20, "CENTER", "" }, -- the favorite star (row.star), not text
+  -- how far to trust the batch's profit, 0 to 10 (ns.Confidence), in its color
+  { "confidence", "Conf", 40, "CENTER", "", fit = true, text = function(e)
+    return e.confidence and string.format("|cff%s%d|r", ns.ConfidenceColors[e.confidence + 1], e.confidence) or "" end },
   -- days for what's listed of the item plus the batch to sell, from AHledger (ns.Pace); "" without it
   { "stock", "Stock", 50, "RIGHT", "", fit = true, text = function(e) return StockText(e) end },
   -- each row's crafts, when spending or earning gold (the title is "" otherwise, and the column takes no room)
@@ -601,7 +604,7 @@ function Update()
       "Data build %s.%s", #list, priced, without > 0 and string.format(", %d without the materials listed for %d crafts",
       without, state.crafts) or "", hidden and string.format(" (%d more hidden by the checks)", hidden) or "",
       state.sellTo == "auction" and "; \"v\" = sells for less than vendor value"
-      or state.sellTo == "safe" and "; Safe counts the AH only for items that sell fast at a normal price"
+      or state.sellTo == "safe" and "; Safe counts the AH only for items that sell fast, at no more than the usual price"
       or "", ns.DataBuild or "?", craftLabel))
   end
   -- Other characters are saved when they log in (their own saved variables can't be read from here), so say

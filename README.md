@@ -32,10 +32,13 @@ In game, after an Auctionator scan:
   trainer teaches and patterns a vendor sells or that were in Auctionator's latest full scan, that your skill can
   learn / All recipes) and the profession (all, your main professions, i.e. the primary
   ones you have, or one profession); click a column to sort and a recipe for its breakdown;
-  the breakdown opens with a Confidence score, 0 to 10 in red to green, for how far to trust the batch's profit:
-  0-2 when something rules it out (no profit, or it sells slowly or barely), 10 for a vendor sale, else 10 less
-  each risk (a price from a previous day, inflated or falling, no AHledger sales data, your last one came back,
-  losing more than it makes if it doesn't sell, learning it costing more than a batch makes), with the reasons;
+  the breakdown opens with a Confidence score, 0 to 10 in red to green (also the Conf column), for how far to trust
+  the batch's profit: how far the chance it sells is above the chance it needs to sell to break even. The chance is
+  a guess by Stock (fast 90%, steady 70%, slow 40%, barely 10%, no AHledger data 60%), times 0.7 for a price from
+  yesterday (0.5 older), 0.5 for an inflated price (not with Sell: Safe, which counts the usual price), 0.85 for a
+  falling one (7-day median 15% under the 30-day) and 0.75 when your last one came back. Break-even is the loss if
+  it doesn't sell (materials and deposit less the vendor price) over that loss plus the profit. A vendor sale is 10,
+  no profit 0; what learning the recipe costs is listed with the reasons but not counted;
   clicking a recipe you know also opens it in your profession window. The Skill column shows
   where an unlearned recipe comes from (trainer, pattern or both; a pattern names where it comes from when
   Zockify says: vendor, drop, world drop or quest) and the skill to learn it, with a book when your
@@ -53,8 +56,7 @@ In game, after an Auctionator scan:
   when Auctionator's price is more than 50% above it (set in `/prof config`, `ProfitDB.highPricePct`), since a listing that high may not sell; in the list, a red
   **^** after Sells for, and Stock turns red (its pace was at the usual price; not with Sell: Safe, which counts
   at most the usual price). **Sell: Safe** (with AHledger)
-  counts the auction house only for items that sell fast (green Stock) at a normal price (under 50% above the
-  usual one: higher means someone bought up the cheap ones), at the suggested price below (1c under Auctionator's lowest, capped at the usual price or, set in `/prof config` and saved as `ProfitDB.safePrice`, the lower of AHledger's 7 and 30 day medians, or its lowest price in 30 days), else the vendor price ("none" when vendors don't buy it), so sorting by Profit ranks low-risk crafts. For a
+  counts the auction house only for items that sell fast (green Stock), at the suggested price below (1c under Auctionator's lowest, capped at the usual price or, set in `/prof config` and saved as `ProfitDB.safePrice`, the lower of AHledger's 7 and 30 day medians, or its lowest price in 30 days), else the vendor price ("none" when vendors don't buy it), so sorting by Profit ranks low-risk crafts. For a
   craft sold on the auction house, the details say when its price is from a previous day (`GetAuctionAgeByItemID`:
   Auctionator keeps the last price after the listings are gone), and what's left if it doesn't sell: its vendor price, less the
   deposit (2.5% of the vendor price an hour, for Auctionator's auction duration: its 12, 24 and 48 hour
