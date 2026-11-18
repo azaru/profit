@@ -578,6 +578,26 @@ function ns.DisenchantValue(itemID)
   return #missing == 0 and value or nil, outcomes, missing
 end
 
+-- What one craft of a batch of `crafts` sells for with `sellTo` (see ns.Evaluate), and to whom: "auction", "vendor", or
+-- "nothing" (0) when Sell: Safe counts neither; nil when it has no price. With Safe it depends on the batch: the
+-- auction house counts only while the batch sells fast.
+local function Sale(spellID, sellTo, crafts)
+  local r = ns.Recipes[spellID]
+  if not r.m then return nil end
+  local itemID, count = r.m[1], r.m[2]
+  local price, item = AuctionPrice(itemID), ns.Items[itemID]
+  local vendor = item and item.v > 0 and item.v * count or nil -- items with no sell price can't be vendored
+  local ah = price and price * count * (1 - AH_CUT)
+  if sellTo == "safe" then
+    local safe = price and SafePrice(itemID, price, count * crafts)
+    ah = safe and safe * count * (1 - AH_CUT)
+  end
+  if sellTo == "vendor" then return vendor, vendor and "vendor" end
+  if (sellTo == "highest" or sellTo == "safe") and vendor and (not ah or vendor > ah) then return vendor, "vendor" end
+  if ah then return ah, "auction" end
+  if sellTo == "safe" then return 0, "nothing" end -- not safe on the auction house, and vendors don't buy it
+end
+
 -- Price out one recipe. Any field that depends on a missing price is nil, and the
 -- item IDs without prices are listed in `missing`. `crafts` is the batch size for "goldh" mode. sellTo: "auction" (default), "vendor",
 -- "highest" (whichever pays more) or "safe" (the auction house only for items that sell fast at a normal price,
@@ -617,22 +637,8 @@ function ns.Evaluate(spellID, sellTo, crafts)
       local usual = ns.UsualPrice(itemID)
       result.overUsual = usual and price > usual * HighPrice() and price / usual or nil
     end
-    local ah, vendor = result.ahRevenue, result.vendorValue
-    if sellTo == "safe" then
-      local safe = price and SafePrice(itemID, price, count * (crafts or 1))
-      ah = safe and safe * count * (1 - AH_CUT)
-    end
-    if sellTo == "vendor" then
-      result.revenue, result.soldTo = vendor, vendor and "vendor"
-    elseif (sellTo == "highest" or sellTo == "safe") and vendor and (not ah or vendor > ah) then
-      result.revenue, result.soldTo = vendor, "vendor"
-    elseif ah then
-      result.revenue, result.soldTo = ah, "auction"
-    elseif sellTo == "safe" then -- not safe on the auction house, and vendors don't buy it
-      result.revenue, result.soldTo = 0, "nothing"
-    elseif sellTo ~= "highest" or not vendor then
-      table.insert(result.missing, itemID)
-    end
+    result.revenue, result.soldTo = Sale(spellID, sellTo, crafts or 1)
+    if not result.revenue and sellTo ~= "vendor" then table.insert(result.missing, itemID) end
     -- Cost and Profit are per craft of the batch (ns.Batch), so they agree with Gold/h: its buy-or-make
     -- choices, whole crafts of the materials and the auctions it buys from (AuctionCost) included.
     do
@@ -1251,11 +1257,13 @@ function ns.CraftsFor(spellID, sellTo, mode, amount)
   local one = ns.Evaluate(spellID, sellTo, 1)
   local key = table.concat({ spellID, sellTo or "", mode, amount, ns.CraftMode(), one.revenue or "",
     one.cost or "" }, ":")
-  if craftsCache[key] == nil then craftsCache[key] = { CraftsFor(spellID, mode, amount, one.revenue) } end
+  -- What one craft of n sells for: with Safe it can drop to the vendor's as the batch grows too big to sell fast.
+  local function Revenue(n) return (Sale(spellID, sellTo, n)) end
+  if craftsCache[key] == nil then craftsCache[key] = { CraftsFor(spellID, mode, amount, Revenue) } end
   return craftsCache[key][1], craftsCache[key][2], craftsCache[key][3]
 end
-function CraftsFor(spellID, mode, amount, revenue)
-  if mode == "earn" and not revenue then return nil, "price" end
+function CraftsFor(spellID, mode, amount, Revenue)
+  if mode == "earn" and not Revenue(1) then return nil, "price" end
   local batches = {}
   local function Batch(n)
     if not batches[n] then batches[n] = ns.Batch(spellID, n) end
@@ -1267,7 +1275,7 @@ function CraftsFor(spellID, mode, amount, revenue)
     local cost = Cost(n)
     if not cost or not Listed(n) then return false end
     if mode == "spend" then return cost <= amount end
-    return revenue * n - cost >= amount
+    return (Revenue(n) or 0) * n - cost >= amount
   end
   -- The most crafts the listed materials allow, between lo (enough) and hi (too few).
   local function MostListed(lo, hi)
@@ -1301,7 +1309,7 @@ function CraftsFor(spellID, mode, amount, revenue)
     return n
   end
   if Fits(1) then return 1 end
-  local each = revenue - one
+  local each = Revenue(1) - one
   local lo, n = 1, each > 0 and math.max(2, math.min(MAX_CRAFTS, math.ceil(amount / each))) or 2
   local gained = each > 0 -- some batch tried makes a profit
   while not Fits(n) do -- dearer auctions can make it take more than the estimate, or never get there
@@ -1312,7 +1320,7 @@ function CraftsFor(spellID, mode, amount, revenue)
       if Fits(most) then return Between(lo, most) end
       return nil, "listed", most
     end
-    local profit = revenue * n - cost
+    local profit = (Revenue(n) or 0) * n - cost
     gained = gained or profit > 0
     -- Past a few crafts, whole crafts of the materials no longer lower the cost per craft, and
     -- dearer auctions only raise it: losing money now means never getting there.
