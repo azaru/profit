@@ -142,6 +142,11 @@ In game, after an Auctionator scan:
   tooltips, the minimap button, and What's new, Export and Debug buttons. The window's filter, profession,
   where you sell, sort and batch box are kept per character (`ProfitCharDB.window`).
 - `/prof top [count] [profession]`: most profitable known or learnable crafts, in chat
+- `/prof path`: for a character with Enchanting and a crafting profession, SkillUp Forever's two routes (to the
+  targets set on its route page) crossed into one step-by-step list: the other profession's crafts are
+  disenchanted once Enchanting can, Enchanting's steps say how much of each material comes from those
+  disenchants and how much to buy, and what's left over is listed. Needs SkillUp Forever (`API.Professions`);
+  Profit plans no route itself
 - `/prof <recipe name>`: learn level, cost, sale value after the auction house cut, vendor value, profit,
   and for green or better gear what it disenchants into and the disenchant profit (unless Show disenchanting
   is off in Options)

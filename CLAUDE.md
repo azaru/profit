@@ -11,6 +11,8 @@ the data pipeline and the recording workflow.
 - `Core.lua`: the optional addons it reads (`ns.Integrations`, `ns.Uses`), pricing (`ns.Evaluate`, with the Sell: Safe mode and its price cap `ns.SafePrices`), the suggested price (`ns.SuggestedPrice`), sell pace and usual price from AHledger (`ns.Pace`,
   `ns.UsualPrice`), your last sale and return from Journalator's logs (`ns.YourAuctions`), trainer levels and fees and pattern sources from SkillUp Forever's API (`ns.PatternWhere`), skill colors, `ns.Rank` (filters and search),
   `ns.BreakdownLines`, `ns.FormatMoney`, and the `/prof` slash commands, including `/prof debug`.
+- `Path.lua`: `/prof path`, which crosses SkillUp Forever's Enchanting route with another profession's (its
+  public `API.Professions`) into one list, disenchanting the crafts once Enchanting can. Profit plans no route itself.
 - `Known.lua`: the character's profession skills and known recipes (`ProfitCharDB`), every character's
   professions and materials held account-wide (`ProfitDB.characters`, `ns.KnownByOther`, `ns.Owned`), and
   `ns.OpenRecipe`. Supports both modern `C_TradeSkillUI` and Classic trade skill / craft APIs.

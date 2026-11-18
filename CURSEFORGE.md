@@ -39,6 +39,7 @@ In the window you can filter to recipes you know, recipes your characters know, 
 *   `/prof`: open the window
 *   `/prof config`: Profit's options
 *   `/prof top [count] [profession]`: most profitable crafts, in chat
+*   `/prof path` (with SkillUp Forever): level Enchanting and your other profession together, step by step: SkillUp Forever's two routes crossed, disenchanting your crafts once Enchanting can and using what they give before buying more
 *   `/prof <recipe>`: breakdown of one recipe
 *   `/prof minimap`: show or hide the minimap button
 *   `/prof tooltip`: show or hide disenchant values in item tooltips

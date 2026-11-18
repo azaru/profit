@@ -91,7 +91,7 @@ ns.Integrations = {
       return Journalator and Journalator.Archiving and Journalator.Archiving.GetRange and Journalator.State
         and Journalator.State.Archive
     end },
-  { key = "SkillUpForever", name = "SkillUp Forever", features = "Trainer levels and fees Profit hasn't recorded, and where classic patterns come from",
+  { key = "SkillUpForever", name = "SkillUp Forever", features = "Trainer levels and fees Profit hasn't recorded, where classic patterns come from, and /prof path",
     installed = function() return SkillUpForever and SkillUpForever.API and SkillUpForever.API.RecipeRequirement end },
   { key = "ForeverLevelingBiS", name = "Forever Leveling BiS", features = "The Upgrades tab",
     installed = function()
@@ -1955,6 +1955,8 @@ local API_FEATURES = {
     integration = "SkillUpForever" },
   { "Where patterns come from", { "SkillUp Forever", "SkillUpForever.API.RecipeSources" }, optional = true,
     integration = "SkillUpForever" },
+  { "Leveling path (/prof path)", { "SkillUp Forever", "SkillUpForever.API.Professions" }, optional = true,
+    integration = "SkillUpForever" },
   { "Patterns in quick scans", { "Auctionator scan event", "Auctionator.EventBus.Register",
     "Auctionator.IncrementalScan.Events.ScanComplete" }, optional = true },
   { "Upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain", "ForeverLevelingBiS_API.OnChanged",
@@ -2051,6 +2053,7 @@ SlashCmdList.PROFIT = function(msg)
     print("/prof - open the Profit window")
     print("/prof config - Profit's options")
     print("/prof top [count] [profession] - most profitable known or learnable crafts")
+    print("/prof path - level Enchanting and your other profession together, from SkillUp Forever's routes")
     print("/prof export - copy your trainer and merchant recordings to share")
     print("/prof minimap - show or hide the minimap button")
     print("/prof tooltip - show or hide disenchant values in item tooltips")
@@ -2063,6 +2066,8 @@ SlashCmdList.PROFIT = function(msg)
     local name = ProfessionName(profession)
     if name == false then print("Unknown profession \"" .. profession .. "\"") return end
     PrintTop(tonumber(count) or 10, name)
+  elseif cmd == "path" then
+    ns.ShowPath()
   elseif cmd == "export" then
     if ns.ShowExport then ns.ShowExport() end
   elseif cmd == "changelog" then

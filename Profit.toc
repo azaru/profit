@@ -19,6 +19,7 @@ Data\Items.lua
 Data\Recipes.lua
 Data\Disenchant.lua
 Core.lua
+Path.lua
 Record.lua
 Known.lua
 UI.lua
