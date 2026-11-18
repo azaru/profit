@@ -103,7 +103,9 @@ In game, after an Auctionator scan:
   one at a time, skipping items Auctionator has no price for. The details say which materials have only Auctionator's lowest price. Auctions seen before
   Auctionator's latest full scan that are below its lowest price are taken as gone. A red "!" means
   fewer were listed than the batch needs; the rest are priced at the dearest auction seen.
-  Cost, Profit and the material lines in the details are per craft of that batch, so they agree with the list.
+  The details start with the batch's profit, gold per hour, sale and materials (the same numbers as its row),
+  then whether it sells (Stock, usual price, your own sales), then the materials per craft of that batch,
+  disenchanting, and where to learn it when you don't know it.
   **Craft materials you can make** in Options (saved as `ProfitDB.craftMode`, and named at the end of
   the window's status line) picks how materials you can make are handled, for Cost, Profit, Gold/h, the details and the shopping list:
   *cheapest* (the default) makes them when that costs less; *best gold/h* makes them only when that

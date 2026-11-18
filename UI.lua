@@ -196,7 +196,7 @@ end
 -- "0.3d", colored by ns.PaceTier: green, white, yellow, grey. Red when the auction price is far above the
 -- usual one (e.overUsual): the pace was at the usual price, so it says nothing about selling at this one
 -- (Sell: Safe counts the usual price, so not there).
-local PACE_COLORS = { "|cff40c040", "|cffffffff", "|cffffd100", "|cff808080" }
+local PACE_COLORS = ns.PaceColors
 function StockText(e)
   local days = e.stock
   if not days then return "" end

@@ -122,6 +122,7 @@ ns.DEFAULT_PACE_DAYS = { 1, 3, 14 }
 function ns.PaceDays() return ProfitDB.paceDays or ns.DEFAULT_PACE_DAYS end
 -- 1 fast, 2 steady, 3 slow, 4 barely sells.
 ns.PaceNames = { "sells fast", "sells steadily", "sells slowly", "barely sells" }
+ns.PaceColors = { "|cff40c040", "|cffffffff", "|cffffd100", "|cff808080" }
 function ns.PaceTier(days)
   for i, limit in ipairs(ns.PaceDays()) do if days < limit then return i end end
   return 4
@@ -1408,48 +1409,94 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   local r = e.recipe
   local lines = {}
   local function add(fmt, ...) table.insert(lines, string.format(fmt, ...)) end
+  local function header(fmt, ...) add(" "); add("|cffffd100" .. fmt .. "|r", ...) end
+  local function signed(copper)
+    return copper and ((copper < 0 and "|cffff4040" or "|cff40c040") .. FormatMoney(copper) .. "|r") or FormatMoney(copper)
+  end
 
+  -- Line 1 stays the name: the window puts why there's no batch under it.
   local color, skill = ns.Color(spellID), ns.SkillLevel(r.p)
-  add("|cffffd100%s|r (%s)", r.n, r.p)
-  add("Skill: yellow %s, grey %s%s", r.y or "?", r.g or "?",
-    color and string.format(" (|c%s%s|r at your %d)", ns.ColorCodes[color], color, skill) or "")
-
-  -- Where to learn it only matters if this character doesn't know it yet.
   local sources = ns.IsKnown(spellID) and {} or ns.Sources(spellID)
-  if #sources == 0 then add("Known") end
-  for _, source in ipairs(sources) do
-    if source == "trainer" then
-      local trainer = TrainerSkill(spellID)
-      add(trainer and ("Trainer: learn at skill " .. trainer .. (skill and skill < trainer
-        and string.format(" (needs %d more skill)", trainer - skill) or ""))
-        or "Trainer: learn level unknown (visit a trainer to record it)")
-      -- What the trainer charges (recorded at a trainer), and how many crafts at this batch's profit pay it back.
-      local seen = Recorded("trainer", spellID)
-      if seen and seen.cost and seen.cost > 0 then
-        local payback = e.profit and e.profit > 0 and math.ceil(seen.cost / e.profit)
-        add("  Training: %s, %s", FormatMoney(seen.cost), payback
-          and string.format("paid back after %d craft%s", payback, payback == 1 and "" or "s")
-          or "not paid back at these prices")
-      end
-    elseif source == "trainer_inferred" then
-      add("Probably a trainer: learn level unknown (visit a trainer to record it)")
-    elseif source == "unknown" then
-      add("Source unknown; the game data looks incomplete, so it may not be obtainable")
-    elseif source == "item" then
-      for i = 1, #r.ri, 2 do
-        local itemID, supply = r.ri[i], ns.VendorSupply(r.ri[i])
-        local where = supply == "unlimited" and ("vendor " .. FormatMoney(ns.Items[itemID].b))
-          or supply == "limited" and ("vendor (limited) " .. FormatMoney(ns.Items[itemID].b))
-          or AuctionWhere(itemID)
-        add("%s: learn at skill %d, %s", ItemName(itemID), r.ri[i + 1], where)
+  add("|cffffd100%s|r (%s)", r.n, r.p)
+  add("%sSkill: yellow %s, grey %s%s", #sources == 0 and "Known. " or "", r.y or "?", r.g or "?",
+    color and string.format(" (|c%s%s|r at your %d)", ns.ColorCodes[color], color, skill) or "")
+  if r.x then add("|cffff4040Data issue: %s|r", table.concat(r.x, ", ")) end
+
+  local perHour, batch
+  if r.m then
+    perHour, batch = ns.PerHour(spellID, crafts, e.revenue, e.batch)
+    -- What the batch makes: the same numbers as the recipe's row.
+    local revenue = e.revenue and e.revenue * crafts
+    local profit = revenue and batch.cost and revenue - batch.cost
+    header("Profit, %d craft%s", crafts, crafts == 1 and "" or "s")
+    add("Profit: %s%s", signed(profit), profit and batch.cost and batch.cost > 0
+      and string.format(" (%d%% of the cost)", math.floor(profit / batch.cost * 100 + 0.5)) or "")
+    add("Gold per hour: %s%s", perHour and FormatMoney(perHour) or batch.seconds and "no price"
+      or "unknown (the game gave no cast time)", batch.seconds and string.format(" (%dm %02ds crafting)",
+      math.floor(batch.seconds / 60), math.floor(batch.seconds % 60)) or "")
+    if e.soldTo == "nothing" then
+      add("|cffff4040Sells for nothing|r: vendors don't buy it")
+    else
+      add("Sells %s: %s (%s each%s)", e.soldTo == "vendor" and "to vendors" or "on the auction house",
+        FormatMoney(revenue), FormatMoney(e.revenue and e.revenue / r.m[2]), e.soldTo == "vendor" and "" or ", after the cut")
+    end
+    if e.soldTo ~= "vendor" and e.soldTo ~= "nothing" then
+      add("  Vendors pay %s%s", e.vendorValue and (FormatMoney(e.vendorValue / r.m[2]) .. " each") or "nothing",
+        e.belowVendor and sellTo ~= "highest" and sellTo ~= "safe" and "  |cffff4040(vendor it instead)|r" or "")
+    end
+    -- What Sell: Safe counted, and why not the auction house when it didn't.
+    if sellTo == "safe" and e.soldTo ~= "auction" or sellTo == "safe" and e.revenue < e.ahRevenue then
+      local pace = ns.Pace(r.m[1])
+      add("  |cffa0a0a0Sell: Safe counts %s|r", e.soldTo == "auction" and "its usual price, under the auction price"
+        or "no auction sale: " .. (not AuctionPrice(r.m[1]) and "it has no auction price"
+        or not (pace and ns.UsualPrice(r.m[1])) and "AHledger has no sales for it"
+        or e.overUsual and "its auction price is far above the usual one"
+        or ns.PaceTier(pace.days) > 1 and "it doesn't sell fast" or "the vendor pays more"))
+    end
+    add("Materials: %s", FormatMoney(batch.cost))
+    -- What's left if it doesn't sell on the auction house: vendor it, and the deposit is lost.
+    if e.soldTo == "auction" and batch.cost then
+      local deposit, hours = Deposit(r.m[1], r.m[2] * crafts)
+      add("If it doesn't sell: %s%s, profit %s%s", e.vendorValue and ("vendor it for " .. FormatMoney(e.vendorValue * crafts))
+        or "it can't be vendored", deposit and string.format(", lose the %s deposit (%d h)", FormatMoney(deposit), hours)
+        or "", signed((e.vendorValue or 0) * crafts - (deposit or 0) - batch.cost),
+        deposit and "" or string.format(", less the deposit (%d h)", hours))
+    end
+
+    -- Whether it sells: AHledger's pace and usual price, and your own sales (Journalator). Not when sold to vendors.
+    local auction = sellTo ~= "vendor"
+    local pace, mine = auction and ns.Pace(r.m[1]), auction and ns.YourAuctions(r.m[1])
+    local usual, ah, days
+    if auction then usual, ah, days = ns.UsualPrice(r.m[1]) end
+    if pace or usual or (mine and (mine.sold or mine.returned)) then header("Will it sell?") end
+    if pace then
+      local tier = ns.PaceTier(pace.days)
+      add("Stock: %s%s|r with yours, %s%s (%d listed, ~%s sold a day)", ns.PaceColors[tier], pace.days == math.huge
+        and "never sells" or string.format("%.1f days", pace.days), ns.PaceNames[tier],
+        e.overUsual and " at its usual price" or "", pace.listed, pace.perDay >= 10
+        and string.format("%d", pace.perDay) or string.format("%.1f", pace.perDay))
+    end
+    if usual then
+      add("Usual price: %s (median over %d days)%s", FormatMoney(usual), days,
+        ah.low30d and ah.high30d and string.format(", 30 days %s to %s", FormatMoney(ah.low30d),
+        FormatMoney(ah.high30d)) or "")
+      if e.overUsual then
+        add("|cffff4040Auctionator's price %s is %d%% above it: it may not sell at that.|r",
+          FormatMoney(AuctionPrice(r.m[1])), math.floor((e.overUsual - 1) * 100 + 0.5))
       end
     end
-  end
-  if #sources > 0 and r.w then
-    for _, where in ipairs(r.w) do add("  %s", where) end
+    if mine and mine.sold then
+      add("Your last sale: %s each, %s ago", FormatMoney(mine.sold.price), Ago(time() - mine.sold.time))
+    end
+    if mine and mine.returned then
+      add("Your last return: %s, %s %s ago", mine.returned.price and (FormatMoney(mine.returned.price) .. " each")
+        or "price unknown", mine.returned.how or "returned", Ago(time() - mine.returned.time))
+    end
+    if pace or usual then add("|cffa0a0a0%s|r", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)") end
   end
 
-  add(" ")
+  -- What it's made from, per craft, down the chain of materials you make.
+  header("Materials, per craft: %s", FormatMoney(e.cost))
   -- What a material priced at its crafting cost is made from, down the chain, with the same choices
   -- and prices as the cost, e.g. "    from 9x Wool Cloth: 1s 80c (20c each)". `visiting` as in
   -- ReagentPrice: the materials being made further up.
@@ -1490,106 +1537,67 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       AddMadeFrom(reagent.itemID, reagent.count, reagent.craftedBy, 1, {})
     end
   end
-  add("Cost: %s", FormatMoney(e.cost))
-  if r.m then
-    add("Sells for (after %d%% cut): %s", AH_CUT * 100, FormatMoney(e.ahRevenue))
-    local pace = ns.Pace(r.m[1])
-    if pace then
-      add("Pace: %d listed, ~%s sold a day: %s with yours (%s)", pace.listed, pace.perDay >= 10
-        and string.format("%d", pace.perDay) or string.format("%.1f", pace.perDay), pace.days == math.huge
-        and "never" or string.format("%.1f days", pace.days), ns.PaceNames[ns.PaceTier(pace.days)] ..
-        (e.overUsual and " at its usual price" or ""))
-    end
-    -- AHledger's medians, to tell a price listed far above what the item usually goes for.
-    local usual, ah, days = ns.UsualPrice(r.m[1])
-    if usual then
-      add("Usual price: %s (median over %d days)%s", FormatMoney(usual), days,
-        ah.low30d and ah.high30d and string.format(", 30 days %s to %s", FormatMoney(ah.low30d),
-        FormatMoney(ah.high30d)) or "")
-      if e.overUsual then
-        add("  |cffff4040Auctionator's price %s is %d%% above it: it may not sell at that.|r",
-          FormatMoney(AuctionPrice(r.m[1])), math.floor((e.overUsual - 1) * 100 + 0.5))
-      end
-    end
-    if pace or usual then add("|cffa0a0a0%s|r", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)") end
-    -- Your own latest sale and return of it (Journalator), to tell the price it sells at from one it doesn't.
-    local mine = ns.YourAuctions(r.m[1])
-    if mine and mine.sold then
-      add("Your last sale: %s each, %s ago", FormatMoney(mine.sold.price), Ago(time() - mine.sold.time))
-    end
-    if mine and mine.returned then
-      add("Your last return: %s, %s %s ago", mine.returned.price and (FormatMoney(mine.returned.price) .. " each")
-        or "price unknown", mine.returned.how or "returned", Ago(time() - mine.returned.time))
-    end
-    add("Vendor value: %s%s", e.vendorValue and FormatMoney(e.vendorValue) or "can't be sold to vendors",
-      e.belowVendor and sellTo ~= "vendor" and sellTo ~= "highest" and sellTo ~= "safe"
-        and "  |cffff4040(vendor it instead)|r" or "")
-    -- What Sell: Safe counted, and why not the auction house when it didn't.
-    if sellTo == "safe" then
-      local pace = ns.Pace(r.m[1])
-      local why = not AuctionPrice(r.m[1]) and "it has no auction price"
-        or not (pace and ns.UsualPrice(r.m[1])) and "AHledger has no sales for it"
-        or e.overUsual and "its auction price is far above the usual one"
-        or ns.PaceTier(pace.days) > 1 and "it doesn't sell fast" or "the vendor pays more"
-      add("Sell: Safe counts %s", e.soldTo == "auction" and (e.revenue < e.ahRevenue
-        and "its usual price, under the auction price" or "the auction price: it sells fast")
-        or e.soldTo == "vendor" and ("the vendor: " .. why) or ("nothing: " .. why .. ", and vendors don't buy it"))
-    end
-    add("Profit%s: %s%s", e.soldTo == "vendor" and " (sold to vendor)" or e.soldTo == "nothing" and " (no safe sale)"
-      or sellTo and e.soldTo == "auction" and " (sold on auction house)" or "", FormatMoney(e.profit),
-      e.margin and string.format(" (%d%% of the cost)", math.floor(e.margin + 0.5)) or "")
-    -- What's left if it doesn't sell on the auction house: vendor it, and the deposit is lost.
-    if e.soldTo == "auction" and e.cost then
-      local deposit, hours = Deposit(r.m[1], r.m[2])
-      local left = (e.vendorValue or 0) - (deposit or 0) - e.cost
-      add("If it doesn't sell: %s%s, profit %s%s", e.vendorValue and ("vendor it for " .. FormatMoney(e.vendorValue))
-        or "it can't be vendored", deposit and string.format(", the %s deposit (%d h) is lost", FormatMoney(deposit), hours)
-        or "", (left < 0 and "|cffff4040" or "|cff40c040") .. FormatMoney(left) .. "|r",
-        deposit and "" or string.format(", less the deposit (%d h)", hours))
-    end
-    local perHour, batch = ns.PerHour(spellID, crafts, e.revenue, e.batch)
-    local batchRevenue = e.revenue and e.revenue * crafts
-    add(" ")
-    add("|cffffd100Batch of %d|r", crafts)
-    add("Materials: %s", FormatMoney(batch.cost))
-    add("Sells for: %s", FormatMoney(batchRevenue))
-    add("Profit: %s", FormatMoney(batchRevenue and batch.cost and batchRevenue - batch.cost))
-    add("Crafting time: %s", batch.seconds
-      and string.format("%dm %02ds", math.floor(batch.seconds / 60), math.floor(batch.seconds % 60)) or "unknown")
-    add("Gold per hour: %s", perHour and FormatMoney(perHour)
-      or batch.seconds and "no price" or "unknown (the game gave no cast time)")
-    add("|cffa0a0a0Cast times of the recipe and the materials you make, plus %d s per recipe used. " ..
-      "Buying and selling take extra.|r", SwitchSeconds())
-    -- Which auction materials are priced from all their auctions (Ladder) and which only from the lowest.
-    local seen, unseen = {}, {}
-    for _, m in ipairs(batch.auction) do
-      local rungs = Ladder(m.itemID)
-      if rungs then table.insert(seen, rungs.t or 0) else table.insert(unseen, ItemName(m.itemID)) end
-    end
-    if #seen > 0 then
-      add("|cffa0a0a0Auction materials bought cheapest first from the auctions seen %d min ago or later.|r",
-        math.floor((time() - math.min(unpack(seen))) / 60))
-    end
-    if #unseen > 0 then
-      add("|cffa0a0a0Only the lowest price known for %s: select it in Auctionator's search results, or do a " ..
-        "full scan with \"alternate slower scan mode\" on, to price every auction.|r", table.concat(unseen, ", "))
-    end
-    for _, line in ipairs(ns.ShortLines(batch.short)) do add("%s", line) end
-    if e.disenchant and ns.ShowDisenchant() then
-      add(" ")
-      add("Disenchants into%s:", r.m[2] > 1 and string.format(" (each of %d)", r.m[2]) or "")
-      for _, o in ipairs(e.disenchant) do
-        add("  %s%% %s%s: %s each", o.chance, o.min == o.max and o.min or (o.min .. "-" .. o.max),
-          "x " .. ItemName(o.itemID), FormatMoney(o.price))
-      end
-      add("Disenchant value (after cut): %s", FormatMoney(e.deValue))
-      add("Disenchant profit: %s%s", FormatMoney(e.deProfit),
-        e.deProfit and e.profit and e.deProfit > e.profit and "  |cff40c040(better than selling)|r" or "")
-    end
-  else
-    add("Makes no item (e.g. an enchant); not priced.")
+  if not r.m then add("Makes no item (e.g. an enchant); not priced.") end
+  for _, line in ipairs(ns.ShortLines(batch and batch.short or {})) do add("%s", line) end
+  -- Which auction materials are priced from all their auctions (Ladder) and which only from the lowest.
+  local seen, unseen = {}, {}
+  for _, m in ipairs(batch and batch.auction or {}) do
+    local rungs = Ladder(m.itemID)
+    if rungs then table.insert(seen, rungs.t or 0) else table.insert(unseen, ItemName(m.itemID)) end
   end
-  if r.x then add("|cffff4040Data issue: %s|r", table.concat(r.x, ", ")) end
+  if #seen > 0 then
+    add("|cffa0a0a0Auction materials bought cheapest first from the auctions seen %d min ago or later.|r",
+      math.floor((time() - math.min(unpack(seen))) / 60))
+  end
+  if #unseen > 0 then
+    add("|cffa0a0a0Only the lowest price known for %s: select it in Auctionator's search results, or do a " ..
+      "full scan with \"alternate slower scan mode\" on, to price every auction.|r", table.concat(unseen, ", "))
+  end
+
+  if e.disenchant and ns.ShowDisenchant() then
+    header("Disenchant%s", r.m[2] > 1 and string.format(", each of %d", r.m[2]) or "")
+    for _, o in ipairs(e.disenchant) do
+      add("  %s%% %s%s: %s each", o.chance, o.min == o.max and o.min or (o.min .. "-" .. o.max),
+        "x " .. ItemName(o.itemID), FormatMoney(o.price))
+    end
+    add("Disenchant value (after cut): %s", FormatMoney(e.deValue))
+    add("Disenchant profit: %s%s", FormatMoney(e.deProfit),
+      e.deProfit and e.profit and e.deProfit > e.profit and "  |cff40c040(better than selling)|r" or "")
+  end
+
+  -- Where to learn it only matters if this character doesn't know it yet.
+  if #sources > 0 then header("Learn") end
+  for _, source in ipairs(sources) do
+    if source == "trainer" then
+      local trainer = TrainerSkill(spellID)
+      add(trainer and ("Trainer: learn at skill " .. trainer .. (skill and skill < trainer
+        and string.format(" (needs %d more skill)", trainer - skill) or ""))
+        or "Trainer: learn level unknown (visit a trainer to record it)")
+      -- What the trainer charges (recorded at a trainer), and how many crafts at this batch's profit pay it back.
+      local seen = Recorded("trainer", spellID)
+      if seen and seen.cost and seen.cost > 0 then
+        local payback = e.profit and e.profit > 0 and math.ceil(seen.cost / e.profit)
+        add("  Training: %s, %s", FormatMoney(seen.cost), payback
+          and string.format("paid back after %d craft%s", payback, payback == 1 and "" or "s")
+          or "not paid back at these prices")
+      end
+    elseif source == "trainer_inferred" then
+      add("Probably a trainer: learn level unknown (visit a trainer to record it)")
+    elseif source == "unknown" then
+      add("Source unknown; the game data looks incomplete, so it may not be obtainable")
+    elseif source == "item" then
+      for i = 1, #r.ri, 2 do
+        local itemID, supply = r.ri[i], ns.VendorSupply(r.ri[i])
+        local where = supply == "unlimited" and ("vendor " .. FormatMoney(ns.Items[itemID].b))
+          or supply == "limited" and ("vendor (limited) " .. FormatMoney(ns.Items[itemID].b))
+          or AuctionWhere(itemID)
+        add("%s: learn at skill %d, %s", ItemName(itemID), r.ri[i + 1], where)
+      end
+    end
+  end
+  if #sources > 0 and r.w then
+    for _, where in ipairs(r.w) do add("  %s", where) end
+  end
   return lines
 end
 
