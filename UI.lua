@@ -256,9 +256,19 @@ local function ProfessionLabel()
   return state.profession or "All professions"
 end
 
--- Where an unknown recipe is learned: "trainer 40", "pattern 15", "trainer/pattern 15".
+-- Where an unknown recipe is learned: "trainer 40", "pattern 15", "trainer/pattern 15". A pattern says where it
+-- comes from when Zockify does (the recipe's w lines): "vendor 15", "drop/world 15".
 local SOURCE_LABELS = { trainer = "trainer", item = "pattern", trainer_inferred = "trainer?",
   drop = "drop", vendor = "vendor", quest = "quest" }
+local WHERE_LABELS = { Vendor = "vendor", Drop = "drop", World = "world", Quest = "quest" }
+local function PatternLabels(spellID, labels)
+  local seen = {}
+  for _, where in ipairs(ns.Recipes[spellID].w or {}) do
+    local label = WHERE_LABELS[where:match("^%a+")]
+    if label and not seen[label] then seen[label] = true; table.insert(labels, label) end
+  end
+  if not next(seen) then table.insert(labels, SOURCE_LABELS.item) end
+end
 -- After an unknown recipe's source, a book for its trainer (ns.TrainerState): bright when the character's
 -- skill is enough to learn it now, dim when not yet.
 local BOOK = " |TInterface\\Icons\\INV_Misc_Book_09:0:0:2:0:64:64:5:59:5:59%s|t"
@@ -278,7 +288,8 @@ local function SkillText(e)
   else
     local labels = {}
     for _, source in ipairs(ns.Sources(e.spellID)) do
-      if SOURCE_LABELS[source] then table.insert(labels, SOURCE_LABELS[source]) end
+      if source == "item" then PatternLabels(e.spellID, labels)
+      elseif SOURCE_LABELS[source] then table.insert(labels, SOURCE_LABELS[source]) end
     end
     text = (#labels > 0 and table.concat(labels, "/") or "learn") .. " " .. (ns.LearnSkill(e.spellID) or "?")
   end

@@ -33,7 +33,8 @@ In game, after an Auctionator scan:
   recipes) and the profession (all, your main professions, i.e. the primary
   ones you have, or one profession); click a column to sort and a recipe for its breakdown;
   clicking a recipe you know also opens it in your profession window. The Skill column shows
-  where an unlearned recipe comes from (trainer, pattern or both) and the skill to learn it, with a book when your
+  where an unlearned recipe comes from (trainer, pattern or both; a pattern names where it comes from when
+  Zockify says: vendor, drop, world drop or quest) and the skill to learn it, with a book when your
   skill is enough to learn it at its trainer (dim when not yet; the details say how much more skill it needs, and
   with the trainer's price recorded, how many crafts pay it back), and a coin when
   its pattern was on the auction house in Auctionator's latest full scan (quick or slow; saved as
