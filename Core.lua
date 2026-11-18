@@ -149,6 +149,65 @@ local function Deposit(itemID, count)
   return ok2 and type(deposit) == "number" and deposit > 0 and deposit or nil, hours
 end
 
+-- Your latest sale and return of each item over 90 days on this realm and faction, from Journalator's logs, by
+-- item name: { sold = { price, time }, returned = { price, time, how } }, kept a minute; nil without Journalator.
+-- Its API has no prices, so this reads the logs with Journalator.Archiving.GetRange. A return's log has no
+-- price: it's the posting it came back from, the oldest one of that item with some left after the sales (matched
+-- by price) and earlier returns took theirs.
+local yours, yoursTime = nil, 0
+local function YourAuctions()
+  local getRange = Journalator and Journalator.Archiving and Journalator.Archiving.GetRange
+  if not (getRange and Journalator.State and Journalator.State.Archive) then return nil end
+  if yours and time() - yoursTime < 60 then return yours end
+  local since, realm, faction, events = time() - 90 * 86400, GetRealmName(), UnitFactionGroup("player"), {}
+  for _, section in ipairs({ "Posting", "Invoices", "Failures" }) do
+    local ok, entries = pcall(getRange, since, section)
+    for _, e in ipairs(ok and type(entries) == "table" and entries or {}) do
+      local s = type(e) == "table" and e.source
+      if s and s.realm == realm and (not s.faction or s.faction == faction) and e.itemName and e.time
+        and (e.count or 0) > 0 and (section ~= "Invoices" or e.invoiceType == "seller" and e.value) then
+        table.insert(events, { section = section, e = e })
+      end
+    end
+  end
+  table.sort(events, function(a, b) return a.e.time < b.e.time end)
+  -- Takes `count` from the item's postings left, oldest first (only those at `price` when given); the first one.
+  local function Take(posted, count, price)
+    local first
+    for _, lot in ipairs(posted) do
+      if lot.left > 0 and (not price or lot.price and math.abs(lot.price - price) < 1) then
+        first = first or lot
+        local n = math.min(count, lot.left)
+        lot.left, count = lot.left - n, count - n
+        if count == 0 then break end
+      end
+    end
+    return first
+  end
+  yours, yoursTime = {}, time()
+  for _, event in ipairs(events) do
+    local e = event.e
+    local item = yours[e.itemName] or { posted = {} }
+    yours[e.itemName] = item
+    if event.section == "Posting" then
+      table.insert(item.posted, { price = e.buyout and e.buyout > 0 and e.buyout or nil, left = e.count })
+    elseif event.section == "Invoices" then
+      local price = e.value / e.count
+      if not Take(item.posted, e.count, price) then Take(item.posted, e.count) end
+      item.sold = { price = price, time = e.time }
+    else
+      local lot = Take(item.posted, e.count)
+      item.returned = { price = lot and lot.price, time = e.time, how = e.failedType }
+    end
+  end
+  return yours
+end
+function ns.YourAuctions(itemID)
+  local all = YourAuctions()
+  local name = GetItemInfo and GetItemInfo(itemID) or ns.ItemName(itemID)
+  return all and all[name]
+end
+
 -- The latest full scan's patterns (SavePatternScan), for this realm and faction; nil before one.
 local function PatternScan()
   return ProfitDB and ProfitDB.patternScan and ProfitDB.patternScan[(GetRealmName() or "") .. "-" ..
@@ -1453,6 +1512,15 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       end
     end
     if pace or usual then add("|cffa0a0a0%s|r", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)") end
+    -- Your own latest sale and return of it (Journalator), to tell the price it sells at from one it doesn't.
+    local mine = ns.YourAuctions(r.m[1])
+    if mine and mine.sold then
+      add("Your last sale: %s each, %s ago", FormatMoney(mine.sold.price), Ago(time() - mine.sold.time))
+    end
+    if mine and mine.returned then
+      add("Your last return: %s, %s %s ago", mine.returned.price and (FormatMoney(mine.returned.price) .. " each")
+        or "price unknown", mine.returned.how or "returned", Ago(time() - mine.returned.time))
+    end
     add("Vendor value: %s%s", e.vendorValue and FormatMoney(e.vendorValue) or "can't be sold to vendors",
       e.belowVendor and sellTo ~= "vendor" and sellTo ~= "highest" and sellTo ~= "safe"
         and "  |cffff4040(vendor it instead)|r" or "")
@@ -1602,6 +1670,7 @@ local API_FEATURES = {
   { "Pattern last seen", { "Auctionator", "Auctionator.API.v1.GetAuctionAgeByItemID" }, optional = true },
   { "Stock column", { "AHledger", "AHledgerAPI.GetPrice" }, optional = true },
   { "Deposit if unsold", { "C_AuctionHouse", "C_AuctionHouse.CalculateCommodityDeposit" }, optional = true },
+  { "Your last sale and return", { "Journalator logs", "Journalator.Archiving.GetRange" }, optional = true },
   { "Patterns in quick scans", { "Auctionator scan event", "Auctionator.EventBus.Register",
     "Auctionator.IncrementalScan.Events.ScanComplete" }, optional = true },
   { "Upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain", "ForeverLevelingBiS_API.OnChanged",

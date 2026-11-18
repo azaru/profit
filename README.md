@@ -51,6 +51,10 @@ In game, after an Auctionator scan:
   usual one: higher means someone bought up the cheap ones), at the lower of Auctionator's and the usual price, else the vendor price ("none" when vendors don't buy it), so sorting by Profit ranks low-risk crafts. For a
   craft sold on the auction house, the details say what's left if it doesn't sell: its vendor price, less the
   deposit (`C_AuctionHouse.CalculateCommodityDeposit`, for Auctionator's auction duration).
+  With Journalator installed, the details also show your own last sale of the crafted item and your last
+  auction of it that came back (expired or cancelled), with their prices, over 90 days on this realm and faction.
+  Journalator's logs don't price a return, so it's the posting it came from (`Journalator.Archiving.GetRange`,
+  not part of Journalator's API, so it may break with a Journalator update).
   Recipe names are colored by skill-up chance at your skill; grey recipes are listed too,
   since they can still be profitable. The Disenchant column is the profit from disenchanting
   the crafted item instead of selling it, using the expected value of its materials.
