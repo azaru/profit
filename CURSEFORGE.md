@@ -3,7 +3,7 @@
 Profit shows which of your profession crafts actually make gold. It combines Auctionator's auction house prices with recipe data from WoW Forever to show, for every recipe:
 
 *   **Material cost**, using auction prices, vendor prices for vendor-bought materials like thread, dye and vials, or the crafting cost of materials you can make yourself (like bolts of cloth) when that's cheaper
-*   **What it sells for** after the auction house cut, and a warning when a vendor would pay more
+*   **What it sells for** after the auction house cut, and a warning when a vendor would pay more or when that price is from a previous day (none listed since)
 *   **Profit** for the number of crafts you enter, for the gold you want to spend, or for the profit you want to make (with how many crafts that takes), per craft or for the whole batch (right-click a column's title to switch it), and as a **%** of the cost
 *   **Craft** setting: make the materials you can make when it's cheapest, only when it gives more gold per hour, or never
 *   **Time** and **gold per hour** for that batch, counting the cast times of the recipe and of the materials you make yourself, and batches stop at what the auction house listed of each material in your last scan; **Profitable only** hides the recipes that don't make a profit or can't make their batch, and **Skill-ups only** the ones that can't give a skill point anymore (with "Known by my characters", at that character's skill), so together they show what levels each of your characters at a profit

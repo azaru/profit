@@ -1661,6 +1661,12 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       add("Sells %s: %s (%s each%s)", e.soldTo == "vendor" and "to vendors" or "on the auction house",
         FormatMoney(revenue), FormatMoney(e.revenue and e.revenue / r.m[2]), e.soldTo == "vendor" and "" or ", after the cut")
     end
+    -- Auctionator keeps an item's last price after the listings are gone, so an old one may no longer be there.
+    local age = e.soldTo == "auction" and AuctionAge(r.m[1])
+    if age and age > 0 then
+      add("  |cffff4040Price from %s|r: none listed in Auctionator's scans since, so search for it before crafting",
+        age == 1 and "yesterday" or age .. " days ago")
+    end
     if e.soldTo ~= "vendor" and e.soldTo ~= "nothing" then
       add("  Vendors pay %s%s", e.vendorValue and (FormatMoney(e.vendorValue / r.m[2]) .. " each") or "nothing",
         e.belowVendor and sellTo ~= "highest" and sellTo ~= "safe" and "  |cffff4040(vendor it instead)|r" or "")

@@ -51,7 +51,8 @@ In game, after an Auctionator scan:
   at most the usual price). **Sell: Safe** (with AHledger)
   counts the auction house only for items that sell fast (green Stock) at a normal price (under 50% above the
   usual one: higher means someone bought up the cheap ones), at the suggested price below (1c under Auctionator's lowest, capped at the usual price or, set in `/prof config` and saved as `ProfitDB.safePrice`, the lower of AHledger's 7 and 30 day medians, or its lowest price in 30 days), else the vendor price ("none" when vendors don't buy it), so sorting by Profit ranks low-risk crafts. For a
-  craft sold on the auction house, the details say what's left if it doesn't sell: its vendor price, less the
+  craft sold on the auction house, the details say when its price is from a previous day (`GetAuctionAgeByItemID`:
+  Auctionator keeps the last price after the listings are gone), and what's left if it doesn't sell: its vendor price, less the
   deposit (2.5% of the vendor price an hour, for Auctionator's auction duration: its 12, 24 and 48 hour
   settings are 2, 8 and 24 hours on this client).
   With AHledger, the details also say how long to post for: the shortest duration that runs through enough of
