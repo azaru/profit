@@ -33,6 +33,8 @@ the data pipeline and the recording workflow.
   (server loot, not in the client).
   `tools/hotfixes.py` holds server hotfixes the client tables don't have yet.
   `tools/zockify.py` scrapes Zockify's recipe tables for where recipes are learned.
+  `tools/skillup_patch.lua` is a local patch for SkillUp Forever that counts disenchant value in its routes, through
+  the global `ProfitAPI.DisenchantValue` in Core.lua; `tools/patch_skillup.py` appends it again after a SkillUp update.
 
 ## Conventions
 

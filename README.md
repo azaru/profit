@@ -236,3 +236,18 @@ Strings other players send from `/prof export` import the same way: save them to
 file (one per line) and run `python3 tools/import_recorded.py strings.txt`.
 
 Commit `export/recorded.json` with the regenerated data.
+
+## SkillUp Forever disenchant patch (local)
+
+SkillUp Forever leaves disenchant value out of its routes. To level a crafting profession together with Enchanting,
+`tools/skillup_patch.lua` makes SkillUp count what disenchanting a craft gives, when that's more than its own value
+for it (vendor or auction, per its "Count what crafts sell for" setting). The value comes from Profit's
+`ProfitAPI.DisenchantValue`: the Classic yields in `tools/disenchant.py` at auction prices after the cut, and only
+when the character's Enchanting skill can disenchant the item. The patch is appended to SkillUp's
+`Integrations/Prices.lua`, so it's lost on every SkillUp update; apply it again with
+
+```bash
+python3 tools/patch_skillup.py
+```
+
+`/prof debug` says whether it's applied. It's for your own copy only: don't publish the patched SkillUp.

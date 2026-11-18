@@ -1431,6 +1431,19 @@ function ns.DisenchantDeals(search)
   return rows, tooHigh
 end
 
+-- For a local patch to SkillUp Forever (tools/skillup_patch.lua), which counts a craft's disenchant value in its
+-- routes: what disenchanting one item gives, only if this character's Enchanting skill can disenchant it, every
+-- material has a price and disenchanting isn't hidden in Options. The patch sets ProfitSkillUpPatched.
+ProfitAPI = {
+  DisenchantValue = function(itemID)
+    local bracket, loading = FindBracket(itemID)
+    if loading then RequestItem(itemID) end
+    local need, skill = bracket and ns.Disenchant[bracket].s, ns.SkillLevel("Enchanting")
+    if not (need and skill and skill >= need and ns.ShowDisenchant()) then return nil end
+    return (ns.DisenchantValue(itemID))
+  end,
+}
+
 -- Breakdown of buying one item to disenchant, as display lines.
 function ns.DisenchantLines(itemID)
   local lines = {}
@@ -2021,6 +2034,9 @@ local function DebugText()
     or "no professions detected", known)
   add("  Recorded: %d trainer recipes, %d merchant items, %d disenchant%s", trainer, merchant, disenchants,
     disenchants == 1 and "" or "s")
+  if SkillUpForever then
+    add("  SkillUp Forever disenchant patch: %s", ProfitSkillUpPatched and "applied" or "not applied")
+  end
   return table.concat(lines, "\n")
 end
 
