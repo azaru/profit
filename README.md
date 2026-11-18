@@ -69,7 +69,7 @@ In game, after an Auctionator scan:
   the crafted item instead of selling it, using the expected value of its materials.
   Enchanters also get **Disenchant from AH**: gear in Auctionator's latest scan of the whole auction house (full
   or quick; Profit saves which gear it saw, `ProfitDB.patternScan`, since Auctionator keeps the prices of items no
-  longer listed) that's worth more
+  longer listed; until such a scan, the gear Auctionator saw that day) that's worth more
   disenchanted than it costs, leaving out items above your Enchanting skill. Clicking an item
   with the auction house open searches for it through Auctionator.
   With Forever Leveling BiS installed, tabs

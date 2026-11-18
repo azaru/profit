@@ -565,10 +565,8 @@ function Update()
   -- Upgrades and Disenchant from AH list only gear in the last scan of the whole auction house (ns.LastScanTime).
   local scanned = ns.LastScanTime()
   local fromScan = scanned and ("in your last scan of the whole auction house, " .. ns.Ago(time() - scanned) .. " ago")
-  if (UpgradesTab() or deMode) and not scanned then
-    window.status:SetText("Scan the whole auction house in Auctionator (full or quick scan): this lists only what " ..
-      "that scan saw, since Auctionator keeps prices of items no longer listed.")
-  elseif UpgradesTab() then
+    or "seen by Auctionator today (scan the whole auction house for only what's listed now)"
+  if UpgradesTab() then
     window.status:SetText(string.format("%d upgrades %s%s. " ..
       "Gain: Forever Leveling BiS's score over what you wear (%%: as a share of it). Per gold: gain for each gold " ..
       "of price.", #list, fromScan,

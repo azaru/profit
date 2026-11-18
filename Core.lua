@@ -1329,14 +1329,15 @@ end
 -- so fall back to every item in our data if that changes. Second value: true if from Auctionator.
 -- When Auctionator's latest scan of the whole auction house was, if Profit saved the gear in it; nil before one.
 -- Upgrades and Disenchant from AH list only that scan's gear: Auctionator keeps an item's price after its auctions
--- are gone.
+-- are gone, and its own record of when it saw an item is by day. Before such a scan, the gear it saw today.
 function ns.LastScanTime()
   local scan = PatternScan()
   return scan and scan.gear and scan.time
 end
 local function InLastScan(itemID)
   local scan = PatternScan()
-  return scan and scan.gear and scan.items[itemID] or false
+  if scan and scan.gear then return scan.items[itemID] or false end
+  return AuctionAge(itemID) == 0
 end
 
 local function PricedItemIDs()
