@@ -581,6 +581,15 @@ function Update()
       or state.sellTo == "safe" and "; Safe counts the AH only for items that sell fast at a normal price"
       or "", ns.DataBuild or "?", craftLabel))
   end
+  -- Other characters are saved when they log in (their own saved variables can't be read from here), so say
+  -- which ones Profit has.
+  if filter[1] == "characters" and not UpgradesTab() and not deMode then
+    local names = {}
+    for name in pairs(ns.OtherCharacters()) do table.insert(names, name:match("^(%S+)") or name) end
+    table.sort(names)
+    window.status:SetText((#names > 0 and ("Other characters: " .. table.concat(names, ", ")) or "No other characters yet")
+      .. " (log in on one to add it). " .. window.status:GetText())
+  end
   if state.selected then ShowDetail(state.selected) end
 end
 

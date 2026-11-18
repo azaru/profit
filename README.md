@@ -115,7 +115,8 @@ In game, after an Auctionator scan:
   Profit saves each character's professions, and the materials in its bags (at logout) and bank (at each bank
   visit), account-wide in `ProfitDB.characters["realm-faction"][name]`. The details say which of the batch's
   materials you already hold and on which character, and shopping lists leave them out; costs stay at market
-  prices, since you could sell them instead. Mail isn't counted.
+  prices, since you could sell them instead. Mail isn't counted. A character's own saved variables can't be read
+  from another, so each one shows up after it logs in once with this version (and opens its professions).
   The details start with the batch's profit, gold per hour, sale and materials (the same numbers as its row),
   then whether it sells (Stock, usual price, your own sales), then the materials per craft of that batch,
   disenchanting, and where to learn it when you don't know it.
