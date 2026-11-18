@@ -91,7 +91,7 @@ ns.Integrations = {
       return Journalator and Journalator.Archiving and Journalator.Archiving.GetRange and Journalator.State
         and Journalator.State.Archive
     end },
-  { key = "SkillUpForever", name = "SkillUp Forever", features = "Trainer levels and fees Profit hasn't recorded",
+  { key = "SkillUpForever", name = "SkillUp Forever", features = "Trainer levels and fees Profit hasn't recorded, and where classic patterns come from",
     installed = function() return SkillUpForever and SkillUpForever.API and SkillUpForever.API.RecipeRequirement end },
   { key = "ForeverLevelingBiS", name = "Forever Leveling BiS", features = "The Upgrades tab",
     installed = function()
@@ -456,9 +456,43 @@ local function SkillUpTrainer(spellID)
   return skillUpTrainers[spellID] or nil
 end
 
+-- Where a recipe's pattern comes from, as lines like Zockify's ("Vendor: ...", "Drop: ...", "Quest: ...",
+-- "World drop"): the recipe's own (r.w, from Zockify), else SkillUp Forever's RecipeSources (API minor 15, from
+-- classic data, so it knows some classic patterns Zockify doesn't). Second value: true when from SkillUp. Cached
+-- like SkillUpTrainer.
+local skillUpSources = {}
+local function SkillUpSources(spellID)
+  if not (ns.Uses("SkillUpForever") and SkillUpForever.API.RecipeSources) then return nil end
+  if skillUpSources[spellID] == nil then
+    local ok, src, reason = pcall(SkillUpForever.API.RecipeSources, spellID)
+    if not ok or reason == "loading" then return nil end
+    local lines = {}
+    local function other(row) return row.usable == false and " (other faction)" or "" end
+    for _, v in ipairs(type(src) == "table" and src.vendors or {}) do
+      table.insert(lines, string.format("Vendor: %s%s%s", v.name, v.zone and (" (" .. v.zone .. ")") or "", other(v)))
+    end
+    for _, q in ipairs(type(src) == "table" and src.quests or {}) do
+      table.insert(lines, string.format("Quest: %s%s", q.title, other(q)))
+    end
+    for _, d in ipairs(type(src) == "table" and src.drops or {}) do
+      table.insert(lines, string.format("Drop: %s (%s%s)%s", d.zone or "?", d.name,
+        d.chance and string.format(", %s%%", d.chance) or "", other(d)))
+    end
+    if type(src) == "table" and src.world then table.insert(lines, "World drop") end
+    skillUpSources[spellID] = #lines > 0 and lines or false
+  end
+  return skillUpSources[spellID] or nil
+end
+function ns.PatternWhere(spellID)
+  local recipe = ns.Recipes[spellID]
+  if recipe.w then return recipe.w end
+  local lines = recipe.ri and SkillUpSources(spellID)
+  return lines, lines and true
+end
+
 -- An addon switched on or off in Options: forget what was read from it, and redraw.
 function ns.IntegrationChanged()
-  ahledgerRows, ahledgerTime, yours, skillUpTrainers = {}, 0, nil, {}
+  ahledgerRows, ahledgerTime, yours, skillUpTrainers, skillUpSources = {}, 0, nil, {}, {}
   ns.Refresh()
 end
 
@@ -1816,8 +1850,10 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       end
     end
   end
-  if #sources > 0 and r.w then
-    for _, where in ipairs(r.w) do add("  %s", where) end
+  local where, fromSkillUp = ns.PatternWhere(spellID)
+  if #sources > 0 and where then
+    for _, line in ipairs(where) do add("  %s", line) end
+    if fromSkillUp then add("  |cffa0a0a0(where from SkillUp Forever)|r") end
   end
   return lines
 end
@@ -1902,6 +1938,8 @@ local API_FEATURES = {
   { "Your last sale and return", { "Journalator logs", "Journalator.Archiving.GetRange" }, optional = true,
     integration = "Journalator" },
   { "Trainer levels and fees", { "SkillUp Forever", "SkillUpForever.API.RecipeRequirement" }, optional = true,
+    integration = "SkillUpForever" },
+  { "Where patterns come from", { "SkillUp Forever", "SkillUpForever.API.RecipeSources" }, optional = true,
     integration = "SkillUpForever" },
   { "Patterns in quick scans", { "Auctionator scan event", "Auctionator.EventBus.Register",
     "Auctionator.IncrementalScan.Events.ScanComplete" }, optional = true },

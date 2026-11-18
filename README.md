@@ -214,7 +214,9 @@ The addon records into its saved variables (`ProfitDB`) whenever a window opens:
   yet available.
   With SkillUp Forever installed, its public API (`SkillUpForever.API.RecipeRequirement`) fills the trainer
   level of recipes neither the data nor a visit has, and the training fee (its base fee, before reputation
-  discounts) until a visit records it.
+  discounts) until a visit records it. Its `RecipeSources` (SkillUp 1.14 and later) says where a pattern comes
+  from (vendors, quests, drops) when Zockify doesn't; it knows only classic patterns, and its vendors say
+  "(other faction)" when your faction can't buy from them.
 - **Merchants**: items sold for gold, and whether stock is limited (usually recipe items).
 - **Disenchants**: what each disenchanted item gave (counts per material). If a result isn't
   in `tools/disenchant.py`'s table for that item, or the item wasn't expected to disenchant,

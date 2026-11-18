@@ -257,13 +257,13 @@ local function ProfessionLabel()
 end
 
 -- Where an unknown recipe is learned: "trainer 40", "pattern 15", "trainer/pattern 15". A pattern says where it
--- comes from when Zockify does (the recipe's w lines): "vendor 15", "drop/world 15".
+-- comes from when Zockify or SkillUp Forever does (ns.PatternWhere): "vendor 15", "drop/world 15".
 local SOURCE_LABELS = { trainer = "trainer", item = "pattern", trainer_inferred = "trainer?",
   drop = "drop", vendor = "vendor", quest = "quest" }
 local WHERE_LABELS = { Vendor = "vendor", Drop = "drop", World = "world", Quest = "quest" }
 local function PatternLabels(spellID, labels)
   local seen = {}
-  for _, where in ipairs(ns.Recipes[spellID].w or {}) do
+  for _, where in ipairs(ns.PatternWhere(spellID) or {}) do
     local label = WHERE_LABELS[where:match("^%a+")]
     if label and not seen[label] then seen[label] = true; table.insert(labels, label) end
   end
