@@ -1907,6 +1907,8 @@ local API_FEATURES = {
   { "Price updates", { "Auctionator", "Auctionator.API.v1.RegisterForDBUpdate" }, optional = true },
   { "Skill levels", { "skill list", "GetNumSkillLines", "GetSkillLineInfo" },
     { "professions", "GetProfessions", "GetProfessionInfo" } },
+  { "Skill in the profession window", { "Professions", "Professions.GetProfessionInfo" },
+    { "C_TradeSkillUI", "C_TradeSkillUI.GetChildProfessionInfo" }, optional = true },
   { "Known recipes", { "C_TradeSkillUI", "C_TradeSkillUI.GetAllRecipeIDs", "C_TradeSkillUI.GetRecipeInfo" },
     { "Classic trade skills", "GetTradeSkillLine", "GetNumTradeSkills", "GetTradeSkillInfo" } },
   { "Known recipes (craft window)", { "Classic crafts", "GetCraftDisplaySkillLine", "GetNumCrafts", "GetCraftInfo" },

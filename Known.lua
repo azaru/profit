@@ -74,7 +74,13 @@ local function ScanModern()
     if recipe and recipe.learned then table.insert(spellIDs, recipeID) end
   end
   Store(profession, spellIDs)
-  if info then StoreSkill(profession, info.skillLevel) end
+  -- The skill comes from the open profession (what SkillUp Forever reads too): the base profession's skillLevel
+  -- is 1 on this client, which used to overwrite the right level read at login.
+  local ok, open = pcall(function()
+    return Professions and Professions.GetProfessionInfo and Professions.GetProfessionInfo()
+      or C_TradeSkillUI.GetChildProfessionInfo and C_TradeSkillUI.GetChildProfessionInfo()
+  end)
+  if ok and type(open) == "table" and (open.skillLevel or 0) > 0 then StoreSkill(profession, open.skillLevel) end
 end
 
 -- Classic lists recipes by index. Take the spell ID from the recipe link when there is one,
