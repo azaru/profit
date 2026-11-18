@@ -636,7 +636,7 @@ function ns.Evaluate(spellID, sellTo, crafts)
     -- Cost and Profit are per craft of the batch (ns.Batch), so they agree with Gold/h: its buy-or-make
     -- choices, whole crafts of the materials and the auctions it buys from (AuctionCost) included.
     do
-      local batch = ns.Batch(spellID, crafts or 1)
+      local batch = ns.Batch(spellID, crafts or 1, result.revenue)
       result.batch = batch
       if batch.cost then
         result.cost = batch.cost / (crafts or 1)
@@ -1011,7 +1011,7 @@ end
 
 -- `crafts` crafts of a recipe made as one batch, making materials where that's cheaper for the
 -- amount needed (see Plan), or in "goldh" mode where that gives more gold per hour for the batch,
--- at the most one craft can sell for (PlanRevenue): { cost, seconds, auction, vendor, short, nodes }. auction and vendor list
+-- given what one craft sells for (`revenue`): { cost, seconds, auction, vendor, short, nodes }. auction and vendor list
 -- { itemID, count } to buy, in the order first needed; short lists auction materials needing more
 -- than were listed, as { itemID, count, listed }; nodes has Plan's tree for each material, in order. seconds counts every cast (the recipe's and the
 -- materials') plus SwitchSeconds() for each recipe used. cost or seconds is nil when a price or a
@@ -1045,21 +1045,10 @@ local function BuildBatch(spellID, crafts, lambda)
   end
   return { cost = cost, seconds = seconds, auction = auction, vendor = vendor, short = short, nodes = nodes }
 end
--- What one craft sells for at best, the auction house after the cut or a vendor, for "goldh" to plan with: the same
--- whichever Sell is chosen, so Sell changes only what a batch is sold for, never how its materials are made.
-local function PlanRevenue(spellID)
-  local r = ns.Recipes[spellID]
-  if not r.m then return nil end
-  local price, item = AuctionPrice(r.m[1]), ns.Items[r.m[1]]
-  local ah = price and price * r.m[2] * (1 - AH_CUT)
-  local vendor = item and item.v > 0 and item.v * r.m[2]
-  return (ah or vendor) and math.max(ah or 0, vendor or 0)
-end
-function ns.Batch(spellID, crafts)
+function ns.Batch(spellID, crafts, revenue)
   local batch = BuildBatch(spellID, crafts, 0)
-  -- "goldh": charge time at the batch's rate and re-plan while the rate improves.
-  local revenue = ns.CraftMode() == "goldh" and PlanRevenue(spellID)
-  if revenue and batch.cost and batch.seconds and batch.seconds > 0 then
+  -- "goldh": as in ns.Evaluate, charge time at the batch's rate and re-plan while the rate improves.
+  if ns.CraftMode() == "goldh" and revenue and batch.cost and batch.seconds and batch.seconds > 0 then
     local rate = (revenue * crafts - batch.cost) / batch.seconds
     for _ = 1, 5 do
       if rate <= 0 then break end
@@ -1076,14 +1065,14 @@ end
 -- Profit per hour of crafting for a batch of `crafts` (see ns.Batch), given what one craft sells
 -- for. nil when the revenue, a price or a cast time is missing. `batch` reuses one already built.
 function ns.PerHour(spellID, crafts, revenue, batch)
-  batch = batch or ns.Batch(spellID, crafts)
+  batch = batch or ns.Batch(spellID, crafts, revenue)
   if not (revenue and batch.cost and batch.seconds and batch.seconds > 0) then return nil, batch end
   return (revenue * crafts - batch.cost) * 3600 / batch.seconds, batch
 end
 
 -- What to buy for `crafts` crafts of a recipe: the auction house and vendor lists of ns.Batch.
-function ns.Materials(spellID, crafts)
-  local batch = ns.Batch(spellID, crafts)
+function ns.Materials(spellID, crafts, revenue)
+  local batch = ns.Batch(spellID, crafts, revenue)
   return batch.auction, batch.vendor
 end
 
@@ -1110,8 +1099,8 @@ local function OwnedBy(by)
 end
 ns.OwnedBy = OwnedBy
 
-function ns.CreateShoppingList(spellID, crafts)
-  local batch = ns.Batch(spellID, crafts)
+function ns.CreateShoppingList(spellID, crafts, revenue)
+  local batch = ns.Batch(spellID, crafts, revenue)
   local auction, vendor = batch.auction, batch.vendor
   local recipe = ns.Recipes[spellID]
   local name = "Profit: " .. recipe.n
@@ -1252,7 +1241,7 @@ function CraftsFor(spellID, mode, amount, revenue)
   if mode == "earn" and not revenue then return nil, "price" end
   local batches = {}
   local function Batch(n)
-    if not batches[n] then batches[n] = ns.Batch(spellID, n) end
+    if not batches[n] then batches[n] = ns.Batch(spellID, n, revenue) end
     return batches[n]
   end
   local function Cost(n) return Batch(n).cost end
