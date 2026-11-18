@@ -335,9 +335,26 @@ function ReagentPrice(itemID, visiting)
   return price, source, craftedBy
 end
 
+-- A trainer's required skill and base fee for a recipe from SkillUp Forever (its public API, optional): { skill,
+-- cost } like a recorded trainer, or nil without SkillUp or a trainer for it. Kept for the session, except while
+-- SkillUp is still loading. It fills what Profit's data and trainer visits don't have.
+local skillUpTrainers = {}
+local function SkillUpTrainer(spellID)
+  local api = SkillUpForever and SkillUpForever.API
+  if not (api and api.RecipeRequirement) then return nil end
+  if skillUpTrainers[spellID] == nil then
+    local ok, req, reason = pcall(api.RecipeRequirement, spellID)
+    if not ok or reason == "loading" then return nil end
+    skillUpTrainers[spellID] = type(req) == "table" and req.source == "trainer" and req.skill
+      and { skill = req.skill, cost = req.trainerFee } or false
+  end
+  return skillUpTrainers[spellID] or nil
+end
+
 -- Lowest skill the recipe can be learned at, or nil if no trainer visit has recorded it.
 function ns.LearnSkill(spellID)
-  local recipe, seen = ns.Recipes[spellID], Recorded("trainer", spellID)
+  local recipe = ns.Recipes[spellID]
+  local seen = Recorded("trainer", spellID) or not recipe.t and SkillUpTrainer(spellID)
   if seen and (not recipe.l or seen.skill < recipe.l) then return seen.skill end
   return recipe.l
 end
@@ -350,7 +367,7 @@ function ns.Sources(spellID)
     if source == "trainer" then hasTrainer = true end
     table.insert(sources, source)
   end
-  if not hasTrainer and Recorded("trainer", spellID) then
+  if not hasTrainer and (Recorded("trainer", spellID) or SkillUpTrainer(spellID)) then
     if sources[1] == "trainer_inferred" or sources[1] == "unknown" then sources = {} end
     table.insert(sources, "trainer")
   end
@@ -358,8 +375,9 @@ function ns.Sources(spellID)
 end
 
 local function TrainerSkill(spellID)
-  local seen = Recorded("trainer", spellID)
-  return seen and seen.skill or ns.Recipes[spellID].t
+  local seen, recipe = Recorded("trainer", spellID), ns.Recipes[spellID]
+  local skillUp = not (seen or recipe.t) and SkillUpTrainer(spellID)
+  return seen and seen.skill or recipe.t or skillUp and skillUp.skill
 end
 
 -- Whether a trainer can teach this character the recipe: "now" when its skill reaches the trainer's
@@ -1573,11 +1591,14 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       add(trainer and ("Trainer: learn at skill " .. trainer .. (skill and skill < trainer
         and string.format(" (needs %d more skill)", trainer - skill) or ""))
         or "Trainer: learn level unknown (visit a trainer to record it)")
-      -- What the trainer charges (recorded at a trainer), and how many crafts at this batch's profit pay it back.
+      -- What the trainer charges (recorded at a trainer, else SkillUp Forever's base fee), and how many crafts at
+      -- this batch's profit pay it back.
       local seen = Recorded("trainer", spellID)
-      if seen and seen.cost and seen.cost > 0 then
-        local payback = e.profit and e.profit > 0 and math.ceil(seen.cost / e.profit)
-        add("  Training: %s, %s", FormatMoney(seen.cost), payback
+      local skillUp = not (seen and seen.cost) and SkillUpTrainer(spellID)
+      local cost = seen and seen.cost or skillUp and skillUp.cost
+      if cost and cost > 0 then
+        local payback = e.profit and e.profit > 0 and math.ceil(cost / e.profit)
+        add("  Training: %s%s, %s", FormatMoney(cost), skillUp and " (SkillUp Forever, before discounts)" or "", payback
           and string.format("paid back after %d craft%s", payback, payback == 1 and "" or "s")
           or "not paid back at these prices")
       end
@@ -1679,6 +1700,7 @@ local API_FEATURES = {
   { "Stock column", { "AHledger", "AHledgerAPI.GetPrice" }, optional = true },
   { "Deposit if unsold", { "C_AuctionHouse", "C_AuctionHouse.CalculateCommodityDeposit" }, optional = true },
   { "Your last sale and return", { "Journalator logs", "Journalator.Archiving.GetRange" }, optional = true },
+  { "Trainer levels and fees", { "SkillUp Forever", "SkillUpForever.API.RecipeRequirement" }, optional = true },
   { "Patterns in quick scans", { "Auctionator scan event", "Auctionator.EventBus.Register",
     "Auctionator.IncrementalScan.Events.ScanComplete" }, optional = true },
   { "Upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain", "ForeverLevelingBiS_API.OnChanged",
