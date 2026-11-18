@@ -81,24 +81,49 @@ local function AuctionAge(itemID)
   return ok and age or nil
 end
 
+-- Other addons Profit reads. Each is optional: without it, or switched off in Options (ProfitDB.off[key]), Profit
+-- leaves out what it adds. Auctionator isn't one: Profit needs its prices.
+ns.Integrations = {
+  { key = "AHledger", name = "AHledger", features = "Stock, usual price, Sell: Safe, how fast the suggested price sells",
+    installed = function() return AHledgerAPI and AHledgerAPI.GetPrice end },
+  { key = "Journalator", name = "Journalator", features = "Your last sale and return, and the suggested price's cap",
+    installed = function()
+      return Journalator and Journalator.Archiving and Journalator.Archiving.GetRange and Journalator.State
+        and Journalator.State.Archive
+    end },
+  { key = "SkillUpForever", name = "SkillUp Forever", features = "Trainer levels and fees Profit hasn't recorded",
+    installed = function() return SkillUpForever and SkillUpForever.API and SkillUpForever.API.RecipeRequirement end },
+  { key = "ForeverLevelingBiS", name = "Forever Leveling BiS", features = "The Upgrades tab",
+    installed = function()
+      local api = ForeverLevelingBiS_API
+      return type(api) == "table" and (api.version or 1) >= 2 and api.GetGain
+    end },
+}
+local integrations = {}
+for _, integration in ipairs(ns.Integrations) do integrations[integration.key] = integration end
+function ns.Installed(key) return integrations[key].installed() and true or false end
+function ns.SwitchedOff(key) return ProfitDB and ProfitDB.off and ProfitDB.off[key] == true end
+function ns.Uses(key) return ns.Installed(key) and not ns.SwitchedOff(key) end
+
 -- An item's row in AHledger's price table (AHledgerAPI, optional), kept a minute: the list asks for it several
 -- times per recipe on every redraw. nil without AHledger or a row.
 local ahledgerRows, ahledgerTime = {}, 0
 local function AHledgerRow(itemID)
-  if not (AHledgerAPI and AHledgerAPI.GetPrice) then return nil end
+  if not ns.Uses("AHledger") then return nil end
   if time() - ahledgerTime > 60 then ahledgerRows, ahledgerTime = {}, time() end
   if ahledgerRows[itemID] == nil then ahledgerRows[itemID] = AHledgerAPI.GetPrice(itemID) or false end
   return ahledgerRows[itemID] or nil
 end
 
--- How fast an item sells, from AHledger: { listed, perDay, days }, or nil without AHledger or an estimate.
--- days: for what's listed plus one of yours to sell (math.huge when none sell).
+-- How fast an item sells, from AHledger: { listed, perDay, days, yours }, or nil without AHledger or an estimate.
+-- days: for what's listed plus `yours` (default 1; a batch's items) to sell (math.huge when none sell).
 -- perDay is AHledger's estimate from auctions gone between players' scans, so it's on the high side.
-function ns.Pace(itemID)
+function ns.Pace(itemID, yours)
   local p = AHledgerRow(itemID)
   if not p or not p.soldPerDay then return nil end
   local listed, perDay = p.quantity or 0, p.soldPerDay
-  return { listed = listed, perDay = perDay, days = perDay > 0 and (listed + 1) / perDay or math.huge }
+  yours = yours or 1
+  return { listed = listed, perDay = perDay, yours = yours, days = perDay > 0 and (listed + yours) / perDay or math.huge }
 end
 
 -- What an item usually goes for in AHledger: its median over 7 days, or 30 with ProfitDB.usual30 (set in
@@ -129,10 +154,11 @@ function ns.PaceTier(days)
 end
 
 -- The auction price Sell: Safe counts on: the lower of Auctionator's `price` and the usual one, and only for an
--- item that sells fast (Stock under the first limit) at a normal price; nil otherwise. An inflated price (HighPrice) means someone bought up the cheap ones to relist them, and their buyouts count as
+-- item that sells fast (Stock, with the `yours` of it a batch makes, under the first limit) at a normal price; nil
+-- otherwise. An inflated price (HighPrice) means someone bought up the cheap ones to relist them, and their buyouts count as
 -- sales in the pace too.
-local function SafePrice(itemID, price)
-  local usual, pace = ns.UsualPrice(itemID), ns.Pace(itemID)
+local function SafePrice(itemID, price, yours)
+  local usual, pace = ns.UsualPrice(itemID), ns.Pace(itemID, yours)
   if price and usual and pace and ns.PaceTier(pace.days) == 1 and price < usual * HighPrice() then
     return math.min(price, usual)
   end
@@ -157,8 +183,8 @@ end
 -- by price) and earlier returns took theirs.
 local yours, yoursTime = nil, 0
 local function YourAuctions()
-  local getRange = Journalator and Journalator.Archiving and Journalator.Archiving.GetRange
-  if not (getRange and Journalator.State and Journalator.State.Archive) then return nil end
+  if not ns.Uses("Journalator") then return nil end
+  local getRange = Journalator.Archiving.GetRange
   if yours and time() - yoursTime < 60 then return yours end
   local since, realm, faction, events = time() - 90 * 86400, GetRealmName(), UnitFactionGroup("player"), {}
   for _, section in ipairs({ "Posting", "Invoices", "Failures" }) do
@@ -340,8 +366,8 @@ end
 -- SkillUp is still loading. It fills what Profit's data and trainer visits don't have.
 local skillUpTrainers = {}
 local function SkillUpTrainer(spellID)
-  local api = SkillUpForever and SkillUpForever.API
-  if not (api and api.RecipeRequirement) then return nil end
+  if not ns.Uses("SkillUpForever") then return nil end
+  local api = SkillUpForever.API
   if skillUpTrainers[spellID] == nil then
     local ok, req, reason = pcall(api.RecipeRequirement, spellID)
     if not ok or reason == "loading" then return nil end
@@ -349,6 +375,12 @@ local function SkillUpTrainer(spellID)
       and { skill = req.skill, cost = req.trainerFee } or false
   end
   return skillUpTrainers[spellID] or nil
+end
+
+-- An addon switched on or off in Options: forget what was read from it, and redraw.
+function ns.IntegrationChanged()
+  ahledgerRows, ahledgerTime, yours, skillUpTrainers = {}, 0, nil, {}
+  ns.Refresh()
 end
 
 -- Lowest skill the recipe can be learned at, or nil if no trainer visit has recorded it.
@@ -475,7 +507,7 @@ function ns.Evaluate(spellID, sellTo, crafts)
     end
     local ah, vendor = result.ahRevenue, result.vendorValue
     if sellTo == "safe" then
-      local safe = price and SafePrice(itemID, price)
+      local safe = price and SafePrice(itemID, price, count * (crafts or 1))
       ah = safe and safe * count * (1 - AH_CUT)
     end
     if sellTo == "vendor" then
@@ -527,6 +559,7 @@ end
 local materials, market = {}, nil
 for _, recipe in pairs(ns.Recipes) do
   for i = 1, #recipe.r, 2 do materials[recipe.r[i]] = true end
+  if recipe.m then materials[recipe.m[1]] = true end -- crafted items too, for the suggested price
 end
 
 local function MarketKey()
@@ -798,6 +831,53 @@ end
 
 -- How many of an item are listed: the kept auctions' total, else the last Auctionator scan's count
 -- (its highest that day) from its price database, or nil if unknown.
+-- A price to list `yours` of a crafted item at, each: the highest that sells within the first Stock limit, under a
+-- cap, and not under what the vendor pays. { price, days (nil without AHledger), under (the auction price it
+-- undercuts; nil when capped), cap, capBy ("usual" or "return"), floor }, or { vendor = true, price, floor } when
+-- that's under the floor; nil without an auction price. Auctions sell cheapest first, so with the auctions seen
+-- (Ladder) and AHledger's sales a day, one at p sells after those at p or less; without them it's 1c under the
+-- lowest. The cap: HighPrice() over the usual price (AHledger), or 1c under your last return (Journalator) when
+-- that's under 7 days old and lower, unless you sold at that price or more since, or in the same mailbox visit
+-- (part of a lot sold).
+function ns.SuggestedPrice(itemID, yours)
+  local low = AuctionPrice(itemID)
+  if not low then return nil end
+  yours = yours or 1
+  local item = ns.Items[itemID]
+  local floor = item and item.v > 0 and math.ceil(item.v / (1 - AH_CUT)) or 1
+  local cap, capBy
+  local usual = ns.UsualPrice(itemID)
+  if usual then cap, capBy = math.floor(usual * HighPrice()), "usual" end
+  local mine = ns.YourAuctions(itemID)
+  local back = mine and mine.returned
+  if back and back.price and time() - back.time < 7 * 86400 and (not cap or back.price - 1 < cap)
+    and not (mine.sold and mine.sold.time >= back.time - 600 and mine.sold.price >= back.price) then
+    cap, capBy = back.price - 1, "return"
+  end
+  local pace, rungs, first = ns.Pace(itemID, yours), Ladder(itemID)
+  local perDay = pace and pace.perDay
+  local ladder = rungs and perDay and perDay > 0
+  local function DaysAt(price) -- with the ladder: the auctions at `price` or less go first
+    if not ladder then return pace and pace.days end
+    local before = 0
+    for i = first, #rungs, 2 do if rungs[i] <= price then before = before + rungs[i + 1] end end
+    return (before + yours) / perDay
+  end
+  local price, under = low - 1, low
+  if ladder then
+    price, under = rungs[first] - 1, rungs[first]
+    local limit = ns.PaceDays()[1]
+    for i = first + 2, #rungs, 2 do
+      if DaysAt(rungs[i] - 1) >= limit then break end
+      price, under = rungs[i] - 1, rungs[i]
+    end
+  end
+  if cap and price > cap then price, under = cap, nil end
+  price = math.max(1, price)
+  if price < floor then return { vendor = true, price = price, floor = floor } end
+  return { price = price, days = DaysAt(price), under = under, cap = cap, capBy = capBy, floor = floor }
+end
+
 function ns.Listed(itemID)
   local rungs, first = Ladder(itemID)
   if rungs then
@@ -1168,7 +1248,7 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
       local e = ns.Evaluate(spellID, sellTo, n or 1)
       e.known, e.canLearn, e.color = ns.IsKnown(spellID), ns.CanLearn(spellID), ns.Color(spellID)
       e.key, e.name, e.crafts, e.noBatch, e.mostCrafts = spellID, recipe.n, n, why, most
-      local pace = recipe.m and ns.Pace(recipe.m[1])
+      local pace = recipe.m and ns.Pace(recipe.m[1], recipe.m[2] * (n or 1))
       e.stock = pace and pace.days
       if n then
         local batch
@@ -1272,10 +1352,7 @@ end
 
 -- Upgrades from the auction house: how much Forever Leveling BiS scores an item over what the character
 -- wears, for its main spec, through that addon's public API (ForeverLevelingBiS_API, version 2).
-function ns.UpgradesAvailable()
-  local api = ForeverLevelingBiS_API
-  return type(api) == "table" and (api.version or 1) >= 2 and api.GetGain ~= nil
-end
+function ns.UpgradesAvailable() return ns.Uses("ForeverLevelingBiS") end
 
 local MIN_GAIN = 0.05 -- the gain BiS's tooltips show as an upgrade
 
@@ -1464,7 +1541,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     end
     -- What Sell: Safe counted, and why not the auction house when it didn't.
     if sellTo == "safe" and e.soldTo ~= "auction" or sellTo == "safe" and e.revenue < e.ahRevenue then
-      local pace = ns.Pace(r.m[1])
+      local pace = ns.Pace(r.m[1], r.m[2] * crafts)
       add("  |cffa0a0a0Sell: Safe counts %s|r", e.soldTo == "auction" and "its usual price, under the auction price"
         or "no auction sale: " .. (not AuctionPrice(r.m[1]) and "it has no auction price"
         or not (pace and ns.UsualPrice(r.m[1])) and "AHledger has no sales for it"
@@ -1483,14 +1560,31 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
 
     -- Whether it sells: AHledger's pace and usual price, and your own sales (Journalator). Not when sold to vendors.
     local auction = sellTo ~= "vendor"
-    local pace, mine = auction and ns.Pace(r.m[1]), auction and ns.YourAuctions(r.m[1])
+    local pace, mine = auction and ns.Pace(r.m[1], r.m[2] * crafts), auction and ns.YourAuctions(r.m[1])
     local usual, ah, days
     if auction then usual, ah, days = ns.UsualPrice(r.m[1]) end
-    if pace or usual or (mine and (mine.sold or mine.returned)) then header("Will it sell?") end
+    local suggest = auction and ns.SuggestedPrice(r.m[1], r.m[2] * crafts)
+    if pace or usual or suggest or (mine and (mine.sold or mine.returned)) then header("Will it sell?") end
+    if suggest and suggest.vendor then
+      add("|cffff4040Suggested: vendor it.|r Selling soon needs %s each, under the %s the vendor pays (after the cut)",
+        FormatMoney(suggest.price), FormatMoney(suggest.floor))
+    elseif suggest then
+      local why = {}
+      if suggest.under then table.insert(why, "1c under the " .. FormatMoney(suggest.under) .. " auctions") end
+      if suggest.capBy == "usual" and not suggest.under then
+        table.insert(why, string.format("capped at %d%% over the usual price", ProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE))
+      elseif suggest.capBy == "return" and not suggest.under then
+        table.insert(why, "under your last return")
+      end
+      table.insert(why, "vendor floor " .. FormatMoney(suggest.floor))
+      add("Suggested price: |cff40c040%s|r each%s", FormatMoney(suggest.price), suggest.days and (suggest.days == math.huge
+        and ", never sells" or string.format(", sells in ~%.1f days", suggest.days)) or "")
+      add("  |cffa0a0a0%s|r", table.concat(why, "; "))
+    end
     if pace then
       local tier = ns.PaceTier(pace.days)
-      add("Stock: %s%s|r with yours, %s%s (%d listed, ~%s sold a day)", ns.PaceColors[tier], pace.days == math.huge
-        and "never sells" or string.format("%.1f days", pace.days), ns.PaceNames[tier],
+      add("Stock: %s%s|r with your %d, %s%s (%d listed, ~%s sold a day)", ns.PaceColors[tier], pace.days == math.huge
+        and "never sells" or string.format("%.1f days", pace.days), pace.yours, ns.PaceNames[tier],
         e.overUsual and " at its usual price" or "", pace.listed, pace.perDay >= 10
         and string.format("%d", pace.perDay) or string.format("%.1f", pace.perDay))
     end
@@ -1697,15 +1791,17 @@ local API_FEATURES = {
     optional = true },
   { "Disenchant deals (AH search)", { "Auctionator", "Auctionator.API.v1.MultiSearchExact" }, optional = true },
   { "Pattern last seen", { "Auctionator", "Auctionator.API.v1.GetAuctionAgeByItemID" }, optional = true },
-  { "Stock column", { "AHledger", "AHledgerAPI.GetPrice" }, optional = true },
+  { "Stock column", { "AHledger", "AHledgerAPI.GetPrice" }, optional = true, integration = "AHledger" },
   { "Deposit if unsold", { "C_AuctionHouse", "C_AuctionHouse.CalculateCommodityDeposit" }, optional = true },
-  { "Your last sale and return", { "Journalator logs", "Journalator.Archiving.GetRange" }, optional = true },
-  { "Trainer levels and fees", { "SkillUp Forever", "SkillUpForever.API.RecipeRequirement" }, optional = true },
+  { "Your last sale and return", { "Journalator logs", "Journalator.Archiving.GetRange" }, optional = true,
+    integration = "Journalator" },
+  { "Trainer levels and fees", { "SkillUp Forever", "SkillUpForever.API.RecipeRequirement" }, optional = true,
+    integration = "SkillUpForever" },
   { "Patterns in quick scans", { "Auctionator scan event", "Auctionator.EventBus.Register",
     "Auctionator.IncrementalScan.Events.ScanComplete" }, optional = true },
   { "Upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain", "ForeverLevelingBiS_API.OnChanged",
     "ForeverLevelingBiS_API.GetSpec", "ForeverLevelingBiS_API.ScoreItem", "GetInventoryItemLink", "UnitLevel" },
-    optional = true },
+    optional = true, integration = "ForeverLevelingBiS" },
   { "Window tabs", { "panel tabs", "C_XMLUtil.GetTemplateInfo", "PanelTemplates_SetNumTabs", "PanelTemplates_SetTab" },
     { "Classic tabs", "PanelTemplates_SetNumTabs", "PanelTemplates_SetTab" }, optional = true },
   { "Shopping lists", { "Auctionator", "Auctionator.API.v1.CreateShoppingList", "Auctionator.API.v1.ConvertToSearchString" },
@@ -1762,7 +1858,8 @@ local function DebugText()
       table.insert(missing, alternative[1] .. " (no " .. table.concat(absent, ", ") .. ")")
     end
     if using then
-      add("  %s: %s", feature[1], using)
+      add("  %s: %s%s", feature[1], using, feature.integration and ns.SwitchedOff(feature.integration)
+        and " (switched off in Options)" or "")
     else
       add("  %s: %s%s", feature[1], feature.optional and "not available, " or "MISSING, ", table.concat(missing, "; "))
     end

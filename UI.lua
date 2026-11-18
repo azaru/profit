@@ -17,9 +17,13 @@ local FILTERS = {
 }
 local DEFAULT_FILTER = 2 -- Known only
 -- Where crafted items are sold, for revenue and profit (see ns.Evaluate).
-local SELL_TO = { { "auction", "Sell: AH" }, { "vendor", "Sell: Vendor" }, { "highest", "Sell: Highest" } }
--- Safe needs AHledger's sales and usual prices (ns.Evaluate); AHledger loads first (OptionalDeps).
-if AHledgerAPI then table.insert(SELL_TO, { "safe", "Sell: Safe" }) end
+-- Safe needs AHledger's sales and usual prices (ns.Evaluate), so it's listed only while Profit uses AHledger.
+local SELL_TO = { { "auction", "Sell: AH" }, { "vendor", "Sell: Vendor" }, { "highest", "Sell: Highest" },
+  { "safe", "Sell: Safe" } }
+local function SellChoices()
+  if ns.Uses("AHledger") then return SELL_TO end
+  return { SELL_TO[1], SELL_TO[2], SELL_TO[3] }
+end
 -- What the box next to it sets: a number of crafts for every recipe, or gold to spend or to earn,
 -- which gives each recipe its own number of crafts (ns.CraftsFor).
 local BATCH_MODES = { { "crafts", "Crafts" }, { "spend", "Gold to spend" }, { "earn", "Gold to earn" } }
@@ -36,7 +40,7 @@ local TimeText -- defined below
 -- the title, see Each); the title says which, and sorting follows what's shown (e["t_" .. key]).
 local COLUMNS = {
   { "favorite", "", 20, "CENTER", "" }, -- the favorite star (row.star), not text
-  -- days for what's listed of the item plus one of yours to sell, from AHledger (ns.Pace); "" without it
+  -- days for what's listed of the item plus the batch to sell, from AHledger (ns.Pace); "" without it
   { "stock", "Stock", 50, "RIGHT", "", fit = true, text = function(e) return StockText(e) end },
   -- each row's crafts, when spending or earning gold (the title is "" otherwise, and the column takes no room)
   { "crafts", "Crafts", 50, "RIGHT", "", fit = true, text = function(e) return CraftsText(e) end },
@@ -133,7 +137,7 @@ local function HeaderText(col)
   if DisenchantMode() then return col[5] end
   if col[1] == "crafts" then return state.batchMode == "crafts" and "" or col[2] end
   if col[1] == "deProfit" and not ns.ShowDisenchant() then return "" end
-  if col[1] == "stock" and not AHledgerAPI then return "" end
+  if col[1] == "stock" and not ns.Uses("AHledger") then return "" end
   if not col.batch then return col[2] end
   if state.batchMode == "crafts" and state.crafts == 1 then return col[2] end
   if Each(col[1]) then return col[2] .. " each" end
@@ -313,7 +317,7 @@ local function ShowDetail(key)
     "left of a recipe to add it to your favorites. After a recipe's skill, a book: your skill is enough to " ..
     "learn it at its trainer (dim: not yet); a coin: its pattern was on the auction house in Auctionator's " ..
     "last full scan (dim: seen before, but not in that scan). Stock, with AHledger installed: days for what's listed of " ..
-    "the item, plus yours, to sell (green fast, white steady, yellow slow, grey barely; set in Options); a red ^ after " ..
+    "the item, plus your batch, to sell (green fast, white steady, yellow slow, grey barely; set in Options); a red ^ after " ..
     "Sells for: the price is over " .. (ProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE) .. "% above what it usually " ..
     "sells for (set in Options).")
   window.detailChild:SetHeight(math.max(1, window.detail:GetStringHeight()))
@@ -434,7 +438,7 @@ function Update()
     if DisenchantMode() then state.filter, state.selected = DEFAULT_FILTER, nil end
     if state.sortKey == "deProfit" then state.sortKey, state.ascending = "profit", false end
   end
-  if state.sellTo == "safe" and not AHledgerAPI then state.sellTo = "auction" end -- AHledger was disabled
+  if state.sellTo == "safe" and not ns.Uses("AHledger") then state.sellTo = "auction" end -- AHledger is off
   SaveState()
   local filter = FILTERS[state.filter]
   window.filterDropdown:Refresh(filter[2])
@@ -711,7 +715,7 @@ local function CreateWindow()
     end)
   f.professionDropdown:SetPoint("LEFT", f.filterDropdown, "RIGHT", 6 - 2 * f.filterDropdown.inset, 0)
 
-  f.sellDropdown = CreateDropdown(f, "ProfitSellDropdown", 120, function() return SELL_TO end,
+  f.sellDropdown = CreateDropdown(f, "ProfitSellDropdown", 120, SellChoices,
     function() return state.sellTo end, function(value)
       state.sellTo = value
       Update()
@@ -1026,7 +1030,7 @@ local function CreateWindow()
   -- them. PanelTabButtonTemplate where the client has it, else the Classic character frame's. If neither
   -- works the window goes without tabs, and Upgrades with them.
   f.tabs = {}
-  if ns.UpgradesAvailable() then
+  if ns.Installed("ForeverLevelingBiS") then -- shown while it's switched on (Update)
     local ok, err = pcall(function()
       local template = C_XMLUtil and C_XMLUtil.GetTemplateInfo and C_XMLUtil.GetTemplateInfo("PanelTabButtonTemplate")
         and "PanelTabButtonTemplate" or "CharacterFrameTabButtonTemplate"

@@ -40,7 +40,7 @@ In game, after an Auctionator scan:
   scan; the details say which, when that scan was, and when the pattern was last seen.
   The **%** column is the profit as a share of the cost, for picking crafts on a small budget.
   With AHledger installed, the **Stock** column (sortable) is the days for what's listed of the crafted item,
-  plus one of yours, to sell (`AHledgerAPI.GetPrice`'s quantity and sold per day, estimated from auctions gone
+  plus the batch you craft (one craft without a batch), to sell (`AHledgerAPI.GetPrice`'s quantity and sold per day, estimated from auctions gone
   between players' scans, so on the high side): green under 1 day, white under 3, yellow under 14, grey beyond
   (the limits are set in `/prof config`, saved as `ProfitDB.paceDays`); the details show both numbers.
   The details also show AHledger's usual price (median over 7 days, or 30 with that set in `/prof config`) and its 30-day range, in red
@@ -55,6 +55,14 @@ In game, after an Auctionator scan:
   auction of it that came back (expired or cancelled), with their prices, over 90 days on this realm and faction.
   Journalator's logs don't price a return, so it's the posting it came from (`Journalator.Archiving.GetRange`,
   not part of Journalator's API, so it may break with a Journalator update).
+  The details suggest a price to list the batch at (`ns.SuggestedPrice`): the highest that sells within the first
+  Stock limit, 1c under an auction, given the auctions Profit has seen of the item (cheapest sell first) and
+  AHledger's sales a day; capped at the inflated-price limit over the usual price, or 1c under your last return
+  from Journalator when that's under 7 days old (unless you sold at that price since); and never under what the
+  vendor pays after the cut ("vendor it" instead). Without AHledger or the auctions seen, it's 1c under the lowest.
+  **Other addons** in `/prof config`: AHledger, Journalator, SkillUp Forever and Forever Leveling BiS are all
+  optional (`ns.Integrations`; code checks `ns.Uses(key)`), and each can be switched off while installed
+  (`ProfitDB.off[key]`), leaving out what it adds. `/prof debug` says which are switched off.
   Recipe names are colored by skill-up chance at your skill; grey recipes are listed too,
   since they can still be profitable. The Disenchant column is the profit from disenchanting
   the crafted item instead of selling it, using the expected value of its materials.

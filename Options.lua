@@ -45,7 +45,7 @@ end
 
 local function Create()
   local p = CreateFrame("Frame", "ProfitOptionsPanel", UIParent, "BasicFrameTemplateWithInset")
-  p:SetSize(600, 664)
+  p:SetSize(850, 664)
   p:SetPoint("CENTER")
   p:SetFrameStrata("DIALOG")
   p:SetMovable(true)
@@ -57,17 +57,18 @@ local function Create()
   p:Hide()
   table.insert(UISpecialFrames, "ProfitOptionsPanel")
 
-  local y = -32
+  local y, col = -32, 0 -- col: the x where the column being laid out starts
   local function Text(parent, font, text, x, dy)
     local s = parent:CreateFontString(nil, "OVERLAY", font)
-    s:SetPoint("TOPLEFT", x, y + (dy or 0))
+    s:SetPoint("TOPLEFT", x + col, y + (dy or 0))
     s:SetJustifyH("LEFT")
     s:SetText(text)
     return s
   end
   local function Help(text) -- a grey line under a setting
     local s = Text(p, "GameFontDisableSmall", text, 44, -20)
-    s:SetWidth(520)
+    s:SetWidth(col > 0 and 200 or 520)
+    return s
   end
 
   local title = Text(p, "GameFontNormalLarge", "Profit", 16)
@@ -89,11 +90,11 @@ local function Create()
   local function Check(text, help, get, set)
     local c = CreateFrame("CheckButton", nil, p, "UICheckButtonTemplate")
     c:SetSize(24, 24)
-    c:SetPoint("TOPLEFT", 18, y + 4)
+    c:SetPoint("TOPLEFT", 18 + col, y + 4)
     local label = c:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     label:SetPoint("LEFT", c, "RIGHT", 2, 1)
     label:SetText(text)
-    if help then Help(help) end
+    local helpText = help and Help(help)
     c:SetScript("OnClick", function(self) set(self:GetChecked() and true or false) end)
     -- get() is nil when the setting isn't available (the minimap button without LibDBIcon).
     table.insert(refreshers, function()
@@ -101,7 +102,8 @@ local function Create()
       c:SetEnabled(value ~= nil)
       c:SetChecked(value == true)
     end)
-    y = y - (help and 40 or 28)
+    y = y - (helpText and math.max(40, 28 + helpText:GetStringHeight()) or 28)
+    return c, label
   end
 
   Section("Prices and crafting", "all characters")
@@ -148,8 +150,8 @@ local function Create()
   y = y - 44
 
   local saved = Text(p, "GameFontHighlight", "", 44)
-  Help("Every auction Profit has seen of each material, to price batches cheapest first. Forget them if " ..
-    "they look out of date.")
+  Help("Every auction Profit has seen of each material and crafted item, to price batches cheapest first and " ..
+    "suggest prices. Forget them if they look out of date.")
   local forget = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
   forget:SetSize(170, 22)
   forget:SetPoint("TOPLEFT", 300, y + 4)
@@ -157,14 +159,14 @@ local function Create()
   forget:SetScript("OnClick", function() StaticPopup_Show("PROFIT_FORGET_MARKET") end)
   table.insert(refreshers, function()
     local count = ns.MarketCount()
-    saved:SetText(string.format("Saved auctions: %d material%s", count, count == 1 and "" or "s"))
+    saved:SetText(string.format("Saved auctions: %d item%s", count, count == 1 and "" or "s"))
     forget:SetEnabled(count > 0)
   end)
   y = y - 52
 
   Section("Selling pace", "all characters, with AHledger")
   Text(p, "GameFontHighlight", "Stock colors, in days", 44)
-  Help("The Stock column: days for what's listed of an item, plus yours, to sell at AHledger's estimated sales: " ..
+  Help("The Stock column: days for what's listed of an item, plus your batch, to sell at AHledger's estimated sales: " ..
     "green under the first, white under the second, yellow under the third, grey beyond. Sell: Safe counts the AH " ..
     "only for green.")
   local paceBoxes, paceColors = {}, { { 0.25, 0.75, 0.25 }, { 1, 1, 1 }, { 1, 0.82, 0 } }
@@ -243,6 +245,28 @@ local function Create()
   Text(p, "GameFontDisableSmall", "The filter, profession, where you sell, the sort, the batch box and per craft columns are " ..
     "remembered for each character.", 22):SetWidth(560)
   y = y - 36
+
+  -- Other addons, in a column on the right: each can be switched off while installed (ns.Uses).
+  local bottom = y
+  y, col = -66, 600
+  Section("Other addons", "all characters")
+  Text(p, "GameFontDisableSmall", "All optional: without one, Profit leaves out what it adds.", 16):SetWidth(220)
+  y = y - 30
+  for _, integration in ipairs(ns.Integrations) do
+    local key = integration.key
+    local _, label = Check(integration.name, integration.features, function()
+      if not ns.Installed(key) then return nil end
+      return not ns.SwitchedOff(key)
+    end, function(on)
+      ProfitDB.off = ProfitDB.off or {}
+      ProfitDB.off[key] = not on or nil
+      ns.IntegrationChanged()
+    end)
+    table.insert(refreshers, function()
+      label:SetText(integration.name .. (ns.Installed(key) and "" or " |cff808080(not installed)|r"))
+    end)
+  end
+  y, col = bottom, 0
 
   local x = 18
   for _, b in ipairs({ { "What's new", "changelog" }, { "Export recordings", "export" }, { "Debug info", "debug" } }) do
