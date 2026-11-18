@@ -32,6 +32,10 @@ In game, after an Auctionator scan:
   trainer teaches and patterns a vendor sells or that were in Auctionator's latest full scan, that your skill can
   learn / All recipes) and the profession (all, your main professions, i.e. the primary
   ones you have, or one profession); click a column to sort and a recipe for its breakdown;
+  the breakdown opens with a Confidence score, 0 to 10 in red to green, for how far to trust the batch's profit:
+  0-2 when something rules it out (no profit, or it sells slowly or barely), 10 for a vendor sale, else 10 less
+  each risk (a price from a previous day, inflated or falling, no AHledger sales data, your last one came back,
+  losing more than it makes if it doesn't sell, learning it costing more than a batch makes), with the reasons;
   clicking a recipe you know also opens it in your profession window. The Skill column shows
   where an unlearned recipe comes from (trainer, pattern or both; a pattern names where it comes from when
   Zockify says: vendor, drop, world drop or quest) and the skill to learn it, with a book when your

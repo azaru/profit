@@ -1600,6 +1600,73 @@ function ns.SortRows(rows, key, ascending)
   end)
 end
 
+-- What learning a recipe this character doesn't know costs at the cheapest: a trainer's fee, or a pattern from a
+-- vendor or the auction house. nil when known, or nothing is priced.
+local function LearnCost(spellID)
+  if ns.IsKnown(spellID) then return nil end
+  local r, best = ns.Recipes[spellID], nil
+  local function Consider(cost) if cost and cost > 0 and (not best or cost < best) then best = cost end end
+  for _, source in ipairs(ns.Sources(spellID)) do
+    if source == "trainer" then
+      local seen = Recorded("trainer", spellID)
+      local skillUp = not (seen and seen.cost) and SkillUpTrainer(spellID)
+      Consider(seen and seen.cost or skillUp and skillUp.cost)
+    elseif source == "item" then
+      for i = 1, #r.ri, 2 do
+        local itemID = r.ri[i]
+        Consider(ns.VendorSupply(itemID) and ns.Items[itemID].b or AuctionPrice(itemID))
+      end
+    end
+  end
+  return best
+end
+
+-- How much to trust a batch's profit, 0 to 10, and why, for the line at the top of recipe details. 0-2 when something rules
+-- it out (no profit 0, barely sells 1, sells slowly 2); else 10 less each risk, at least 3. A vendor sale is 10.
+-- `profit` is the batch's; `loss` what's left if it doesn't sell (vendor price less the deposit and the materials,
+-- negative for a loss), nil when it isn't sold at auction.
+local function Confidence(spellID, e, crafts, profit, loss)
+  local r = e.recipe
+  if e.soldTo == "nothing" then return 0, { "nothing buys it" } end
+  if not profit then return 0, { "it has no price" } end
+  if profit <= 0 then return 0, { "no profit at these prices" } end
+  if e.soldTo == "vendor" then return 10, { "a vendor buys it, so it can't fail to sell" } end
+  local score, why = 10, {}
+  local function Risk(points, text) score = score - points; table.insert(why, text) end
+  local itemID = r.m[1]
+  local pace = ns.Pace(itemID, r.m[2] * crafts)
+  local tier = pace and ns.PaceTier(pace.days)
+  if tier and tier >= 3 then
+    return tier == 4 and 1 or 2, { string.format("%s (%s of stock)", ns.PaceNames[tier],
+      pace.days == math.huge and "none sell" or string.format("%.1f days", pace.days)) }
+  end
+  if not pace then Risk(2, "no sales data (AHledger)") elseif tier == 2 then Risk(1, ns.PaceNames[tier]) end
+  local age = AuctionAge(itemID)
+  if age and age > 0 then
+    Risk(age == 1 and 3 or 4, string.format("price from %s, none listed since", age == 1 and "yesterday" or age .. " days ago"))
+  end
+  if e.overUsual then Risk(3, string.format("price %d%% over the usual", math.floor((e.overUsual - 1) * 100 + 0.5))) end
+  local _, ah = ns.UsualPrice(itemID)
+  if ah and ah.median7d and ah.median30d and ah.median7d < ah.median30d * 0.85 then
+    Risk(2, string.format("price falling (7 days %d%% under 30)", math.floor((1 - ah.median7d / ah.median30d) * 100 + 0.5)))
+  end
+  local mine = ns.YourAuctions(itemID)
+  if mine and mine.returned and not (mine.sold and mine.sold.time >= mine.returned.time) then
+    Risk(2, "your last one came back")
+  end
+  if loss and loss < 0 and -loss > profit then Risk(2, "unsold, you lose " .. FormatMoney(-loss) .. ", more than it makes") end
+  local learn = LearnCost(spellID)
+  if learn and learn > profit then
+    Risk(1, string.format("learning it costs %s (%d crafts to pay back)", FormatMoney(learn), math.ceil(learn / (profit / crafts))))
+  end
+  if #why == 0 then
+    table.insert(why, ns.PaceNames[tier])
+    if loss and loss >= 0 then table.insert(why, "a vendor pays back the materials") end
+  end
+  return math.max(score, 3), why
+end
+local CONFIDENCE_COLORS = { "ff4040", "ff4040", "ff4040", "ff8000", "ff8000", "ffd100", "ffd100", "a0e040", "a0e040", "40c040", "40c040" }
+
 -- Breakdown of one recipe as display lines, shared by chat and the window. `sellTo` as in ns.Evaluate.
 -- `crafts` (default 1) is the batch size for the gold per hour.
 -- A pattern on the auction house: its price and when Auctionator last saw it, which says whether to look.
@@ -1641,6 +1708,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     add("%sSkill: yellow %s, grey %s%s", #sources == 0 and "Known. " or "", r.y or "?", r.g or "?",
       color and string.format(" (|c%s%s|r at your %d)", ns.ColorCodes[color], color, skill) or "")
   end
+  local adviceAt = #lines + 1 -- Confidence goes under the skill line, once the batch is priced
   if r.x then add("|cffff4040Data issue: %s|r", table.concat(r.x, ", ")) end
 
   local perHour, batch
@@ -1684,13 +1752,19 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     -- For the duration "Post for" recommends below, so both lines name one deposit.
     local postPace = sellTo ~= "vendor" and ns.Pace(r.m[1], r.m[2] * crafts)
     local postHours = postPace and ns.PostHours(RealmHour(), ns.PaceTier(postPace.days))
+    local loss
     if e.soldTo == "auction" and batch.cost then
       local deposit, hours = Deposit(r.m[1], r.m[2] * crafts, postHours)
+      loss = (e.vendorValue or 0) * crafts - (deposit or 0) - batch.cost
       add("If it doesn't sell: %s%s, profit %s%s", e.vendorValue and ("vendor it for " .. FormatMoney(e.vendorValue * crafts))
         or "it can't be vendored", deposit and deposit > 0 and string.format(", lose the %s deposit (%d h)",
         FormatMoney(deposit), hours) or "", signed((e.vendorValue or 0) * crafts - (deposit or 0) - batch.cost),
         deposit and "" or string.format(", less the deposit (%d h)", hours))
     end
+
+    local confidence, why = Confidence(spellID, e, crafts, profit, loss)
+    table.insert(lines, adviceAt, string.format("|cff%sConfidence: %d/10|r  |cffa0a0a0%s|r", CONFIDENCE_COLORS[confidence + 1], confidence,
+      table.concat(why, "; ")))
 
     -- Whether it sells: AHledger's pace and usual price, and your own sales (Journalator). Not when sold to vendors.
     local auction = sellTo ~= "vendor"

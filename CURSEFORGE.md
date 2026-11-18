@@ -3,6 +3,7 @@
 Profit shows which of your profession crafts actually make gold. It combines Auctionator's auction house prices with recipe data from WoW Forever to show, for every recipe:
 
 *   **Material cost**, using auction prices, vendor prices for vendor-bought materials like thread, dye and vials, or the crafting cost of materials you can make yourself (like bolts of cloth) when that's cheaper
+*   **Confidence**: recipe details open with a score from 0 to 10, red to green, for how far to trust the profit, and why: whether it sells, an old, inflated or falling price, your own returns, what you lose if it doesn't sell and what learning it costs
 *   **What it sells for** after the auction house cut, and a warning when a vendor would pay more or when that price is from a previous day (none listed since)
 *   **Profit** for the number of crafts you enter, for the gold you want to spend, or for the profit you want to make (with how many crafts that takes), per craft or for the whole batch (right-click a column's title to switch it), and as a **%** of the cost
 *   **Craft** setting: make the materials you can make when it's cheapest, only when it gives more gold per hour, or never
