@@ -49,18 +49,18 @@ In game, after an Auctionator scan:
   **^** after Sells for, and Stock turns red (its pace was at the usual price; not with Sell: Safe, which counts
   at most the usual price). **Sell: Safe** (with AHledger)
   counts the auction house only for items that sell fast (green Stock) at a normal price (under 50% above the
-  usual one: higher means someone bought up the cheap ones), at the lower of Auctionator's and the usual price (or, set in `/prof config` and saved as `ProfitDB.safePrice`, the lower of AHledger's 7 and 30 day medians, or its lowest price in 30 days), else the vendor price ("none" when vendors don't buy it), so sorting by Profit ranks low-risk crafts. For a
+  usual one: higher means someone bought up the cheap ones), at the suggested price below (1c under Auctionator's lowest, capped at the usual price or, set in `/prof config` and saved as `ProfitDB.safePrice`, the lower of AHledger's 7 and 30 day medians, or its lowest price in 30 days), else the vendor price ("none" when vendors don't buy it), so sorting by Profit ranks low-risk crafts. For a
   craft sold on the auction house, the details say what's left if it doesn't sell: its vendor price, less the
   deposit (`C_AuctionHouse.CalculateCommodityDeposit`, for Auctionator's auction duration).
   With Journalator installed, the details also show your own last sale of the crafted item and your last
   auction of it that came back (expired or cancelled), with their prices, over 90 days on this realm and faction.
   Journalator's logs don't price a return, so it's the posting it came from (`Journalator.Archiving.GetRange`,
   not part of Journalator's API, so it may break with a Journalator update).
-  The details suggest a price to list the batch at (`ns.SuggestedPrice`): the highest that sells within the first
-  Stock limit, 1c under an auction, given the auctions Profit has seen of the item (cheapest sell first) and
-  AHledger's sales a day; capped at the inflated-price limit over the usual price, or 1c under your last return
-  from Journalator when that's under 7 days old (unless you sold at that price since); and never under what the
-  vendor pays after the cut ("vendor it" instead). Without AHledger or the auctions seen, it's 1c under the lowest.
+  The details suggest a price to list at (`ns.SuggestedPrice`), the one Sell: Safe counts: 1c under the cheapest
+  auction, capped at AHledger's price (the usual one, or as set for Sell: Safe) and at 1c under your last return
+  from Journalator when that's under 7 days old (unless you sold at that price since); "vendor it" when that
+  gets less than vendors pay. It never prices above the cheapest auction: AHledger's sales a day count relisted
+  auctions, so they can't say how many cheaper ones would sell first.
   **Other addons** in `/prof config`: AHledger, Journalator, SkillUp Forever and Forever Leveling BiS are all
   optional (`ns.Integrations`; code checks `ns.Uses(key)`), and each can be switched off while installed
   (`ProfitDB.off[key]`), leaving out what it adds. `/prof debug` says which are switched off.

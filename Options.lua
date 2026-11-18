@@ -150,8 +150,8 @@ local function Create()
   y = y - 44
 
   local saved = Text(p, "GameFontHighlight", "", 44)
-  Help("Every auction Profit has seen of each material and crafted item, to price batches cheapest first and " ..
-    "suggest prices. Forget them if they look out of date.")
+  Help("Every auction Profit has seen of each material, to price batches cheapest first. Forget them if " ..
+    "they look out of date.")
   local forget = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
   forget:SetSize(170, 22)
   forget:SetPoint("TOPLEFT", 300, y + 4)
@@ -159,7 +159,7 @@ local function Create()
   forget:SetScript("OnClick", function() StaticPopup_Show("PROFIT_FORGET_MARKET") end)
   table.insert(refreshers, function()
     local count = ns.MarketCount()
-    saved:SetText(string.format("Saved auctions: %d item%s", count, count == 1 and "" or "s"))
+    saved:SetText(string.format("Saved auctions: %d material%s", count, count == 1 and "" or "s"))
     forget:SetEnabled(count > 0)
   end)
   y = y - 52

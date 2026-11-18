@@ -165,23 +165,53 @@ function ns.SafePriceMode()
   return "usual", ns.SafePrices[1]
 end
 
--- The auction price Sell: Safe counts on: the lower of Auctionator's `price` and AHledger's (ns.SafePrices), and only
--- for an item that sells fast (Stock, with the `yours` of it a batch makes, under the first limit) at a normal price; nil
--- otherwise. An inflated price (HighPrice) means someone bought up the cheap ones to relist them, and their buyouts count as
--- sales in the pace too.
-local function SafePrice(itemID, price, yours)
+-- AHledger's price an auction is listed at most at (ns.SafePrices); nil without one.
+local function SafeCap(itemID)
   local usual, p = ns.UsualPrice(itemID)
-  local pace = ns.Pace(itemID, yours)
-  if price and usual and pace and ns.PaceTier(pace.days) == 1 and price < usual * HighPrice() then
-    local mode, cap = ns.SafePriceMode(), usual
-    if mode == "lower" then
-      for _, median in ipairs({ p.median7d or 0, p.median30d or 0 }) do
-        if median > 0 then cap = math.min(cap, median) end
-      end
-    elseif mode == "low" and p.low30d and p.low30d > 0 then
-      cap = math.min(cap, p.low30d)
+  if not usual then return nil end
+  local mode, cap = ns.SafePriceMode(), usual
+  if mode == "lower" then
+    for _, median in ipairs({ p.median7d or 0, p.median30d or 0 }) do
+      if median > 0 then cap = math.min(cap, median) end
     end
-    return math.min(price, cap)
+  elseif mode == "low" and p.low30d and p.low30d > 0 then
+    cap = math.min(cap, p.low30d)
+  end
+  return cap
+end
+
+-- The price to list a crafted item at, each, which Sell: Safe also counts: 1c under Auctionator's lowest, capped at
+-- AHledger's price (SafeCap) and at 1c under your last return (Journalator) when that's under 7 days old, unless you
+-- sold at that price or more since, or in the same mailbox visit (part of a lot sold). { price, under (the auction
+-- price it undercuts; nil when capped), capBy ("usual" or "return"), floor (what selling to vendors matches, before
+-- the cut), vendor = true when the price is under it }; nil without an auction price. It doesn't price above the
+-- cheapest auction: AHledger's sales a day count auctions relisted, too high to tell how many cheaper ones go first.
+function ns.SuggestedPrice(itemID)
+  local low = AuctionPrice(itemID)
+  if not low then return nil end
+  local item = ns.Items[itemID]
+  local floor = item and item.v > 0 and math.ceil(item.v / (1 - AH_CUT)) or 1
+  local price, under, capBy = math.max(1, low - 1), low, nil
+  local cap = SafeCap(itemID)
+  if cap and cap < price then price, under, capBy = math.floor(cap), nil, "usual" end
+  local mine = ns.YourAuctions(itemID)
+  local back = mine and mine.returned
+  if back and back.price and time() - back.time < 7 * 86400 and back.price - 1 < price
+    and not (mine.sold and mine.sold.time >= back.time - 600 and mine.sold.price >= back.price) then
+    price, under, capBy = math.max(1, back.price - 1), nil, "return"
+  end
+  return { price = price, under = under, capBy = capBy, floor = floor, vendor = price < floor or nil }
+end
+
+-- What Sell: Safe counts an item at, each, before the cut: the suggested price, but only for an item that sells fast
+-- (Stock, with the `yours` of it a batch makes, under the first limit) at a normal price; nil otherwise. An inflated
+-- price (HighPrice) means someone bought up the cheap ones to relist them, and their buyouts count as sales in the
+-- pace too.
+local function SafePrice(itemID, price, yours)
+  local usual, pace = ns.UsualPrice(itemID), ns.Pace(itemID, yours)
+  if price and usual and pace and ns.PaceTier(pace.days) == 1 and price < usual * HighPrice() then
+    local suggest = ns.SuggestedPrice(itemID)
+    return suggest and suggest.price
   end
 end
 
@@ -580,7 +610,6 @@ end
 local materials, market = {}, nil
 for _, recipe in pairs(ns.Recipes) do
   for i = 1, #recipe.r, 2 do materials[recipe.r[i]] = true end
-  if recipe.m then materials[recipe.m[1]] = true end -- crafted items too, for the suggested price
 end
 
 local function MarketKey()
@@ -852,53 +881,6 @@ end
 
 -- How many of an item are listed: the kept auctions' total, else the last Auctionator scan's count
 -- (its highest that day) from its price database, or nil if unknown.
--- A price to list `yours` of a crafted item at, each: the highest that sells within the first Stock limit, under a
--- cap, and not under what the vendor pays. { price, days (nil without AHledger), under (the auction price it
--- undercuts; nil when capped), cap, capBy ("usual" or "return"), floor }, or { vendor = true, price, floor } when
--- that's under the floor; nil without an auction price. Auctions sell cheapest first, so with the auctions seen
--- (Ladder) and AHledger's sales a day, one at p sells after those at p or less; without them it's 1c under the
--- lowest. The cap: HighPrice() over the usual price (AHledger), or 1c under your last return (Journalator) when
--- that's under 7 days old and lower, unless you sold at that price or more since, or in the same mailbox visit
--- (part of a lot sold).
-function ns.SuggestedPrice(itemID, yours)
-  local low = AuctionPrice(itemID)
-  if not low then return nil end
-  yours = yours or 1
-  local item = ns.Items[itemID]
-  local floor = item and item.v > 0 and math.ceil(item.v / (1 - AH_CUT)) or 1
-  local cap, capBy
-  local usual = ns.UsualPrice(itemID)
-  if usual then cap, capBy = math.floor(usual * HighPrice()), "usual" end
-  local mine = ns.YourAuctions(itemID)
-  local back = mine and mine.returned
-  if back and back.price and time() - back.time < 7 * 86400 and (not cap or back.price - 1 < cap)
-    and not (mine.sold and mine.sold.time >= back.time - 600 and mine.sold.price >= back.price) then
-    cap, capBy = back.price - 1, "return"
-  end
-  local pace, rungs, first = ns.Pace(itemID, yours), Ladder(itemID)
-  local perDay = pace and pace.perDay
-  local ladder = rungs and perDay and perDay > 0
-  local function DaysAt(price) -- with the ladder: the auctions at `price` or less go first
-    if not ladder then return pace and pace.days end
-    local before = 0
-    for i = first, #rungs, 2 do if rungs[i] <= price then before = before + rungs[i + 1] end end
-    return (before + yours) / perDay
-  end
-  local price, under = low - 1, low
-  if ladder then
-    price, under = rungs[first] - 1, rungs[first]
-    local limit = ns.PaceDays()[1]
-    for i = first + 2, #rungs, 2 do
-      if DaysAt(rungs[i] - 1) >= limit then break end
-      price, under = rungs[i] - 1, rungs[i]
-    end
-  end
-  if cap and price > cap then price, under = cap, nil end
-  price = math.max(1, price)
-  if price < floor then return { vendor = true, price = price, floor = floor } end
-  return { price = price, days = DaysAt(price), under = under, cap = cap, capBy = capBy, floor = floor }
-end
-
 function ns.Listed(itemID)
   local rungs, first = Ladder(itemID)
   if rungs then
@@ -1608,14 +1590,12 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         e.belowVendor and sellTo ~= "highest" and sellTo ~= "safe" and "  |cffff4040(vendor it instead)|r" or "")
     end
     -- What Sell: Safe counted, and why not the auction house when it didn't.
-    if sellTo == "safe" and e.soldTo ~= "auction" or sellTo == "safe" and e.revenue < e.ahRevenue then
+    if sellTo == "safe" and e.soldTo ~= "auction" then
       local pace = ns.Pace(r.m[1], r.m[2] * crafts)
-      add("  |cffa0a0a0Sell: Safe counts %s|r", e.soldTo == "auction"
-        and select(2, ns.SafePriceMode())[3] .. ", under the auction price"
-        or "no auction sale: " .. (not AuctionPrice(r.m[1]) and "it has no auction price"
+      add("  |cffa0a0a0Sell: Safe counts no auction sale: %s|r", not AuctionPrice(r.m[1]) and "it has no auction price"
         or not (pace and ns.UsualPrice(r.m[1])) and "AHledger has no sales for it"
         or e.overUsual and "its auction price is far above the usual one"
-        or ns.PaceTier(pace.days) > 1 and "it doesn't sell fast" or "the vendor pays more"))
+        or ns.PaceTier(pace.days) > 1 and "it doesn't sell fast" or "the vendor pays more")
     end
     add("Materials: %s", FormatMoney(batch.cost))
     -- What's left if it doesn't sell on the auction house: vendor it, and the deposit is lost.
@@ -1632,23 +1612,16 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     local pace, mine = auction and ns.Pace(r.m[1], r.m[2] * crafts), auction and ns.YourAuctions(r.m[1])
     local usual, ah, days
     if auction then usual, ah, days = ns.UsualPrice(r.m[1]) end
-    local suggest = auction and ns.SuggestedPrice(r.m[1], r.m[2] * crafts)
+    local suggest = auction and ns.SuggestedPrice(r.m[1])
     if pace or usual or suggest or (mine and (mine.sold or mine.returned)) then header("Will it sell?") end
     if suggest and suggest.vendor then
-      add("|cffff4040Suggested: vendor it.|r Selling soon needs %s each, under the %s the vendor pays (after the cut)",
-        FormatMoney(suggest.price), FormatMoney(suggest.floor))
+      add("|cffff4040Suggested: vendor it.|r Listed at %s each, you'd get less than vendors pay", FormatMoney(suggest.price))
     elseif suggest then
-      local why = {}
-      if suggest.under then table.insert(why, "1c under the " .. FormatMoney(suggest.under) .. " auctions") end
-      if suggest.capBy == "usual" and not suggest.under then
-        table.insert(why, string.format("capped at %d%% over the usual price", ProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE))
-      elseif suggest.capBy == "return" and not suggest.under then
-        table.insert(why, "under your last return")
-      end
-      table.insert(why, "vendor floor " .. FormatMoney(suggest.floor))
-      add("Suggested price: |cff40c040%s|r each%s", FormatMoney(suggest.price), suggest.days and (suggest.days == math.huge
-        and ", never sells" or string.format(", sells in ~%.1f days", suggest.days)) or "")
-      add("  |cffa0a0a0%s|r", table.concat(why, "; "))
+      add("Suggested price: list at |cff40c040%s|r each, you get %s after the cut", FormatMoney(suggest.price),
+        FormatMoney(suggest.price * (1 - AH_CUT)))
+      add("  |cffa0a0a0%s%s|r", suggest.under and ("1c under the cheapest auction, " .. FormatMoney(suggest.under))
+        or suggest.capBy == "return" and "1c under your last return" or "capped at " .. select(2, ns.SafePriceMode())[3],
+        sellTo == "safe" and e.soldTo == "auction" and "; Sell: Safe counts it" or "")
     end
     if pace then
       local tier = ns.PaceTier(pace.days)
