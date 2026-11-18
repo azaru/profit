@@ -141,7 +141,9 @@ In game, after an Auctionator scan:
   *cheapest* (the default) makes them when that costs less; *best gold/h* makes them only when that
   gives more gold per hour for the batch in the box, charging the time they take at the batch's own
   rate and re-picking until the rate stops improving (Dinkelbach's method); *never* buys
-  everything. With a recipe that loses money, *best gold/h* picks like *cheapest*.
+  everything. With a recipe that loses money, *best gold/h* picks like *cheapest*. *Best gold/h* rates a batch at
+  the most a craft sells for (the auction house after the cut, or a vendor), whichever Sell is chosen, so Sell
+  changes only what a batch sells for, never its materials or how many crafts a budget buys.
 - `/prof config`: Profit's options window (also the **Options** button in the window, a right-click on the minimap
   button, and a link in Options > AddOns > Profit; it's a window of its own because the game's options close the
   auction house, bags and other windows): how materials you can make are handled, seconds to switch recipe, **Forget saved auctions**

@@ -1009,8 +1009,7 @@ local function CreateWindow()
     -- all, like AHledger's), and buying or making a material can be a close call: redraw them from the
     -- same prices as the list, so they show what it buys.
     ShowDetail(state.selected)
-    local e = ns.Evaluate(state.selected, state.sellTo)
-    local ok, err = pcall(ns.CreateShoppingList, state.selected, count, e and e.revenue)
+    local ok, err = pcall(ns.CreateShoppingList, state.selected, count)
     if not ok then print("|cffffd100Profit:|r couldn't create the shopping list: " .. tostring(err)) end
   end)
   local function Tip(frame, text)
