@@ -215,16 +215,15 @@ local function SafePrice(itemID, price, yours)
   end
 end
 
--- The deposit for an auction of `count` of an item, lost if it doesn't sell, and the hours it's for
--- (Auctionator's duration, else 24). The deposit is nil when the game doesn't say: it prices only commodities
--- by item ID, and maybe not away from the auction house.
-local DURATIONS = { [12] = 1, [24] = 2, [48] = 3 } -- hours -> the game's duration index
+-- The deposit for an auction of `count` of an item, lost if it doesn't sell, and the hours it's for (Auctionator's
+-- duration, else the middle one). Auctionator labels its durations 12, 24 and 48 hours, but this client's auction
+-- house runs them for 2, 8 and 24, and charges 2.5% of the vendor price an hour (checked in game).
+local DURATIONS = { [12] = 2, [24] = 8, [48] = 24 } -- Auctionator's setting -> hours in game
 local function Deposit(itemID, count)
-  local ok, hours = pcall(function() return Auctionator.Config.Get(Auctionator.Config.Options.AUCTION_DURATION) end)
-  hours = ok and DURATIONS[hours] and hours or 24
-  if not (C_AuctionHouse and C_AuctionHouse.CalculateCommodityDeposit) then return nil, hours end
-  local ok2, deposit = pcall(C_AuctionHouse.CalculateCommodityDeposit, itemID, DURATIONS[hours], count)
-  return ok2 and type(deposit) == "number" and deposit > 0 and deposit or nil, hours
+  local ok, setting = pcall(function() return Auctionator.Config.Get(Auctionator.Config.Options.AUCTION_DURATION) end)
+  local hours = ok and DURATIONS[setting] or 8
+  local item = ns.Items[itemID]
+  return item and math.floor(item.v * count * 0.025 * hours), hours
 end
 
 -- Your latest sale and return of each item over 90 days on this realm and faction, from Journalator's logs, by
@@ -1846,7 +1845,6 @@ local API_FEATURES = {
   { "Disenchant deals (AH search)", { "Auctionator", "Auctionator.API.v1.MultiSearchExact" }, optional = true },
   { "Pattern last seen", { "Auctionator", "Auctionator.API.v1.GetAuctionAgeByItemID" }, optional = true },
   { "Stock column", { "AHledger", "AHledgerAPI.GetPrice" }, optional = true, integration = "AHledger" },
-  { "Deposit if unsold", { "C_AuctionHouse", "C_AuctionHouse.CalculateCommodityDeposit" }, optional = true },
   { "Your last sale and return", { "Journalator logs", "Journalator.Archiving.GetRange" }, optional = true,
     integration = "Journalator" },
   { "Trainer levels and fees", { "SkillUp Forever", "SkillUpForever.API.RecipeRequirement" }, optional = true,
