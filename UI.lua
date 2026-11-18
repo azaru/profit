@@ -84,10 +84,11 @@ local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", s
   tab = "crafts", sorts = {}, -- sorts: each tab's { sortKey, ascending } while another tab is shown
   upSlot = false, upMaxGold = nil, -- Upgrades' filters: a slot's name (false: all), the most to pay in gold,
   upBest = false, -- and only the biggest upgrade in each slot
-  profitable = false } -- Crafts: only recipes that make a profit with a batch
+  profitable = false, -- Crafts: only recipes that make a profit with a batch
+  skillUps = false } -- and only recipes that can still give a skill point to whoever crafts them
 -- Kept per character in ProfitCharDB.window, so the window opens as it was left; the filter by its key.
 local SAVED = { "profession", "sellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft",
-  "tab", "sorts", "upSlot", "upMaxGold", "upBest", "profitable" }
+  "tab", "sorts", "upSlot", "upMaxGold", "upBest", "profitable", "skillUps" }
 local function SaveState()
   local saved = { filter = FILTERS[state.filter][1] }
   for _, key in ipairs(SAVED) do saved[key] = state[key] end
@@ -109,6 +110,8 @@ function Money(copper, colorSign)
 end
 
 local function UpgradesTab() return state.tab == "upgrades" end
+-- Skill colors that can still give a skill point (ns.Color).
+local SKILL_UP = { orange = true, yellow = true, green = true }
 local function DisenchantMode() return not UpgradesTab() and FILTERS[state.filter][1] == "disenchant" end
 -- Whether the list is auction house items (one each) instead of recipes.
 local function ItemList() return UpgradesTab() or DisenchantMode() end
@@ -466,6 +469,8 @@ function Update()
   window.scanButton:SetShown(not items)
   window.profitable:SetShown(not items)
   window.profitable:SetChecked(state.profitable)
+  window.skillUps:SetShown(not items)
+  window.skillUps:SetChecked(state.skillUps)
   window.scanButton:SetEnabled(searched ~= nil or ns.CanScanMaterials())
   window.scanButton:SetText(searched and string.format("Stop (%d/%d)", searched, total) or "Scan materials")
   for _, header in ipairs(window.headers) do header:SetText(HeaderText(header.col)) end
@@ -514,12 +519,18 @@ function Update()
     if profession == "main" then profession = ns.MainProfessions(filter[1] == "characters") end
     list = ns.Rank(filter[1], profession, state.search, state.sellTo, BatchSpec())
     for _, e in ipairs(list) do e.yellow = e.recipe.y end
-    -- Profitable only: recipes with a batch (one the listed materials can make) that makes a profit.
-    if state.profitable then
+    -- Profitable only: recipes with a batch (one the listed materials can make) that makes a profit. Skill-ups
+    -- only: orange, yellow or green for whoever crafts it (you, or the character named in Skill).
+    if state.profitable or state.skillUps then
       local shown = {}
       hidden = 0
       for _, e in ipairs(list) do
-        if e.crafts and e.profit and e.profit > 0 then table.insert(shown, e) else hidden = hidden + 1 end
+        if (not state.profitable or e.crafts and e.profit and e.profit > 0)
+          and (not state.skillUps or SKILL_UP[e.color]) then
+          table.insert(shown, e)
+        else
+          hidden = hidden + 1
+        end
       end
       list = shown
     end
@@ -570,13 +581,13 @@ function Update()
     window.status:SetText(string.format("%d recipes, %d with a batch %s %s%s. " ..
       "|cffff4040>%d|r: it takes more crafts; |cffff4040-|r: it can't (select it for why).%s", #list, #list - without,
       state.batchMode == "spend" and "for" or "making", ns.FormatMoney(math.floor(state.amount * 10000 + 0.5)),
-      hidden and string.format(" (%d more hidden: not profitable)", hidden) or "", ns.MAX_CRAFTS, craftLabel))
+      hidden and string.format(" (%d more hidden by the checks)", hidden) or "", ns.MAX_CRAFTS, craftLabel))
   else
     local without = 0
     for _, e in ipairs(list) do if not e.crafts then without = without + 1 end end
     window.status:SetText(string.format("%d recipes, %d fully priced%s%s. Colors show your skill-up chance%s. " ..
       "Data build %s.%s", #list, priced, without > 0 and string.format(", %d without the materials listed for %d crafts",
-      without, state.crafts) or "", hidden and string.format(" (%d more hidden: not profitable)", hidden) or "",
+      without, state.crafts) or "", hidden and string.format(" (%d more hidden by the checks)", hidden) or "",
       state.sellTo == "auction" and "; \"v\" = sells for less than vendor value"
       or state.sellTo == "safe" and "; Safe counts the AH only for items that sell fast at a normal price"
       or "", ns.DataBuild or "?", craftLabel))
@@ -1027,6 +1038,20 @@ local function CreateWindow()
   Tip(profitable, "Only recipes that make a profit, with a batch the auctions in your last scan have the " ..
     "materials for.")
   f.profitable = profitable
+
+  local skillUps = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+  skillUps:SetSize(24, 24)
+  skillUps:SetPoint("LEFT", profitableLabel, "RIGHT", 8, -1)
+  local skillUpsLabel = skillUps:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  skillUpsLabel:SetPoint("LEFT", skillUps, "RIGHT", 0, 1)
+  skillUpsLabel:SetText("Skill-ups only")
+  skillUps:SetScript("OnClick", function(self)
+    state.skillUps, state.offset = self:GetChecked() and true or false, 0
+    Update()
+  end)
+  Tip(skillUps, "Only recipes that can still give a skill point (orange, yellow or green) to whoever crafts them: " ..
+    "you, or with Known by my characters, the character in Skill. With Profitable only, the ones that pay to level.")
+  f.skillUps = skillUps
 
   local options = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   options:SetSize(80, 22)

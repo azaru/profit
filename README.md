@@ -84,7 +84,9 @@ In game, after an Auctionator scan:
   A batch never needs more of a material than your last scan listed: Gold to spend stops there, Gold to earn
   and Crafts get no batch ("-" in the batch columns; the details say how many crafts the listed materials
   allow). **Profitable only** (bottom bar) hides the recipes without a batch or a profit, so with **Sell: Safe**
-  it lists the low-risk crafts you can make now. Materials cost what buying that many would. Profit,
+  it lists the low-risk crafts you can make now. **Skill-ups only** keeps the recipes that are orange, yellow
+  or green for whoever crafts them (with Known by my characters, the character named in Skill), so with
+  Profitable only it shows what levels each character at a profit. Materials cost what buying that many would. Profit,
   Cost, Sells for and Disenchant are for the whole batch (titled "Profit x20" or "Profit total"), or per
   craft ("Profit each"): right-click a column's title to switch it. Each batch mode remembers its own choice
   (in `ProfitCharDB.window.perCraft`); by default Cost is per craft with Gold to spend and Profit per craft
