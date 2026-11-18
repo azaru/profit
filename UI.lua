@@ -12,9 +12,7 @@ local ROWS, ROW_HEIGHT = 18, 18
 -- to enchanters.
 local FILTERS = {
   { "favorites", "Favorites" }, { "known", "Known only" }, { "characters", "Known by my characters" },
-  { "trainable", "Known + trainable" },
-  { "available", "Known + available" },
-  { "mine", "Known + learnable" }, { "all", "All recipes" }, { "disenchant", "Disenchant from AH" },
+  { "available", "Known + available" }, { "all", "All recipes" }, { "disenchant", "Disenchant from AH" },
 }
 local DEFAULT_FILTER = 2 -- Known only (saved by key, so the order can change)
 -- Where crafted items are sold, for revenue and profit (see ns.Evaluate).
@@ -98,7 +96,9 @@ local function LoadState()
   local saved = ProfitCharDB.window
   if not saved then return end
   for _, key in ipairs(SAVED) do if saved[key] ~= nil then state[key] = saved[key] end end
-  for i, filter in ipairs(FILTERS) do if filter[1] == saved.filter then state.filter = i end end
+  -- "trainable" and "mine" (Known + learnable) were merged into "available".
+  local key = (saved.filter == "trainable" or saved.filter == "mine") and "available" or saved.filter
+  for i, filter in ipairs(FILTERS) do if filter[1] == key then state.filter = i end end
 end
 local rows, window, Update = {}
 

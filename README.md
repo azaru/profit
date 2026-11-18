@@ -28,9 +28,9 @@ In game, after an Auctionator scan:
 
 - `/prof`: opens the window. Dropdowns pick the filter (Known only, the default / Known by my characters,
   which adds recipes your other characters on this realm and faction know, with their name in the Skill column
-  and their skill for its color / Known + trainable, which leaves out recipes only learned from patterns / Known + available, which adds patterns
-  you can learn now that a vendor sells or that were in Auctionator's latest full scan / Known + learnable / All
-  recipes) and the profession (all, your main professions, i.e. the primary
+  and their skill for its color / Known + available, which adds what you can get now in your professions at any
+  skill: recipes a trainer teaches and patterns a vendor sells or that were in Auctionator's latest full scan, in
+  red until your skill is enough (Skill-ups only leaves those out) / All recipes) and the profession (all, your main professions, i.e. the primary
   ones you have, or one profession); click a column to sort and a recipe for its breakdown;
   clicking a recipe you know also opens it in your profession window. The Skill column shows
   where an unlearned recipe comes from (trainer, pattern or both; a pattern names where it comes from when
