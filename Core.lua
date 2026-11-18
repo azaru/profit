@@ -1011,7 +1011,7 @@ end
 
 -- `crafts` crafts of a recipe made as one batch, making materials where that's cheaper for the
 -- amount needed (see Plan), or in "goldh" mode where that gives more gold per hour for the batch,
--- at the most one craft can sell for (PlanRevenue): { cost, seconds, auction, vendor, short, nodes }. auction and vendor list
+-- at the least one craft sells for (PlanRevenue): { cost, seconds, auction, vendor, short, nodes }. auction and vendor list
 -- { itemID, count } to buy, in the order first needed; short lists auction materials needing more
 -- than were listed, as { itemID, count, listed }; nodes has Plan's tree for each material, in order. seconds counts every cast (the recipe's and the
 -- materials') plus SwitchSeconds() for each recipe used. cost or seconds is nil when a price or a
@@ -1045,20 +1045,26 @@ local function BuildBatch(spellID, crafts, lambda)
   end
   return { cost = cost, seconds = seconds, auction = auction, vendor = vendor, short = short, nodes = nodes }
 end
--- What one craft sells for at best, the auction house after the cut or a vendor, for "goldh" to plan with: the same
--- whichever Sell is chosen, so Sell changes only what a batch is sold for, never how its materials are made.
-local function PlanRevenue(spellID)
+-- What one craft of a batch of `crafts` sells for at the least, for "goldh" to plan with: the suggested price after
+-- the cut (the lowest any Sell counts on the auction house) or a vendor's, and nothing when Sell: Safe would count
+-- neither (it doesn't sell fast and vendors don't buy it). The same whichever Sell is chosen, so Sell changes only what
+-- a batch is sold for, never how its materials are made. At the least, because a faster, dearer plan that pays more per
+-- hour at one price pays more at any higher one: so whatever Sell is chosen, "goldh" never gives less gold per hour
+-- than "cheapest".
+local function PlanRevenue(spellID, crafts)
   local r = ns.Recipes[spellID]
   if not r.m then return nil end
-  local price, item = AuctionPrice(r.m[1]), ns.Items[r.m[1]]
-  local ah = price and price * r.m[2] * (1 - AH_CUT)
-  local vendor = item and item.v > 0 and item.v * r.m[2]
-  return (ah or vendor) and math.max(ah or 0, vendor or 0)
+  local itemID, count = r.m[1], r.m[2]
+  local suggest, item = ns.SuggestedPrice(itemID), ns.Items[itemID]
+  local ah = suggest and suggest.price * count * (1 - AH_CUT)
+  local vendor = item and item.v > 0 and item.v * count
+  if not vendor and not SafePrice(itemID, AuctionPrice(itemID), count * crafts) then return 0 end
+  return (ah or vendor) and math.min(ah or vendor, vendor or ah)
 end
 function ns.Batch(spellID, crafts)
   local batch = BuildBatch(spellID, crafts, 0)
   -- "goldh": charge time at the batch's rate and re-plan while the rate improves.
-  local revenue = ns.CraftMode() == "goldh" and PlanRevenue(spellID)
+  local revenue = ns.CraftMode() == "goldh" and PlanRevenue(spellID, crafts)
   if revenue and batch.cost and batch.seconds and batch.seconds > 0 then
     local rate = (revenue * crafts - batch.cost) / batch.seconds
     for _ = 1, 5 do
