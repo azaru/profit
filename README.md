@@ -53,6 +53,9 @@ In game, after an Auctionator scan:
   craft sold on the auction house, the details say what's left if it doesn't sell: its vendor price, less the
   deposit (2.5% of the vendor price an hour, for Auctionator's auction duration: its 12, 24 and 48 hour
   settings are 2, 8 and 24 hours on this client).
+  With AHledger, the details also say how long to post for: the shortest duration that runs through enough of
+  the evening (19:00-01:00 realm time, `GetGameTime`), 2 hours of it for fast sellers (green Stock) and 4 for
+  steady ones (white), since each hour costs the same deposit; for slower ones, to post fewer or vendor it.
   With Journalator installed, the details also show your own last sale of the crafted item and your last
   auction of it that came back (expired or cancelled), with their prices, over 90 days on this realm and faction.
   Journalator's logs don't price a return, so it's the posting it came from (`Journalator.Archiving.GetRange`,

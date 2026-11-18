@@ -219,11 +219,40 @@ end
 -- duration, else the middle one). Auctionator labels its durations 12, 24 and 48 hours, but this client's auction
 -- house runs them for 2, 8 and 24, and charges 2.5% of the vendor price an hour (checked in game).
 local DURATIONS = { [12] = 2, [24] = 8, [48] = 24 } -- Auctionator's setting -> hours in game
-local function Deposit(itemID, count)
-  local ok, setting = pcall(function() return Auctionator.Config.Get(Auctionator.Config.Options.AUCTION_DURATION) end)
-  local hours = ok and DURATIONS[setting] or 8
+local function Deposit(itemID, count, hours)
+  if not hours then
+    local ok, setting = pcall(function() return Auctionator.Config.Get(Auctionator.Config.Options.AUCTION_DURATION) end)
+    hours = ok and DURATIONS[setting] or 8
+  end
   local item = ns.Items[itemID]
   return item and math.floor(item.v * count * 0.025 * hours), hours
+end
+
+-- The evening in realm time, when most players are on: an auction that runs through it meets the most buyers. The
+-- deposit is the same for every hour, so the best duration is the shortest that covers enough of an evening.
+local EVENING, EVENING_HOURS = 19, 6
+local function EveningOverlap(hour, hours)
+  local n = 0
+  for k = -1, 1 do
+    local from = EVENING + 24 * k
+    n = n + math.max(0, math.min(hour + hours, from + EVENING_HOURS) - math.max(hour, from))
+  end
+  return n
+end
+-- Hours to post for at `hour` (realm time, with fractions) for an item at Stock tier `tier`: the shortest duration
+-- that runs through 2 hours of an evening for fast sellers, 4 for steady ones. nil for slow ones: none is safe.
+function ns.PostHours(hour, tier)
+  local need = tier == 1 and 2 or tier == 2 and 4
+  if not need then return nil end
+  for _, hours in ipairs({ 2, 8, 24 }) do
+    if EveningOverlap(hour, hours) >= need then return hours end
+  end
+end
+local function RealmHour()
+  local h, m
+  if GetGameTime then h, m = GetGameTime() end
+  if not h then local t = date("*t"); h, m = t.hour, t.min end
+  return h + m / 60
 end
 
 -- Your latest sale and return of each item over 90 days on this realm and faction, from Journalator's logs, by
@@ -1598,11 +1627,14 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     end
     add("Materials: %s", FormatMoney(batch.cost))
     -- What's left if it doesn't sell on the auction house: vendor it, and the deposit is lost.
+    -- For the duration "Post for" recommends below, so both lines name one deposit.
+    local postPace = sellTo ~= "vendor" and ns.Pace(r.m[1], r.m[2] * crafts)
+    local postHours = postPace and ns.PostHours(RealmHour(), ns.PaceTier(postPace.days))
     if e.soldTo == "auction" and batch.cost then
-      local deposit, hours = Deposit(r.m[1], r.m[2] * crafts)
+      local deposit, hours = Deposit(r.m[1], r.m[2] * crafts, postHours)
       add("If it doesn't sell: %s%s, profit %s%s", e.vendorValue and ("vendor it for " .. FormatMoney(e.vendorValue * crafts))
-        or "it can't be vendored", deposit and string.format(", lose the %s deposit (%d h)", FormatMoney(deposit), hours)
-        or "", signed((e.vendorValue or 0) * crafts - (deposit or 0) - batch.cost),
+        or "it can't be vendored", deposit and deposit > 0 and string.format(", lose the %s deposit (%d h)",
+        FormatMoney(deposit), hours) or "", signed((e.vendorValue or 0) * crafts - (deposit or 0) - batch.cost),
         deposit and "" or string.format(", less the deposit (%d h)", hours))
     end
 
@@ -1628,6 +1660,27 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         and "never sells" or string.format("%.1f days", pace.days), pace.yours, ns.PaceNames[tier],
         e.overUsual and " at its usual price" or "", pace.listed, pace.perDay >= 10
         and string.format("%d", pace.perDay) or string.format("%.1f", pace.perDay))
+      -- How long to post for, so the deposit pays for hours with buyers. Not when vendors pay more.
+      local count, now = r.m[2] * crafts, RealmHour()
+      local dayDeposit = Deposit(r.m[1], count, 24)
+      if dayDeposit and not (suggest and suggest.vendor) then
+        if dayDeposit == 0 then
+          add("Post for 24 h: no deposit to lose, vendors don't buy it")
+        elseif postHours then
+          local ends = (now + postHours) % 24
+          add("Post for %d h now, until %s%02d:%02d, to run through the evening (%02d:00-%02d:00 realm time): deposit %s",
+            postHours, now + postHours >= 24 and "tomorrow " or "", math.floor(ends), math.floor(ends % 1 * 60), EVENING,
+            (EVENING + EVENING_HOURS) % 24,
+            FormatMoney((Deposit(r.m[1], count, postHours))))
+          if tier == 1 and postHours == 24 then
+            add("  |cffa0a0a0or wait until %02d:00 and post for 2 h: deposit %s|r", EVENING,
+              FormatMoney((Deposit(r.m[1], count, 2))))
+          end
+        else
+          add("|cffffd100No duration is likely to sell all of it:|r post fewer, or vendor it (24 h deposit: %s)",
+            FormatMoney(dayDeposit))
+        end
+      end
     end
     if usual then
       add("Usual price: %s (median over %d days)%s", FormatMoney(usual), days,
@@ -1845,6 +1898,7 @@ local API_FEATURES = {
   { "Disenchant deals (AH search)", { "Auctionator", "Auctionator.API.v1.MultiSearchExact" }, optional = true },
   { "Pattern last seen", { "Auctionator", "Auctionator.API.v1.GetAuctionAgeByItemID" }, optional = true },
   { "Stock column", { "AHledger", "AHledgerAPI.GetPrice" }, optional = true, integration = "AHledger" },
+  { "Posting duration (realm time)", { "GetGameTime", "GetGameTime" }, optional = true },
   { "Your last sale and return", { "Journalator logs", "Journalator.Archiving.GetRange" }, optional = true,
     integration = "Journalator" },
   { "Trainer levels and fees", { "SkillUp Forever", "SkillUpForever.API.RecipeRequirement" }, optional = true,
