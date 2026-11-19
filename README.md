@@ -67,7 +67,10 @@ In game, after an Auctionator scan:
   With Journalator installed, the details also show your own last sale of the crafted item and your last
   auction of it that came back (expired or cancelled), with their prices, over 90 days on this realm and faction.
   Journalator's logs don't price a return, so it's the posting it came from (`Journalator.Archiving.GetRange`,
-  not part of Journalator's API, so it may break with a Journalator update).
+  not part of Journalator's API, so it may break with a Journalator update). Under each material bought on the
+  auction house, the details say what you paid for it on average over 90 days (Journalator's buyer invoices, any
+  of your characters on the realm and faction), how many and the latest price, and with AHledger its usual price
+  and how far today's is from it, to tell a cheap moment from a dear one.
   The details suggest a price to list at (`ns.SuggestedPrice`), the one Sell: Safe counts: 1c under the cheapest
   auction, capped at AHledger's price (the usual one, or as set for Sell: Safe) and at 1c under your last return
   from Journalator when that's under 7 days old (unless you sold at that price since); "vendor it" when that
