@@ -1,6 +1,7 @@
--- Profit patch: the route's header also says what its reagents and fees cost on average, after "Needs X, sells back
--- Y" (which buys the crafts that finish the route 95% sure). The same money (ns.PlanMoney), with each step's crafts
--- at what its points take on average: 1 / chance each. Appended to UI/Route.lua by tools/patch_skillup.py.
+-- Profit patch: the route's header also says what it costs on average, after "Needs X, sells back Y" (which buys the
+-- crafts that finish the route 95% sure): the same money (ns.PlanMoney), reagents and fees less what the crafts sell
+-- for, with each step's crafts at what its points take on average, 1 / chance each. Net, as the route ranks recipes
+-- (a recipe's cost less its sale value). Appended to UI/Route.lua by tools/patch_skillup.py.
 do
 	local Model = ns.Model
 	-- The crafts a step's points take on average, nil when a point can't be gained.
@@ -31,7 +32,8 @@ do
 		end
 		local ok, money = pcall(ns.PlanMoney, setmetatable({ crafts = crafts }, { __index = plan }))
 		if ok and money then
-			page.MoneyText:SetText(page.MoneyText:GetText() .. ", " .. Money(math.floor(money.buy + money.fees + 0.5)) .. " on average")
+			local net = math.floor(money.buy + money.fees - money.sells + 0.5)
+			page.MoneyText:SetText(page.MoneyText:GetText() .. ", net " .. Money(net) .. " on average")
 		end
 	end
 end
