@@ -63,11 +63,14 @@ end
 
 local ROUTE_RECIPES = 25 -- the most recipes of a route SkillUp's API gives
 
+-- The routes crossed into steps, in order: { profession, from, to, what ("15x Brown Linen Robe"), train (learn it
+-- first), details (lines under it: what to make first, what disenchanting gives, what Enchanting uses) }; then
+-- the notes for after the list, and where each route ends.
 local function Cross(ench, craft)
   local E, C = ench.recipes, craft.recipes
   local eSkill, eEnd = ench.rank, #E > 0 and E[#E].toRank or ench.rank
   local cStart, cEnd = craft.rank, #C > 0 and C[#C].toRank or craft.rank
-  local stock, lines, inRoute = {}, {}, {}
+  local stock, steps, notes, inRoute = {}, {}, {}, {}
   for _, step in ipairs(E) do inRoute[step.spellID] = true end
   for _, step in ipairs(C) do inRoute[step.spellID] = true end
   local i, j = 1, 1
@@ -93,10 +96,10 @@ local function Cross(ench, craft)
       end
     end
     local step = craftFirst and c or e
-    local train = step.learned == false and " (train it first)" or ""
     local made = MadeFirst(step, inRoute)
-    local text = string.format("%s %d-%d: %scraft %d %s%s", craftFirst and craft.name or "Enchanting", step.fromRank,
-      step.toRank, made ~= "" and ("craft " .. made .. ", then ") or "", step.count, Name(step.spellID, step.name), train)
+    local row = { profession = craftFirst and craft.name or "Enchanting", from = step.fromRank, to = step.toRank,
+      what = step.count .. "x " .. Name(step.spellID, step.name), train = step.learned == false, details = {} }
+    if made ~= "" then table.insert(row.details, "first craft " .. made) end
     if craftFirst then
       local yield = Disenchants(c, eSkill)
       if yield then
@@ -105,7 +108,7 @@ local function Cross(ench, craft)
           gives[itemID] = n * c.count
           stock[itemID] = (stock[itemID] or 0) + n * c.count
         end
-        text = text .. ", then disenchant them: ~" .. List(gives)
+        table.insert(row.details, "disenchant them: ~" .. List(gives))
       end
       j = j + 1
     else
@@ -120,23 +123,23 @@ local function Cross(ench, craft)
           table.insert(parts, need .. " " .. ns.ItemName(itemID))
         end
       end
-      if #parts > 0 then text = text .. ": uses " .. table.concat(parts, ", ") end
+      if #parts > 0 then table.insert(row.details, "uses " .. table.concat(parts, ", ")) end
       eSkill = e.toRank
       i = i + 1
     end
-    table.insert(lines, text)
+    table.insert(steps, row)
   end
   local left = List(stock)
-  if left ~= "" then table.insert(lines, "Left over from disenchanting: ~" .. left .. " (sell or keep)") end
+  if left ~= "" then table.insert(notes, "Left over from disenchanting: ~" .. left .. " (sell or keep)") end
   if #E >= ROUTE_RECIPES or #C >= ROUTE_RECIPES then
-    table.insert(lines, string.format("SkillUp Forever gives the first %d recipes of a route: type /prof path again " ..
+    table.insert(notes, string.format("SkillUp Forever gives the first %d recipes of a route: type /prof path again " ..
       "once you're past these.", ROUTE_RECIPES))
   end
-  return lines, cEnd, eEnd
+  return steps, notes, cEnd, eEnd
 end
 
--- The step-by-step text, or nil and why not.
-function ns.PathText()
+-- The path, { title, steps, notes } (see Cross), or nil and why not.
+function ns.Path()
   if not (ns.Uses("SkillUpForever") and SkillUpForever.API.Professions) then
     return nil, "Profit: /prof path needs SkillUp Forever, which plans each profession's route."
   end
@@ -156,14 +159,94 @@ function ns.PathText()
   if not (ench and craft) then
     return nil, "Profit: /prof path is for a character with Enchanting and a profession that crafts gear."
   end
-  local lines, cEnd, eEnd = Cross(ench, craft)
-  local header = string.format("%s %d to %d and Enchanting %d to %d, SkillUp Forever's routes to the targets set on " ..
-    "its route page. Not counting what you hold.", craft.name, craft.rank, cEnd, ench.rank, eEnd)
-  return header .. "\n\n" .. table.concat(lines, "\n")
+  local steps, notes, cEnd, eEnd = Cross(ench, craft)
+  return { title = string.format("%s %d to %d, Enchanting %d to %d", craft.name, craft.rank, cEnd, ench.rank, eEnd),
+    steps = steps, notes = notes }
 end
 
+-- The path's window: one row per step, the profession, its skill range and what to craft, with the details under
+-- it in grey.
+local COLORS = { Enchanting = "|cffb48cff" }
+local window
 function ns.ShowPath()
-  local text, why = ns.PathText()
-  if not text then print(why) return end
-  ns.ShowText("Profit: leveling path", "Recomputed with today's prices each time you type /prof path.", text)
+  local path, why = ns.Path()
+  if not path then print(why) return end
+  if not window then
+    local f = CreateFrame("Frame", "ProfitPathWindow", UIParent, "BasicFrameTemplateWithInset")
+    f:SetSize(620, 460)
+    f:SetPoint("CENTER")
+    f:SetFrameStrata("DIALOG")
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    table.insert(UISpecialFrames, "ProfitPathWindow")
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    f.title:SetPoint("TOP", 0, -5)
+    f.help = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    f.help:SetPoint("TOPLEFT", 14, -32)
+    f.help:SetPoint("TOPRIGHT", -14, -32)
+    f.help:SetJustifyH("LEFT")
+    f.help:SetText("SkillUp Forever's routes to the targets on its route page, crossed by Profit with today's " ..
+      "prices each time you type /prof path. Not counting what you hold.")
+    local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 14, -62)
+    scroll:SetPoint("BOTTOMRIGHT", -34, 14)
+    f.content = CreateFrame("Frame", nil, scroll)
+    f.content:SetSize(560, 1)
+    scroll:SetScrollChild(f.content)
+    f.rows = {}
+    window = f
+  end
+  local content, y = window.content, 0
+  local function Row(k)
+    local row = window.rows[k]
+    if not row then
+      row = {}
+      for _, key in ipairs({ "profession", "range", "text" }) do
+        row[key] = content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        row[key]:SetJustifyH("LEFT")
+        row[key]:SetJustifyV("TOP")
+      end
+      row.range:SetWidth(60)
+      window.rows[k] = row
+    end
+    for _, key in ipairs({ "profession", "range", "text" }) do
+      row[key]:ClearAllPoints()
+      row[key]:Show()
+    end
+    return row
+  end
+  local k = 0
+  for _, step in ipairs(path.steps) do
+    k = k + 1
+    local row = Row(k)
+    row.profession:SetPoint("TOPLEFT", 0, -y)
+    row.range:SetPoint("TOPLEFT", 100, -y)
+    row.text:SetPoint("TOPLEFT", 160, -y)
+    row.text:SetWidth(400)
+    row.profession:SetText((COLORS[step.profession] or "|cffffd100") .. step.profession .. "|r")
+    row.range:SetText(step.from .. "-" .. step.to)
+    local text = step.what .. (step.train and "  |cffff6060(train it first)|r" or "")
+    if #step.details > 0 then text = text .. "\n|cff9d9d9d" .. table.concat(step.details, "\n") .. "|r" end
+    row.text:SetText(text)
+    y = y + math.max(row.text:GetStringHeight(), row.profession:GetStringHeight()) + 8
+  end
+  for _, note in ipairs(path.notes) do
+    k = k + 1
+    local row = Row(k)
+    row.profession:SetText("")
+    row.range:SetText("")
+    row.text:SetPoint("TOPLEFT", 0, -y)
+    row.text:SetWidth(560)
+    row.text:SetText("|cffffd100" .. note .. "|r")
+    y = y + row.text:GetStringHeight() + 8
+  end
+  for extra = k + 1, #window.rows do
+    for _, key in ipairs({ "profession", "range", "text" }) do window.rows[extra][key]:Hide() end
+  end
+  content:SetHeight(math.max(y, 1))
+  window.title:SetText("Profit: " .. path.title)
+  window:Show()
 end

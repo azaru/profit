@@ -155,7 +155,8 @@ In game, after an Auctionator scan:
   where you sell, sort and batch box are kept per character (`ProfitCharDB.window`).
 - `/prof top [count] [profession]`: most profitable known or learnable crafts, in chat
 - `/prof path`: for a character with Enchanting and a crafting profession, SkillUp Forever's two routes (to the
-  targets set on its route page) crossed into one step-by-step list: the other profession's crafts are
+  targets set on its route page) crossed into one step-by-step list, in a window with a row per step (profession, skill range, what to
+  craft, and the details under it in grey): the other profession's crafts are
   disenchanted once Enchanting can, Enchanting's steps say how much of each material comes from those
   disenchants and how much to buy, and what's left over is listed. Each step names the materials SkillUp's route
   makes for it first (`API.SubComponents`), and the list says so when SkillUp gave only the first 25 recipes of a
