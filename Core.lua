@@ -1462,27 +1462,50 @@ function ns.ItemDisplayName(itemID)
   return ns.ItemName(itemID)
 end
 
+-- Materials SkillUp Forever's Enchanting route still needs (more than you hold), as a set: its API's reagents for the
+-- route to the targets on its route page. Empty without SkillUp or an Enchanting route.
+local function RouteNeeds()
+  local needs = {}
+  if not (ns.Uses("SkillUpForever") and SkillUpForever.API.Professions) then return needs end
+  local ok, list = pcall(SkillUpForever.API.Professions, { steps = 1, recipes = 1 })
+  for _, entry in ipairs(ok and type(list) == "table" and list or {}) do
+    if entry.name == "Enchanting" then
+      for _, reagent in ipairs(entry.reagents or {}) do
+        if (reagent.need or 0) > (reagent.have or 0) then needs[reagent.itemID] = true end
+      end
+    end
+  end
+  return needs
+end
+
 -- Gear on the auction house worth more disenchanted than it costs, for an enchanter. Each row:
--- { key, itemID, name, cost (auction price), deValue, profit, skill }. Leaves out items needing
+-- { key, itemID, name, cost (auction price), deValue, profit, skill, gives }. gives: what it disenchants into, by
+-- name, in green what SkillUp Forever's Enchanting route still needs (RouteNeeds). Leaves out items needing
 -- more Enchanting skill than the character has; their count is the second value.
 function ns.DisenchantDeals(search)
   search = search and search ~= "" and search:lower() or nil
   local enchanting = ns.SkillLevel("Enchanting") or 0
-  local rows, tooHigh = {}, 0
+  local rows, tooHigh, needs = {}, 0, RouteNeeds()
   for _, itemID in ipairs((PricedItemIDs())) do
     local bracket, loading
     if SeenToday(itemID) then bracket, loading = FindBracket(itemID) end
     if loading then RequestItem(itemID) end
     local price = bracket and AuctionPrice(itemID)
-    local deValue = price and ns.DisenchantValue(itemID)
+    local deValue, outcomes
+    if price then deValue, outcomes = ns.DisenchantValue(itemID) end
     if deValue and deValue > price then
       local skill = ns.Disenchant[bracket].s
       local name = ns.ItemDisplayName(itemID)
       if skill and skill > enchanting then
         tooHigh = tooHigh + 1
       elseif not search or name:lower():find(search, 1, true) then
+        local gives = {}
+        for _, o in ipairs(outcomes) do
+          local mat = ItemName(o.itemID)
+          table.insert(gives, needs[o.itemID] and ("|cff40c040" .. mat .. "|r") or mat)
+        end
         table.insert(rows, { key = "item:" .. itemID, itemID = itemID, name = name, cost = price, deValue = deValue,
-          profit = deValue - price, skill = skill })
+          profit = deValue - price, skill = skill, gives = table.concat(gives, ", ") })
       end
     end
   end

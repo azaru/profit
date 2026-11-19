@@ -81,7 +81,9 @@ In game, after an Auctionator scan:
   the crafted item instead of selling it, using the expected value of its materials.
   Enchanters also get **Disenchant from AH**: gear Auctionator saw today (it keeps the prices of
   items no longer listed) that's worth more
-  disenchanted than it costs, leaving out items above your Enchanting skill. Clicking an item
+  disenchanted than it costs, leaving out items above your Enchanting skill. **Gives** lists what
+  each item disenchants into; with SkillUp Forever, the materials its Enchanting route still needs
+  (its API's reagents, more than you hold) are in green. Clicking an item
   with the auction house open searches for it through Auctionator.
   With Forever Leveling BiS installed, tabs
   under the window switch between **Crafts** (all of the above) and **Upgrades**: gear Auctionator saw today

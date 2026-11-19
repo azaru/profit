@@ -34,7 +34,8 @@ local PerHourText -- defined below; needs Money
 local MarginText -- defined below; needs Money
 local TimeText -- defined below
 -- key, title, width, justify, title in "Disenchant from AH" ("" hides the column). fit: shrink to
--- the widest value in the list (width is the most it takes), and give the rest to the "name" column;
+-- the widest value in the list (width is the most it takes; 0: as wide as it needs, out of the "name" column's room),
+-- and give the rest to the "name" column;
 -- text(e) is the cell's text. batch: money for the row's whole batch (Total), or per craft (right-click
 -- the title, see Each); the title says which, and sorting follows what's shown (e["t_" .. key]).
 local COLUMNS = {
@@ -55,6 +56,8 @@ local COLUMNS = {
   -- how long the batch takes (ns.Batch's seconds)
   { "seconds", "Time", 60, "RIGHT", "", fit = true, text = function(e) return TimeText(e) end },
   { "name", "Recipe", 120, "LEFT", "Item" },
+  -- what an item disenchants into (Disenchant from AH only), green what SkillUp Forever's Enchanting route still needs
+  { "gives", "", 0, "LEFT", "Gives", fit = true, text = function(e) return e.gives or "" end },
   { "yellow", "Skill", 110, "LEFT", "Skill" },
   { "cost", "Cost", 110, "RIGHT", "Buy for", fit = true, batch = true,
     text = function(e) return Money(Total(e, e.cost, "cost")) end },
@@ -364,7 +367,7 @@ local function ColumnWidths(list)
         measure:SetText(UpgradesTab() and (upgrade and upgrade[2] and upgrade[2](e) or "") or col.text(e))
         widest = math.max(widest, measure:GetStringWidth())
       end
-      widths[col[1]] = widest > 0 and math.min(col[3], math.ceil(widest) + 12) or 0
+      widths[col[1]] = widest > 0 and math.min(col[3] > 0 and col[3] or math.huge, math.ceil(widest) + 12) or 0
       spare = spare + col[3] - widths[col[1]]
     end
   end
@@ -404,6 +407,7 @@ local function SetRow(row, e)
     end
   elseif DisenchantMode() then
     row.cells.name:SetText(e.name)
+    row.cells.gives:SetText(e.gives)
     row.cells.yellow:SetText(e.skill or "?")
     row.cells.cost:SetText(Money(e.cost))
     row.cells.revenue:SetText(Money(e.deValue))
@@ -590,9 +594,10 @@ function Update()
       "of price.", #list, fromScan,
       hidden > 0 and string.format(" (%d more hidden by the filters)", hidden) or ""))
   elseif deMode then
-    window.status:SetText(string.format("%d items worth more disenchanted than their auction price, %s%s.", #list,
+    window.status:SetText(string.format("%d items worth more disenchanted than their auction price, %s%s.%s", #list,
       fromScan,
-      tooHigh > 0 and string.format(" (%d more need more Enchanting skill)", tooHigh) or ""))
+      tooHigh > 0 and string.format(" (%d more need more Enchanting skill)", tooHigh) or "",
+      ns.Uses("SkillUpForever") and " Gives: green, your SkillUp Forever Enchanting route still needs it." or ""))
   elseif #list == 0 and filter[1] == "favorites" then
     window.status:SetText("No favorites yet: point at a recipe and click the star on its left.")
   elseif #list == 0 and filter[1] ~= "all" and not hasSkills then
@@ -840,7 +845,7 @@ local function CreateWindow()
     local cx = 0
     for _, col in ipairs(COLUMNS) do
       local cell = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-      cell:SetSize(col[3] - 6, ROW_HEIGHT)
+      cell:SetSize(math.max(0, col[3] - 6), ROW_HEIGHT)
       cell:SetPoint("LEFT", cx, 0)
       cell:SetJustifyH(col[4])
       cell:SetWordWrap(false)
