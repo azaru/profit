@@ -38,9 +38,8 @@ the data pipeline and the recording workflow.
   `tools/zockify.py` scrapes Zockify's recipe tables for where recipes are learned.
   `tools/skillup_patch.lua` is a local patch for SkillUp Forever that counts disenchant value in its routes, through
   the global `ProfitAPI.DisenchantValue` in Core.lua; `tools/skillup_detailsbar_patch.lua` measures SkillUp's
-  thresholds bar again on the next frame, so it isn't hidden by mistake; `tools/skillup_rank_patch.lua` adds `/surank`:
-  SkillUp's route picks recipes by their average cost per point, as its Cheapest skill-up sort does, or by its own
-  95% safe count, and what a craft's time costs. `tools/patch_skillup.py`
+  thresholds bar again on the next frame, so it isn't hidden by mistake; `tools/skillup_rank_patch.lua` adds `/surank`,
+  which switches SkillUp's route between its own recipe choice and its Cheapest skill-up sort's order. `tools/patch_skillup.py`
   appends them again after a SkillUp update.
 
 ## Conventions
