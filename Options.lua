@@ -45,7 +45,7 @@ end
 
 local function Create()
   local p = CreateFrame("Frame", "ProfitOptionsPanel", UIParent, "BasicFrameTemplateWithInset")
-  p:SetSize(850, 752)
+  p:SetSize(850, 796)
   p:SetPoint("CENTER")
   p:SetFrameStrata("DIALOG")
   p:SetMovable(true)
@@ -244,11 +244,11 @@ local function Create()
   Text(p, "GameFontHighlight", "Master Chef ranks (Legacy)", 44)
   Help("Cooking crafts get a 10% chance per rank of an extra item, counted in their profit. Set it to see what " ..
     "the perk would earn before taking it, or to the ranks you have.")
-  local function ChefLabel() return ns.MasterChefRanks() == 0 and "None" or (ns.MasterChefRanks() .. " ranks") end
+  local function ChefLabel() return ns.MasterChefRanks() == 0 and "None" or (ns.MasterChefRanks() .. (ns.MasterChefRanks() == 1 and " rank" or " ranks")) end
   local chef
   chef = ns.CreateDropdown(p, "ProfitOptionsChefDropdown", 120, function()
     local choices = { { 0, "None" } }
-    for rank = 1, ns.MASTER_CHEF_RANKS do table.insert(choices, { rank, rank .. " ranks" }) end
+    for rank = 1, ns.MASTER_CHEF_RANKS do table.insert(choices, { rank, rank .. (rank == 1 and " rank" or " ranks") }) end
     return choices
   end, ns.MasterChefRanks, function(value)
     ProfitDB.masterChef = value > 0 and value or nil
@@ -257,6 +257,24 @@ local function Create()
   end)
   chef:SetPoint("TOPLEFT", 300 - chef.inset, y + 4)
   table.insert(refreshers, function() chef:Refresh(ChefLabel()) end)
+  y = y - 44
+
+  Text(p, "GameFontHighlight", "Bartering ranks (Legacy)", 44)
+  Help("Vendors charge 5% less per rank: counted in vendor materials and patterns. Set it to see what the perk " ..
+    "would save before taking it, or to the ranks you have.")
+  local function BarterLabel() return ns.BarteringRanks() == 0 and "None" or (ns.BarteringRanks() .. (ns.BarteringRanks() == 1 and " rank" or " ranks")) end
+  local barter
+  barter = ns.CreateDropdown(p, "ProfitOptionsBarterDropdown", 120, function()
+    local choices = { { 0, "None" } }
+    for rank = 1, ns.BARTERING_RANKS do table.insert(choices, { rank, rank .. (rank == 1 and " rank" or " ranks") }) end
+    return choices
+  end, ns.BarteringRanks, function(value)
+    ProfitDB.bartering = value > 0 and value or nil
+    barter:Refresh(BarterLabel())
+    ns.Refresh()
+  end)
+  barter:SetPoint("TOPLEFT", 300 - barter.inset, y + 4)
+  table.insert(refreshers, function() barter:Refresh(BarterLabel()) end)
   y = y - 44
 
   Section("Disenchanting", "all characters")

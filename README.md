@@ -134,7 +134,8 @@ In game, after an Auctionator scan:
   recipe" in Options changes it, saved as `ProfitDB.switchSeconds`). **Master Chef ranks** in Options (the Legacy
   perk: a cooking craft has a 10% chance per rank of an extra item, saved as `ProfitDB.masterChef`) counts the extra
   items in cooking recipes' revenue, profit and Gold/h (`ns.Yield`), to see what the perk would earn before taking
-  it. Cast
+  it; **Bartering ranks** (vendors 5% cheaper per rank, `ProfitDB.bartering`) lowers vendor materials and patterns.
+  Cast
   times come from the game's spell data. Auction materials for the batch cost what buying that many
   would: Profit keeps every auction of each material it sees (saved as `ProfitDB.market`, per realm and
   faction) and walks them cheapest first, so one cheap listing no longer sets the price of the whole

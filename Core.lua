@@ -350,12 +350,21 @@ function ns.VendorSupply(itemID)
   if (item and item.vl) or seen then return "limited" end
 end
 
--- Vendor materials cost their list price everywhere (reputation discounts aside); everything
+-- Bartering, a Legacy perk: vendors' gold prices 5% lower per rank (2 at most). Set in Options (ProfitDB.bartering),
+-- so its worth can be seen before taking it.
+ns.BARTERING_RANKS = 2
+function ns.BarteringRanks() return ProfitDB and ProfitDB.bartering or 0 end
+-- What a vendor charges for something listed at `copper`, with Bartering.
+local function VendorCost(copper)
+  return copper and math.floor(copper * (1 - 0.05 * ns.BarteringRanks()) + 0.5)
+end
+
+-- Vendor materials cost their list price everywhere (reputation discounts aside; Bartering counted); everything
 -- else is priced from the auction house. Returns price, "vendor" | "auction".
 local function BuyPrice(itemID)
   if ns.VendorSupply(itemID) == "unlimited" then
     local item, seen = ns.Items[itemID], Recorded("merchant", itemID)
-    return (item and item.b > 0 and item.b) or (seen and seen.price), "vendor"
+    return VendorCost((item and item.b > 0 and item.b) or (seen and seen.price)), "vendor"
   end
   return AuctionPrice(itemID), "auction"
 end
@@ -1904,7 +1913,7 @@ local function LearnCost(spellID)
     elseif source == "item" then
       for i = 1, #r.ri, 2 do
         local itemID = r.ri[i]
-        Consider(ns.VendorSupply(itemID) and ns.Items[itemID].b or AuctionPrice(itemID))
+        Consider(ns.VendorSupply(itemID) and VendorCost(ns.Items[itemID].b) or AuctionPrice(itemID))
       end
     end
   end
@@ -2240,8 +2249,8 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     elseif source == "item" then
       for i = 1, #r.ri, 2 do
         local itemID, supply = r.ri[i], ns.VendorSupply(r.ri[i])
-        local where = supply == "unlimited" and ("vendor " .. FormatMoney(ns.Items[itemID].b))
-          or supply == "limited" and ("vendor (limited) " .. FormatMoney(ns.Items[itemID].b))
+        local where = supply == "unlimited" and ("vendor " .. FormatMoney(VendorCost(ns.Items[itemID].b)))
+          or supply == "limited" and ("vendor (limited) " .. FormatMoney(VendorCost(ns.Items[itemID].b)))
           or AuctionWhere(itemID)
         add("%s: learn at skill %d, %s", ItemName(itemID), r.ri[i + 1], where)
       end
