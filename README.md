@@ -86,22 +86,25 @@ In game, after an Auctionator scan:
   (its API's reagents, more than you hold) are in green. Clicking an item
   with the auction house open searches for it through Auctionator.
   With Forever Leveling BiS installed, tabs
-  under the window switch between **Crafts** (all of the above) and **Upgrades**: gear Auctionator saw today
-  that BiS scores as an upgrade you can wear now, for your main spec over what you wear (its public
-  API, `ForeverLevelingBiS_API.GetGain`). **Gain** is that score, **%** the gain as a share of what it replaces
-  (as BiS's tooltip shows it; "-" for an empty slot), **Per gold** the gain for each gold of the price; point at an item for its tooltip, click it to search for it. BiS scores items with random
-  suffixes ("(random)") without one, so the suffix adds to the gain. **Slot**, **Max gold** and **Best per slot** (only
-  the biggest gain in each slot, two for rings and trinkets, of what the other filters leave) narrow the list (saved per character, like the rest of the window). **Crafted upgrades**
-  lists gear your characters craft that BiS scores as an upgrade for one of them: **For** whom, the **Crafter** (the
-  wearer first, then who knows the recipe, who still gets skill from it, the highest skill; colored by their skill;
-  only the wearer for items that bind on pickup), **Craft cost** and the **AH price** today. BiS only scores for
-  the character logged in, so each character's gains are scored a few seconds after it logs in and when its gear,
-  level or spec change, and kept account-wide (`craftedGains` in its `ProfitDB.characters` entry). **Known + available**
-  adds recipes a character can learn now (trainer or a pattern on sale, enough skill), and **Worth crafting** keeps
-  what gives the crafter skill, isn't on the auction house today, or costs less to craft than to buy. **Any armor
-  type** also lists armor lighter than the wearer's class wears: each item is scored with BiS's "Armor type: Class
-  type" off and on, switching its saved setting (`ForeverLevelingBiSDB.classArmorOnly`, not part of its API) for the
-  two calls and putting it back; the checkbox is hidden if that setting is gone. Each tab keeps its own sort.
+  under the window switch between **Crafts** (all of the above) and **Upgrades**: every way to upgrade your
+  characters' gear, buying it (gear Auctionator saw today) or crafting it, for each slot of each character. BiS
+  scores only for the character logged in (its public API, `ForeverLevelingBiS_API.GetGain`), so each character's
+  gains are scored a few seconds after it logs in, when its gear, level or spec change and when the tab is opened,
+  and kept account-wide (`gearGains` in its `ProfitDB.characters` entry); other characters' gains are as of their
+  last login, prices and crafters today's. **Gain** is BiS's score over what the character wears, **%** the gain as
+  a share of what it replaces ("-" for an empty slot), **Per gold** the gain for each gold of the **Price** (the
+  auction price, or what crafting it costs). **From** is "AH" or the crafter: the wearer first, then who knows
+  the recipe, who still gets skill from it, the highest skill; colored by their skill, "(learn)" when they have to
+  learn it; only the wearer for items that bind on pickup. Filters: the character, the slot, **Max gold**,
+  **Known + available** (recipes a character can learn now: trainer or a pattern on sale, enough skill), **Best per
+  slot** (the biggest gain, or the most per gold, in each character's slot; two different items for rings and
+  trinkets: the path to the best gear or the best value), **Cheapest way** (for an item you can buy or craft, only
+  the cheaper; crafting stays when it gives skill) and **Any armor type** (also armor lighter than the wearer's
+  class: each item is scored with BiS's "Armor type: Class type" off and on, switching its saved setting,
+  `ForeverLevelingBiSDB.classArmorOnly`, not part of its API, for the two calls and putting it back; hidden if
+  that setting is gone). BiS scores items with random suffixes ("(random)") without one, so the suffix adds to the
+  gain. Point at an item for its tooltip; click it to search for it on the auction house, or to open a recipe you
+  know. Filters are saved per character, like the rest of the window. Each tab keeps its own sort.
   The box at the top sets the batch for the whole list. With **Crafts**, every recipe gets that many
   crafts; with **Gold to spend**, each recipe gets as many crafts as its materials fit in that much gold;
   with **Gold to earn**, the fewest crafts that make that much profit (a **Crafts** column shows each

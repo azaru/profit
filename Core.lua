@@ -93,7 +93,7 @@ ns.Integrations = {
     end },
   { key = "SkillUpForever", name = "SkillUp Forever", features = "Trainer levels and fees Profit hasn't recorded, where classic patterns come from, and /prof path",
     installed = function() return SkillUpForever and SkillUpForever.API and SkillUpForever.API.RecipeRequirement end },
-  { key = "ForeverLevelingBiS", name = "Forever Leveling BiS", features = "The Upgrades and Crafted upgrades tabs",
+  { key = "ForeverLevelingBiS", name = "Forever Leveling BiS", features = "The Upgrades tab",
     installed = function()
       local api = ForeverLevelingBiS_API
       return type(api) == "table" and (api.version or 1) >= 2 and api.GetGain
@@ -1548,11 +1548,17 @@ function ns.DisenchantLines(itemID)
   return lines
 end
 
--- Upgrades from the auction house: how much Forever Leveling BiS scores an item over what the character
--- wears, for its main spec, through that addon's public API (ForeverLevelingBiS_API, version 2).
+-- Upgrades: the ways to upgrade each of your characters' gear, buying it on the auction house or crafting it, from
+-- Forever Leveling BiS's gains (its public API, ForeverLevelingBiS_API, version 2). BiS scores only for the character
+-- logged in, so each character's gains are kept in its entry (ns.AllCharacters): gearGains[itemID] = { gain, pct,
+-- lighter }, for gear seen on the auction house today and gear any of your characters makes or can learn to, scored
+-- a few seconds after login, when BiS says the gear, level or spec changed, and when the tab is opened; gearScanned
+-- is when. Other characters' gains are as of their last login; prices and crafters are today's.
+-- lighter: lighter armor than the character's class wears, which BiS's "Armor type: Class type" leaves out.
 function ns.UpgradesAvailable() return ns.Uses("ForeverLevelingBiS") end
 
 local MIN_GAIN = 0.05 -- the gain BiS's tooltips show as an upgrade
+local SKILL_UP = { orange = true, yellow = true, green = true }
 
 -- The gain as a share of what the item replaces, as BiS's tooltip shows it ("+6.1 (+8%)"): what it
 -- replaces scores the item's score less the gain. nil for an empty slot (nothing to compare with).
@@ -1579,101 +1585,6 @@ local function SuffixedItemIDs()
   end
   return ids
 end
-
--- Gear Auctionator has priced that's an upgrade the character can wear now. Each row: { key, itemID,
--- name, slot, cost (auction price), gain, perGold (gain per gold of price), suffix }. BiS scores an item
--- ID by its base stats, so for items with random suffixes the gain leaves out the suffix's stats.
--- Scoring every priced item is slow, so the rows are kept until prices, items or the gear change
--- (ns.ClearUpgrades); a search only filters them.
--- Each item is scored once for the gear it was scored against (GearKey): scoring makes the game load the
--- item's data and drop others', and rescoring every item on each redraw kept items loading, which redrew
--- the window again. New prices only rebuild the rows. gains[itemID] = { gain (false: not an upgrade the
--- character can wear), key }; an item BiS answers "loading" for keeps its last gain until it's scored.
-local upgradeRows, gains, notGear = nil, {}, {}
-function ns.ClearUpgrades() upgradeRows = nil end
-
--- What gains depend on: level, BiS's spec and weapon setup, and the worn gear.
-local function GearKey()
-  local ok, spec, setup = pcall(ForeverLevelingBiS_API.GetSpec)
-  local parts = { UnitLevel("player"), ok and tostring(spec) or "", ok and tostring(setup) or "" }
-  for slot = 1, 19 do parts[#parts + 1] = GetInventoryItemLink("player", slot) or "" end
-  return table.concat(parts, "|")
-end
-
-local function AllUpgrades()
-  local getGain, suffixed, key, rows = ForeverLevelingBiS_API.GetGain, SuffixedItemIDs(), GearKey(), {}
-  for _, itemID in ipairs((PricedItemIDs())) do
-    local scored = gains[itemID]
-    if not SeenToday(itemID) then
-      scored = nil
-    elseif not notGear[itemID] and not (scored and scored.key == key) then
-      local okInstant, _, _, _, _, _, class = pcall(GetItemInfoInstant, itemID)
-      if okInstant and class and class ~= ITEM_CLASS_WEAPON and class ~= ITEM_CLASS_ARMOR then
-        notGear[itemID] = true
-      else
-        local ok, gain, loading = pcall(getGain, itemID)
-        if ok and loading then
-          RequestItem(itemID)
-        elseif ok then
-          scored = { gain = gain or false, key = key, pct = gain and gain >= MIN_GAIN and GainPercent(itemID, gain) }
-          gains[itemID] = scored
-        end
-      end
-    end
-    local gain = not notGear[itemID] and scored and scored.gain
-    if gain and gain >= MIN_GAIN then
-      local price = AuctionPrice(itemID)
-      if price and price > 0 then
-        table.insert(rows, { key = "item:" .. itemID, itemID = itemID, name = ns.ItemDisplayName(itemID),
-          slot = SlotName(itemID), cost = price, gain = gain, pct = scored.pct, perGold = gain / price * 10000,
-          suffix = suffixed[itemID] })
-      end
-    end
-  end
-  return rows
-end
-
-function ns.Upgrades(search)
-  search = search and search ~= "" and search:lower() or nil
-  upgradeRows = upgradeRows or AllUpgrades()
-  local rows = {}
-  for _, e in ipairs(upgradeRows) do
-    if not search or e.name:lower():find(search, 1, true) then table.insert(rows, e) end
-  end
-  return rows
-end
-
--- Details of an item in Upgrades, as display lines.
-function ns.UpgradeLines(itemID)
-  local lines = {}
-  local function add(fmt, ...) table.insert(lines, string.format(fmt, ...)) end
-  local ok, gain = pcall(ForeverLevelingBiS_API.GetGain, itemID)
-  gain = ok and gain or nil
-  local price = AuctionPrice(itemID)
-  add("|cffffd100%s|r", ns.ItemDisplayName(itemID))
-  add("Slot: %s", SlotName(itemID))
-  add("Auction price: %s", FormatMoney(price))
-  local pct = gain and GainPercent(itemID, gain)
-  add("Gain over what you wear: %s", gain and (string.format("+%.1f", gain) ..
-    (pct and string.format(" (+%d%%)", math.floor(pct + 0.5)) or " (fills an empty slot)")) or "unknown")
-  if gain and price and price > 0 then add("Gain per gold: %.2f", gain / price * 10000) end
-  if SuffixedItemIDs()[itemID] then
-    add(" ")
-    add("It comes with random suffixes (\"of the Bear\"). The gain is without one, so the suffix adds to it; " ..
-      "the price is for any suffix, so check which one you buy.")
-  end
-  add(" ")
-  add("The gain is Forever Leveling BiS's score for your main spec; its tooltip compares the item with what " ..
-    "you wear. Click the item with the auction house open to search for it.")
-  return lines
-end
-
--- Crafted upgrades: gear your characters craft, or with `available` could learn to, that Forever Leveling BiS scores
--- as an upgrade for one of them. BiS scores only for the character logged in, so each character's gains are kept in
--- its entry (ns.AllCharacters): craftedGains[itemID] = { gain, pct, lighter }, scored a few seconds after login and
--- when BiS says the gear, level or spec changed; craftedScanned is when. Other characters' gains are as of their last
--- login. lighter: lighter armor than the character's class wears, which BiS's "Armor type: Class type" leaves out.
-local SKILL_UP = { orange = true, yellow = true, green = true }
 
 -- Whether a character at `skill` in the recipe's profession can learn it now: a trainer teaches it or its pattern is
 -- on sale, and the skill is enough (as LearnableNow).
@@ -1720,18 +1631,16 @@ local function Crafter(spellID, wearer, available, bop)
   return best
 end
 
-local crafted = { waiting = {} } -- queue: items still to score; next: the gains being scored; waiting: loading items
-
 -- Whether items are scored both ways for lighter armor: through BiS's own "Armor type: Class type" setting
 -- (ForeverLevelingBiSDB.classArmorOnly), which isn't part of its API, so only while it's there.
-function ns.CraftedArmorSwitch()
+function ns.UpgradeArmorSwitch()
   return type(ForeverLevelingBiSDB) == "table" and type(ForeverLevelingBiSDB.classArmorOnly) == "boolean"
 end
 
 -- BiS's gain for an item with any armor type, whether only lighter armor makes it one, and whether it's loading:
 -- scored with "Class type" off and on, the player's setting put back right after.
-local function CraftedGain(itemID)
-  if not ns.CraftedArmorSwitch() then
+local function GearGain(itemID)
+  if not ns.UpgradeArmorSwitch() then
     local ok, gain, loading = pcall(ForeverLevelingBiS_API.GetGain, itemID)
     return ok and gain, false, ok and loading
   end
@@ -1745,52 +1654,67 @@ local function CraftedGain(itemID)
   return ok and gain, ok and gain and okClass and classGain == nil, ok and loading
 end
 
-local function ScoreCrafted(itemID)
+-- queue: items still to score; next: the gains being scored; waiting: items scored once they load; total: queued.
+local scan = { waiting = {} }
+local notGear = {}
+
+local function ScoreGear(itemID)
+  if notGear[itemID] then return end
   local okInstant, _, _, _, _, _, class = pcall(GetItemInfoInstant, itemID)
-  if okInstant and class and class ~= ITEM_CLASS_WEAPON and class ~= ITEM_CLASS_ARMOR then return end
+  if okInstant and class and class ~= ITEM_CLASS_WEAPON and class ~= ITEM_CLASS_ARMOR then
+    notGear[itemID] = true
+    return
+  end
   local me = ns.AllCharacters()[ns.MyName()]
-  local gains = crafted.next or me and me.craftedGains
+  local gains = scan.next or me and me.gearGains
   if not gains then return end
-  local gain, lighter, loading = CraftedGain(itemID)
+  local gain, lighter, loading = GearGain(itemID)
   if loading then
-    crafted.waiting[itemID] = true
+    scan.waiting[itemID] = true
     if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemID) end
     return
   end
-  crafted.waiting[itemID] = nil
+  scan.waiting[itemID] = nil
   gains[itemID] = gain and gain >= MIN_GAIN and { gain, GainPercent(itemID, gain) or false, lighter or nil } or nil
 end
 
--- An item crafted upgrades waited for has loaded: score it.
-function ns.CraftedItemLoaded(itemID)
-  if not crafted.waiting[itemID] then return end
-  ScoreCrafted(itemID)
+-- An item the scan waited for has loaded: score it.
+function ns.UpgradeItemLoaded(itemID)
+  if not scan.waiting[itemID] then return end
+  ScoreGear(itemID)
   ns.Refresh()
 end
 
 local function ScanStep()
   local me = ns.AllCharacters()[ns.MyName()]
-  if not (crafted.queue and me) then crafted.queue, crafted.next = nil, nil return end
+  if not (scan.queue and me) then scan.queue, scan.next = nil, nil return end
   for _ = 1, 25 do -- a few items per frame: scoring makes the game load them
-    local itemID = table.remove(crafted.queue)
+    local itemID = table.remove(scan.queue)
     if not itemID then
-      me.craftedGains, me.craftedScanned, crafted.queue, crafted.next = crafted.next, time(), nil, nil
+      me.gearGains, me.gearScanned, scan.queue, scan.next = scan.next, time(), nil, nil
+      me.craftedGains, me.craftedScanned = nil, nil -- the tab's earlier version
       ns.Refresh()
       return
     end
-    ScoreCrafted(itemID)
+    ScoreGear(itemID)
   end
   C_Timer.After(0.1, ScanStep)
 end
 
--- Scores, for this character, the gear any of your characters makes or can learn to, five seconds from now (once
--- for several calls).
-function ns.ScanCraftedUpgrades()
-  if crafted.pending or not (ns.Uses("ForeverLevelingBiS") and ForeverLevelingBiS_API.GetGain) then return end
-  crafted.pending = true
-  C_Timer.After(5, function()
-    crafted.pending = false
-    local queue, characters = {}, ns.AllCharacters()
+-- Scores, for this character, the gear seen on the auction house today and the gear any of your characters makes or
+-- can learn to, `delay` seconds from now (5 by default; once for several calls).
+function ns.ScanUpgrades(delay)
+  if scan.pending or not (ns.Uses("ForeverLevelingBiS") and ForeverLevelingBiS_API.GetGain) then return end
+  scan.pending = true
+  C_Timer.After(delay or 5, function()
+    scan.pending = false
+    local queue, seen, characters = {}, {}, ns.AllCharacters()
+    local function Add(itemID)
+      if not (seen[itemID] or notGear[itemID]) then seen[itemID] = true table.insert(queue, itemID) end
+    end
+    for _, itemID in ipairs((PricedItemIDs())) do
+      if SeenToday(itemID) then Add(itemID) end
+    end
     for itemID, spellIDs in pairs(Makers()) do
       local found = false
       for _, spellID in ipairs(spellIDs) do
@@ -1802,78 +1726,106 @@ function ns.ScanCraftedUpgrades()
         end
         if found then break end
       end
-      if found then table.insert(queue, itemID) end
+      if found then Add(itemID) end
     end
-    local running = crafted.queue ~= nil
-    crafted.queue, crafted.next = queue, {}
+    local running = scan.queue ~= nil
+    scan.queue, scan.next, scan.total = queue, {}, #queue
     if not running then ScanStep() end
   end)
 end
 
--- The crafted upgrades for every character, each row { key, itemID, spellID, name, wearer, crafter, known (false:
--- learn it first), skill, color (the crafter's), bop, gain, pct, cost (one craft), price (on the auction house today),
--- worth, lighter }. worth: crafting gives the crafter skill, or the item isn't on the auction house today, or costs
--- less to craft than to buy. Lighter armor than the wearer's class only with `anyArmor`.
-function ns.CraftedUpgrades(search, available, anyArmor)
+-- The items the scan still has to score and how many it started with; nil when it isn't scanning.
+function ns.UpgradeScanProgress()
+  if scan.queue then return #scan.queue, scan.total end
+end
+
+-- The ways to upgrade your characters' gear: a row for each item that's an upgrade for one of them, from the auction
+-- house (on it today) and from a crafter (Crafter), so an item can have two. Each row: { key, itemID, name, slot,
+-- wearer, gain, pct, lighter, suffix, cost (auction price or one craft's cost; nil when unknown), perGold (gain per
+-- gold of it), source ("auction" or "craft"), and for a craft spellID, crafter, known (false: learn it first),
+-- skill, color, bop, and price (the auction price, when it's on the auction house too) }.
+-- opts: available (recipes your characters can learn now too), anyArmor (lighter armor than the wearer's class too),
+-- cheapest (where an item can be bought or crafted, only the cheaper way, but crafting stays when it gives skill).
+function ns.Upgrades(search, opts)
   search = search and search ~= "" and search:lower() or nil
-  local rows = {}
+  opts = opts or {}
+  local rows, suffixed = {}, SuffixedItemIDs()
   for wearer, entry in pairs(ns.AllCharacters()) do
-    for itemID, scored in pairs(entry.craftedGains or {}) do
+    for itemID, scored in pairs(entry.gearGains or {}) do
       local name = ns.ItemDisplayName(itemID)
-      if (not search or name:lower():find(search, 1, true)) and (anyArmor or not scored[3]) then
+      if (not search or name:lower():find(search, 1, true)) and (opts.anyArmor or not scored[3]) then
+        local function Row(source, cost)
+          return { key = "item:" .. itemID .. ":" .. wearer .. ":" .. source, itemID = itemID, name = name,
+            slot = SlotName(itemID), wearer = wearer, gain = scored[1], pct = scored[2] or nil, lighter = scored[3],
+            suffix = suffixed[itemID], cost = cost, perGold = cost and cost > 0 and scored[1] / cost * 10000 or nil,
+            source = source }
+        end
+        local price = SeenToday(itemID) and AuctionPrice(itemID) or nil
+        local buy = price and price > 0 and Row("auction", price) or nil
+        local craft
         local ok, bind = pcall(function() return select(14, GetItemInfo(itemID)) end)
         if not (ok and bind) then RequestItem(itemID) end
         local bop, best = ok and bind == 1, nil
         for _, spellID in ipairs(Makers()[itemID] or {}) do
-          local c = Crafter(spellID, wearer, available, bop)
+          local c = Crafter(spellID, wearer, opts.available, bop)
           if c and (not best or Before(c.order, best.order)) then best, c.spellID = c, spellID end
         end
         if best then
-          local cost = ns.Evaluate(best.spellID, "auction", 1).cost
-          local price = SeenToday(itemID) and AuctionPrice(itemID) or nil
-          table.insert(rows, { key = "item:" .. itemID .. ":" .. wearer, itemID = itemID, spellID = best.spellID,
-            name = name, wearer = wearer, crafter = best.name, known = best.known, skill = best.skill,
-            color = best.color, bop = bop, gain = scored[1], pct = scored[2] or nil, lighter = scored[3], cost = cost,
-            price = price,
-            worth = SKILL_UP[best.color] or not price or (cost ~= nil and cost < price) })
+          craft = Row("craft", ns.Evaluate(best.spellID, "auction", 1).cost)
+          craft.spellID, craft.crafter, craft.known, craft.skill, craft.color, craft.bop, craft.price =
+            best.spellID, best.name, best.known, best.skill, best.color, bop, price
         end
+        if opts.cheapest and buy and craft and not SKILL_UP[craft.color] then
+          if craft.cost and craft.cost < buy.cost then buy = nil else craft = nil end
+        end
+        if buy then table.insert(rows, buy) end
+        if craft then table.insert(rows, craft) end
       end
     end
   end
   return rows
 end
 
--- Details of a row in Crafted upgrades, as display lines.
-function ns.CraftedUpgradeLines(e)
+-- Details of a row in Upgrades, as display lines.
+function ns.UpgradeLines(e)
   local lines = {}
   local function add(fmt, ...) table.insert(lines, string.format(fmt, ...)) end
-  local recipe = ns.Recipes[e.spellID]
   add("|cffffd100%s|r", e.name)
-  add("Slot: %s", SlotName(e.itemID))
+  add("Slot: %s", e.slot)
   add("Gain for %s: +%.1f%s", e.wearer, e.gain,
     e.pct and string.format(" (+%d%%)", math.floor(e.pct + 0.5)) or " (fills an empty slot)")
-  add("Crafted by %s (%s %d)%s, with %s", e.crafter, recipe.p, e.skill, e.known and "" or " once they learn it",
-    recipe.n)
-  add("Craft cost: %s", FormatMoney(e.cost))
-  add("On the auction house today: %s", e.price and FormatMoney(e.price) or "no")
-  add(" ")
-  if SKILL_UP[e.color] then
-    add("It can still give %s a skill point (%s).", e.crafter, e.color)
+  if e.source == "auction" then
+    add("Buy it on the auction house: %s", FormatMoney(e.cost))
+  else
+    local recipe = ns.Recipes[e.spellID]
+    add("Crafted by %s (%s %d)%s, with %s", e.crafter, recipe.p, e.skill, e.known and "" or " once they learn it",
+      recipe.n)
+    add("Craft cost: %s", FormatMoney(e.cost))
+    add("On the auction house today: %s", e.price and FormatMoney(e.price) or "no")
+    if SKILL_UP[e.color] then add("It can still give %s a skill point (%s).", e.crafter, e.color) end
+    if e.price and e.cost and e.cost < e.price then
+      add("Crafting it saves %s over buying it.", FormatMoney(e.price - e.cost))
+    elseif e.price and e.cost then
+      add("Buying it costs %s less than crafting it.", FormatMoney(e.cost - e.price))
+    end
+    if e.bop then add("It binds when picked up, so %s has to craft it.", e.wearer) end
   end
-  if not e.price then
-    add("Not on the auction house today: crafting is the way to get it.")
-  elseif e.cost and e.cost < e.price then
-    add("Crafting it saves %s over buying it.", FormatMoney(e.price - e.cost))
-  elseif e.cost then
-    add("Buying it costs %s less than crafting it.", FormatMoney(e.cost - e.price))
-  end
-  if e.bop then add("It binds when picked up, so %s has to craft it.", e.wearer) end
+  if e.perGold then add("Gain per gold: %.2f", e.perGold) end
   if e.lighter then add("Lighter armor than %s's class wears.", e.wearer) end
-  local scanned = (ns.AllCharacters()[e.wearer] or {}).craftedScanned
+  if e.suffix and e.source == "auction" then
+    add(" ")
+    add("It comes with random suffixes (\"of the Bear\"). The gain is without one, so the suffix adds to it; " ..
+      "the price is for any suffix, so check which one you buy.")
+  end
+  local scanned = (ns.AllCharacters()[e.wearer] or {}).gearScanned
   add(" ")
   add("The gain is Forever Leveling BiS's score for %s's main spec over what they wore%s.", e.wearer,
     scanned and date(" on %d %b at %H:%M", scanned) or "")
-  if e.known and e.crafter == ns.MyName() then add("Click it to open the recipe.") end
+  if e.source == "auction" then
+    add("Click it with the auction house open to search for it.")
+  elseif e.known and e.crafter == ns.MyName() then
+    add("Click it to open the recipe.")
+  end
   return lines
 end
 
@@ -2341,11 +2293,7 @@ local API_FEATURES = {
   { "Patterns in quick scans", { "Auctionator scan event", "Auctionator.EventBus.Register",
     "Auctionator.IncrementalScan.Events.ScanComplete" }, optional = true },
   { "Upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain", "ForeverLevelingBiS_API.OnChanged",
-    "ForeverLevelingBiS_API.GetSpec", "ForeverLevelingBiS_API.ScoreItem", "GetInventoryItemLink", "UnitLevel" },
-    optional = true, integration = "ForeverLevelingBiS" },
-  { "Crafted upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain",
-    "ForeverLevelingBiS_API.OnChanged", "ForeverLevelingBiS_API.ScoreItem" }, optional = true,
-    integration = "ForeverLevelingBiS" },
+    "ForeverLevelingBiS_API.ScoreItem" }, optional = true, integration = "ForeverLevelingBiS" },
   { "Window tabs", { "panel tabs", "C_XMLUtil.GetTemplateInfo", "PanelTemplates_SetNumTabs", "PanelTemplates_SetTab" },
     { "Classic tabs", "PanelTemplates_SetNumTabs", "PanelTemplates_SetTab" }, optional = true },
   { "Shopping lists", { "Auctionator", "Auctionator.API.v1.CreateShoppingList", "Auctionator.API.v1.ConvertToSearchString" },
@@ -2490,7 +2438,7 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 frame:SetScript("OnEvent", function(_, event, itemID)
   if event == "GET_ITEM_INFO_RECEIVED" then
-    ns.CraftedItemLoaded(itemID)
+    ns.UpgradeItemLoaded(itemID)
     -- Only the first time: the game drops and reloads items, and each reload would redraw the window.
     if requested[itemID] == true then
       requested[itemID] = "loaded"
@@ -2502,9 +2450,9 @@ frame:SetScript("OnEvent", function(_, event, itemID)
     Auctionator.API.v1.RegisterForDBUpdate(addonName, function() ns.Refresh() end)
   end
   ns.WatchMarket()
-  -- Crafted upgrades: score this character's after login, and again when BiS says its gear, level or spec changed.
-  ns.ScanCraftedUpgrades()
+  -- Upgrades: score this character's after login, and again when BiS says its gear, level or spec changed.
+  ns.ScanUpgrades()
   if ns.Installed("ForeverLevelingBiS") and ForeverLevelingBiS_API.OnChanged then
-    ForeverLevelingBiS_API.OnChanged(ns.ScanCraftedUpgrades)
+    ForeverLevelingBiS_API.OnChanged(function() ns.ScanUpgrades() end)
   end
 end)

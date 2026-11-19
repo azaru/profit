@@ -69,51 +69,46 @@ local COLUMNS = {
 }
 local LIST_WIDTH = 0
 for _, c in ipairs(COLUMNS) do LIST_WIDTH = LIST_WIDTH + c[3] end
--- Tabs below the window; Upgrades and Crafted upgrades only while Forever Leveling BiS is installed
--- (ns.UpgradesAvailable).
-local TABS = { { "crafts", "Crafts" }, { "upgrades", "Upgrades" }, { "crafted", "Crafted upgrades" } }
--- The Upgrades tab's columns: COLUMNS key -> { title, text(e) }; the other columns are empty there.
+-- Tabs below the window; Upgrades only while Forever Leveling BiS is installed (ns.UpgradesAvailable).
+local TABS = { { "crafts", "Crafts" }, { "upgrades", "Upgrades" } }
+-- The Upgrades tab's columns (ns.Upgrades): COLUMNS key -> { title, text(e) }, or the row's own field; the other
+-- columns are empty there.
 local UPGRADE_COLUMNS = {
   profit = { "Gain", function(e) return string.format("|cff40c040+%.1f|r", e.profit) end },
   -- the gain as a share of what it replaces ("-" for an empty slot)
   margin = { "%", function(e) return e.margin and string.format("+%d%%", math.floor(e.margin + 0.5)) or "|cff808080-|r" end },
-  perHour = { "Per gold", function(e) return string.format("%.2f", e.perHour) end },
-  -- "(random)": its gain leaves out the random suffix (ns.Upgrades)
-  name = { "Item", function(e) return e.suffix and (e.name .. " |cffa0a0a0(random)|r") or e.name end },
-  yellow = { "Slot" },
-  cost = { "Price", function(e) return Money(e.cost) end },
-}
--- The Crafted upgrades tab's columns (ns.CraftedUpgrades), as UPGRADE_COLUMNS.
-local CRAFTED_COLUMNS = {
-  profit = UPGRADE_COLUMNS.profit,
-  margin = UPGRADE_COLUMNS.margin,
-  name = { "Item" },
+  perHour = { "Per gold", function(e) return e.perHour and string.format("%.2f", e.perHour) or "|cff808080-|r" end },
+  seconds = { "Slot" },
+  -- "(random)": its gain leaves out the random suffix
+  name = { "Item", function(e)
+    return e.suffix and e.source == "auction" and (e.name .. " |cffa0a0a0(random)|r") or e.name end },
   gives = { "For" }, -- the character it's an upgrade for
-  -- who crafts it, in their skill color; "learn" when they have to learn the recipe first
-  yellow = { "Crafter", function(e)
+  -- "AH", or who crafts it in their skill color, "(learn)" when they have to learn the recipe first
+  yellow = { "From", function(e)
+    if e.source == "auction" then return "AH" end
     local code = e.color and ns.ColorCodes[e.color]
     local text = (e.crafter:match("^(%S+)") or e.crafter) .. (e.known and "" or " (learn)")
     return code and ("|c" .. code .. text .. "|r") or text
   end },
-  cost = { "Craft cost", function(e) return Money(e.cost) end },
-  revenue = { "AH price", function(e) return Money(e.revenue) end }, -- "-": not on the auction house today
+  cost = { "Price", function(e) return Money(e.cost) end }, -- the auction price, or what crafting it costs
 }
 
 local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", search = "", sortKey = "profit", ascending = false,
   offset = 0, crafts = 1, batchMode = "crafts", amount = 5, perCraft = {}, -- amount: gold
   tab = "crafts", sorts = {}, -- sorts: each tab's { sortKey, ascending } while another tab is shown
-  upSlot = false, upMaxGold = nil, -- Upgrades' filters: a slot's name (false: all), the most to pay in gold,
-  upBest = false, -- and only the biggest upgrade in each slot
+  upChar = false, upSlot = false, upMaxGold = nil, -- Upgrades' filters: whose (false: all), a slot's name (false:
+  -- all), the most to pay in gold,
+  upBest = false, -- and the best in each slot: false (all), "gain" (the biggest) or "value" (the most per gold),
+  upAvailable = false, -- recipes your characters can learn now too
+  upCheapest = true, -- only the cheaper way for items you can buy or craft (ns.Upgrades' cheapest)
+  upAnyArmor = false, -- and lighter armor than the wearer's class too
   profitable = false, -- Crafts: only recipes that make a profit with a batch
   skillUps = false, -- and only recipes that can still give a skill point to whoever crafts them
-  confident = false, -- and only recipes whose Confidence is CONFIDENT or more
-  crAvailable = false, -- Crafted upgrades: also recipes your characters can learn now
-  crWorth = true, -- and only those worth crafting (ns.CraftedUpgrades' worth)
-  crAnyArmor = false } -- and lighter armor than the wearer's class too
+  confident = false } -- and only recipes whose Confidence is CONFIDENT or more
 -- Kept per character in ProfitCharDB.window, so the window opens as it was left; the filter by its key.
 local SAVED = { "profession", "sellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft",
-  "tab", "sorts", "upSlot", "upMaxGold", "upBest", "profitable", "skillUps", "confident", "crAvailable", "crWorth",
-  "crAnyArmor" }
+  "tab", "sorts", "upChar", "upSlot", "upMaxGold", "upBest", "upAvailable", "upCheapest", "upAnyArmor", "profitable",
+  "skillUps", "confident" }
 local CONFIDENT = 7 -- the lowest Confidence "Confident only" keeps: the greens
 local function SaveState()
   local saved = { filter = FILTERS[state.filter][1] }
@@ -127,6 +122,8 @@ local function LoadState()
   -- "trainable" and "mine" (Known + learnable) were merged into "available".
   local key = (saved.filter == "trainable" or saved.filter == "mine") and "available" or saved.filter
   for i, filter in ipairs(FILTERS) do if filter[1] == key then state.filter = i end end
+  if state.tab == "crafted" then state.tab = "upgrades" end -- Crafted upgrades joined Upgrades
+  if state.upBest == true then state.upBest = "gain" end -- it was a checkbox
 end
 local rows, window, Update = {}
 
@@ -138,9 +135,14 @@ function Money(copper, colorSign)
 end
 
 local function UpgradesTab() return state.tab == "upgrades" end
-local function CraftedTab() return state.tab == "crafted" end
 -- The column titles and texts of the tab shown, when it isn't Crafts (UPGRADE_COLUMNS).
-local function TabColumns() return UpgradesTab() and UPGRADE_COLUMNS or CraftedTab() and CRAFTED_COLUMNS or nil end
+local function TabColumns() return UpgradesTab() and UPGRADE_COLUMNS or nil end
+-- Upgrades' Best per slot choices (state.upBest; "all" for false).
+local BEST_LABELS = { all = "All upgrades", gain = "Best per slot: gain", value = "Best per slot: per gold" }
+-- What Upgrades lists (ns.Upgrades' opts).
+local function UpgradeOptions()
+  return { available = state.upAvailable, anyArmor = state.upAnyArmor, cheapest = state.upCheapest }
+end
 -- Skill colors that can still give a skill point (ns.Color).
 local SKILL_UP = { orange = true, yellow = true, green = true }
 local function DisenchantMode() return state.tab == "crafts" and FILTERS[state.filter][1] == "disenchant" end
@@ -348,9 +350,8 @@ local function ShowDetail(key)
     window.shopping:SetEnabled(crafts ~= nil)
   end
   local row
-  for _, e in ipairs(CraftedTab() and state.list or {}) do if e.key == key then row = e end end
-  local lines = row and ns.CraftedUpgradeLines(row) or itemID and not CraftedTab() and
-    (UpgradesTab() and ns.UpgradeLines(itemID) or ns.DisenchantLines(itemID)) or
+  for _, e in ipairs(UpgradesTab() and state.list or {}) do if e.key == key then row = e end end
+  local lines = row and ns.UpgradeLines(row) or itemID and not UpgradesTab() and ns.DisenchantLines(itemID) or
     key and not itemID and ns.BreakdownLines(key, state.sellTo, crafts or 1)
   -- Without a batch, say why; the details are then for 1 craft (for a set number of crafts, for them).
   if lines and not itemID then
@@ -360,15 +361,13 @@ local function ShowDetail(key)
       end
     end
   end
-  window.detail:SetText(lines and table.concat(lines, "\n") or CraftedTab() and
-    "Gear your characters craft (or, with Known + available, can learn to) that's an upgrade in Forever Leveling " ..
-    "BiS for one of your characters. Each character's gains are from its last login: log in on one to add or " ..
-    "update it. Worth crafting: it gives the crafter skill, isn't on the auction house today, or costs less to " ..
-    "craft than to buy. Point at an item for its tooltip; click one you can craft to open the recipe." or
-    UpgradesTab() and
-    "Gear on the auction house that's an upgrade for you in Forever Leveling BiS (for your main spec, over " ..
-    "what you wear), from your last Auctionator scan. Point at an item to see how it compares; click it " ..
-    "with the auction house open to search for it." or DisenchantMode() and
+  window.detail:SetText(lines and table.concat(lines, "\n") or UpgradesTab() and
+    "Every way to upgrade your characters' gear: buying it on the auction house today, or crafting it (who crafts " ..
+    "it, and with Known + available, recipes they can learn now). The gains are Forever Leveling BiS's, for each " ..
+    "character's main spec over what it wore at its last login: log in on one to add or update it. Best per slot " ..
+    "shows the path: the biggest gain in each slot, or the most gain per gold. Cheapest way: for an item you can " ..
+    "buy or craft, only the cheaper (crafting stays when it gives skill). Point at an item for its tooltip; click " ..
+    "one to search for it on the auction house, or to open a recipe you know." or DisenchantMode() and
     "Gear on the auction house worth more disenchanted than its price, from your last Auctionator " ..
     "scan. Select an item for what it disenchants into; with the auction house open, clicking it " ..
     "also searches for it." or
@@ -484,6 +483,7 @@ local function SelectTab(key)
   local sort = state.sorts[key] or { "profit", false }
   state.tab, state.sortKey, state.ascending = key, sort[1], sort[2]
   state.selected, state.offset = nil, 0
+  if key == "upgrades" then ns.ScanUpgrades(1) end -- today's auctions and this character's gear
   ShowDetail(nil)
   Update()
 end
@@ -491,7 +491,7 @@ end
 function Update()
   if not window then return end
   local upgrades = #window.tabs > 0 and ns.UpgradesAvailable()
-  if not upgrades and state.tab ~= "crafts" then SelectTab("crafts") return end -- Forever Leveling BiS was disabled
+  if not upgrades and UpgradesTab() then SelectTab("crafts") return end -- Forever Leveling BiS was disabled
   for i, tab in ipairs(window.tabs) do
     tab:SetShown(upgrades)
     if TABS[i][1] == state.tab and PanelTemplates_SetTab then PanelTemplates_SetTab(window, i) end
@@ -505,17 +505,19 @@ function Update()
   local filter = FILTERS[state.filter]
   window.filterDropdown:Refresh(filter[2])
   window.filterDropdown:SetShown(state.tab == "crafts")
-  window.sourceDropdown:Refresh(state.crAvailable and "Known + available" or "Known by my characters")
-  window.sourceDropdown:SetShown(CraftedTab())
-  window.worth:SetShown(CraftedTab())
-  window.worth:SetChecked(state.crWorth)
-  window.anyArmor:SetShown(CraftedTab() and ns.CraftedArmorSwitch())
-  window.anyArmor:SetChecked(state.crAnyArmor)
+  window.charDropdown:Refresh(state.upChar and (state.upChar:match("^(%S+)") or state.upChar) or "All characters")
+  window.charDropdown:SetShown(UpgradesTab())
+  window.sourceDropdown:Refresh(state.upAvailable and "Known + available" or "Known by my characters")
+  window.sourceDropdown:SetShown(UpgradesTab())
+  window.bestDropdown:Refresh(BEST_LABELS[state.upBest or "all"])
+  window.bestDropdown:SetShown(UpgradesTab())
+  window.cheapest:SetShown(UpgradesTab())
+  window.cheapest:SetChecked(state.upCheapest)
+  window.anyArmor:SetShown(UpgradesTab() and ns.UpgradeArmorSwitch())
+  window.anyArmor:SetChecked(state.upAnyArmor)
   window.slotDropdown:Refresh(state.upSlot or "All slots")
   window.slotDropdown:SetShown(UpgradesTab())
   window.maxGold:SetShown(UpgradesTab())
-  window.bestPerSlot:SetShown(UpgradesTab())
-  window.bestPerSlot:SetChecked(state.upBest)
   window.professionDropdown:Refresh(ProfessionLabel())
   local deMode, items = DisenchantMode(), ItemList()
   window.professionDropdown:SetShown(not items)
@@ -543,25 +545,30 @@ function Update()
     list, hidden = {}, 0
     local maxCopper = state.upMaxGold and state.upMaxGold * 10000
     local shown = {}
-    for _, e in ipairs(ns.Upgrades(state.search)) do
-      if (state.upSlot and e.slot ~= state.upSlot) or (maxCopper and e.cost > maxCopper) then
+    for _, e in ipairs(ns.Upgrades(state.search, UpgradeOptions())) do
+      if (state.upChar and e.wearer ~= state.upChar) or (state.upSlot and e.slot ~= state.upSlot)
+        or (maxCopper and e.cost and e.cost > maxCopper) then
         hidden = hidden + 1
       else
         table.insert(shown, e)
       end
     end
-    -- Best per slot: of what the other filters leave, the biggest gain in each slot (two for rings and
-    -- trinkets, which take two slots).
+    -- Best per slot: of what the other filters leave, the biggest gain (or the most per gold) in each character's
+    -- slots, two different items for rings and trinkets, which take two slots.
     local best
     if state.upBest then
       best = {}
-      local byGain, taken = {}, {}
-      for _, e in ipairs(shown) do table.insert(byGain, e) end
-      table.sort(byGain, function(a, b) return a.gain > b.gain end)
-      for _, e in ipairs(byGain) do
+      local ranked, taken = {}, {}
+      for _, e in ipairs(shown) do table.insert(ranked, e) end
+      local by = state.upBest == "value" and "perGold" or "gain"
+      table.sort(ranked, function(a, b) return (a[by] or -1) > (b[by] or -1) end)
+      for _, e in ipairs(ranked) do
+        local slot = e.wearer .. "|" .. e.slot
         local room = (e.slot == INVTYPE_FINGER or e.slot == INVTYPE_TRINKET) and 2 or 1
-        if (taken[e.slot] or 0) < room then
-          taken[e.slot] = (taken[e.slot] or 0) + 1
+        taken[slot] = taken[slot] or {}
+        if #taken[slot] < room and not taken[slot][e.itemID] and e[by] then
+          taken[slot][e.itemID] = true
+          table.insert(taken[slot], e)
           best[e] = true
         end
       end
@@ -570,18 +577,9 @@ function Update()
       if best and not best[e] then
         hidden = hidden + 1
       else
-        e.profit, e.margin, e.perHour, e.yellow = e.gain, e.pct, e.perGold, e.slot
-        table.insert(list, e)
-      end
-    end
-  elseif CraftedTab() then
-    list, hidden = {}, 0
-    for _, e in ipairs(ns.CraftedUpgrades(state.search, state.crAvailable, state.crAnyArmor)) do
-      if state.crWorth and not e.worth then
-        hidden = hidden + 1
-      else
-        e.profit, e.margin, e.gives, e.yellow, e.revenue = e.gain, e.pct, e.wearer:match("^(%S+)") or e.wearer,
-          e.crafter, e.price
+        e.profit, e.margin, e.perHour, e.seconds, e.gives = e.gain, e.pct, e.perGold, e.slot,
+          e.wearer:match("^(%S+)") or e.wearer
+        e.yellow = e.source == "auction" and "AH" or e.crafter
         table.insert(list, e)
       end
     end
@@ -640,19 +638,16 @@ function Update()
   for name in pairs(ns.ProfessionNames) do if ns.SkillLevel(name) then hasSkills = true end end
   local fromScan = "seen by Auctionator today" -- Upgrades and Disenchant from AH (SeenToday in Core.lua)
   if UpgradesTab() then
-    window.status:SetText(string.format("%d upgrades %s%s. " ..
-      "Gain: Forever Leveling BiS's score over what you wear (%%: as a share of it). Per gold: gain for each gold " ..
-      "of price.", #list, fromScan,
-      hidden > 0 and string.format(" (%d more hidden by the filters)", hidden) or ""))
-  elseif CraftedTab() then
     local names = {}
     for name, entry in pairs(ns.AllCharacters()) do
-      if entry.craftedScanned then table.insert(names, name:match("^(%S+)") or name) end
+      if entry.gearScanned then table.insert(names, name:match("^(%S+)") or name) end
     end
     table.sort(names)
-    window.status:SetText(string.format("%d crafted upgrades%s. Gains for %s, as of each one's last login.", #list,
-      hidden > 0 and string.format(" (%d more not worth crafting)", hidden) or "",
-      #names > 0 and table.concat(names, ", ") or "no character yet (scored a few seconds after login)"))
+    local left, total = ns.UpgradeScanProgress()
+    window.status:SetText(string.format("%s%d ways to upgrade%s. Gains for %s, as of each one's last login; prices %s.",
+      left and string.format("Scoring your gear (%d/%d)... ", total - left, total) or "", #list,
+      hidden > 0 and string.format(" (%d more hidden by the filters)", hidden) or "",
+      #names > 0 and table.concat(names, ", ") or "no character yet (scored a few seconds after login)", fromScan))
   elseif deMode then
     window.status:SetText(string.format("%d items worth more disenchanted than their auction price, %s%s.%s", #list,
       fromScan,
@@ -763,10 +758,32 @@ local function CreateWindow()
   end)
   f.filterDropdown:SetPoint("TOPLEFT", 12 - f.filterDropdown.inset, -30)
 
-  -- Upgrades' filters, in the filter's place: a slot (those in the list), and the most to pay.
-  f.slotDropdown = CreateDropdown(f, "ProfitSlotDropdown", 140, function()
+  local function Tip(frame, text)
+    frame:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:SetText(text, nil, nil, nil, nil, true)
+      GameTooltip:Show()
+    end)
+    frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  end
+
+  -- Upgrades' filters, in the filter's place: whose upgrades, a slot (those in the list), the most to pay, and which
+  -- recipes; below the list, the best per slot, the cheapest way and the armor type.
+  f.charDropdown = CreateDropdown(f, "ProfitCharDropdown", 120, function()
+    local names = {}
+    for name, entry in pairs(ns.AllCharacters()) do if entry.gearGains then table.insert(names, name) end end
+    table.sort(names)
+    local choices = { { false, "All characters" } }
+    for _, name in ipairs(names) do table.insert(choices, { name, name:match("^(%S+)") or name }) end
+    return choices
+  end, function() return state.upChar end, function(value)
+    state.upChar, state.offset = value, 0
+    Update()
+  end)
+  f.charDropdown:SetPoint("TOPLEFT", 12 - f.charDropdown.inset, -30)
+  f.slotDropdown = CreateDropdown(f, "ProfitSlotDropdown", 120, function()
     local slots, seen = {}, {}
-    for _, e in ipairs(ns.Upgrades("")) do
+    for _, e in ipairs(ns.Upgrades("", UpgradeOptions())) do
       if not seen[e.slot] then seen[e.slot] = true table.insert(slots, e.slot) end
     end
     table.sort(slots)
@@ -777,7 +794,7 @@ local function CreateWindow()
     state.upSlot, state.offset = value, 0
     Update()
   end)
-  f.slotDropdown:SetPoint("TOPLEFT", 12 - f.slotDropdown.inset, -30)
+  f.slotDropdown:SetPoint("LEFT", f.charDropdown, "RIGHT", 6 - 2 * f.charDropdown.inset, 0)
   local maxGold = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
   maxGold:SetSize(60, 20)
   maxGold:SetPoint("LEFT", f.slotDropdown, "RIGHT", 14 - f.slotDropdown.inset, 0)
@@ -800,70 +817,40 @@ local function CreateWindow()
   maxGold:SetScript("OnEnterPressed", maxGold.ClearFocus)
   maxGold:SetScript("OnEscapePressed", maxGold.ClearFocus)
   f.maxGold = maxGold
-  local bestPerSlot = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-  bestPerSlot:SetSize(24, 24)
-  bestPerSlot:SetPoint("LEFT", maxGold, "RIGHT", 8, 0)
-  local bestLabel = bestPerSlot:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  bestLabel:SetPoint("LEFT", bestPerSlot, "RIGHT", 0, 1)
-  bestLabel:SetText("Best per slot")
-  bestPerSlot:SetScript("OnClick", function(self)
-    state.upBest, state.offset = self:GetChecked() and true or false, 0
-    Update()
-  end)
-  bestPerSlot:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText("Only the biggest upgrade in each slot (two for rings and trinkets), of what the " ..
-      "other filters leave.", nil, nil, nil, nil, true)
-    GameTooltip:Show()
-  end)
-  bestPerSlot:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  f.bestPerSlot = bestPerSlot
-
-  -- Crafted upgrades' filters, in the filter's place: which recipes, and only those worth crafting.
   f.sourceDropdown = CreateDropdown(f, "ProfitSourceDropdown", 170, function()
     return { { false, "Known by my characters" }, { true, "Known + available" } }
-  end, function() return state.crAvailable end, function(value)
-    state.crAvailable, state.offset = value, 0
+  end, function() return state.upAvailable end, function(value)
+    state.upAvailable, state.offset = value, 0
     Update()
   end)
-  f.sourceDropdown:SetPoint("TOPLEFT", 12 - f.sourceDropdown.inset, -30)
-  local worth = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-  worth:SetSize(24, 24)
-  worth:SetPoint("LEFT", f.sourceDropdown, "RIGHT", 14 - f.sourceDropdown.inset, 0)
-  local worthLabel = worth:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  worthLabel:SetPoint("LEFT", worth, "RIGHT", 0, 1)
-  worthLabel:SetText("Worth crafting")
-  worth:SetScript("OnClick", function(self)
-    state.crWorth, state.offset = self:GetChecked() and true or false, 0
+  f.sourceDropdown:SetPoint("LEFT", maxGold, "RIGHT", 8 - f.sourceDropdown.inset, 0)
+
+  f.bestDropdown = CreateDropdown(f, "ProfitBestDropdown", 170, function()
+    return { { false, BEST_LABELS.all }, { "gain", BEST_LABELS.gain }, { "value", BEST_LABELS.value } }
+  end, function() return state.upBest end, function(value)
+    state.upBest, state.offset = value, 0
     Update()
   end)
-  worth:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText("Only what gives the crafter skill, isn't on the auction house today, or costs less to " ..
-      "craft than to buy.", nil, nil, nil, nil, true)
-    GameTooltip:Show()
-  end)
-  worth:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  f.worth = worth
-  local anyArmor = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-  anyArmor:SetSize(24, 24)
-  anyArmor:SetPoint("LEFT", worthLabel, "RIGHT", 8, -1)
-  local anyArmorLabel = anyArmor:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  anyArmorLabel:SetPoint("LEFT", anyArmor, "RIGHT", 0, 1)
-  anyArmorLabel:SetText("Any armor type")
-  anyArmor:SetScript("OnClick", function(self)
-    state.crAnyArmor, state.offset = self:GetChecked() and true or false, 0
-    Update()
-  end)
-  anyArmor:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText("Also armor lighter than the wearer's class wears (cloth or leather for a paladin), " ..
-      "whatever Forever Leveling BiS's Armor type is set to. Characters scored before this setting existed count " ..
-      "only what BiS's setting let through: log in on them once.", nil, nil, nil, nil, true)
-    GameTooltip:Show()
-  end)
-  anyArmor:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  f.anyArmor = anyArmor
+  f.bestDropdown:SetPoint("BOTTOMLEFT", 14 - f.bestDropdown.inset, 34)
+  local function Check(anchor, label, tip, key)
+    local check = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+    check:SetSize(24, 24)
+    check:SetPoint("LEFT", anchor, "RIGHT", 8, 0)
+    check.label = check:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    check.label:SetPoint("LEFT", check, "RIGHT", 0, 1)
+    check.label:SetText(label)
+    check:SetScript("OnClick", function(self)
+      state[key], state.offset = self:GetChecked() and true or false, 0
+      Update()
+    end)
+    Tip(check, tip)
+    return check
+  end
+  f.cheapest = Check(f.bestDropdown, "Cheapest way", "For an item you can both buy and craft, only the cheaper " ..
+    "way. Crafting stays when it gives the crafter skill.", "upCheapest")
+  f.anyArmor = Check(f.cheapest.label, "Any armor type", "Also armor lighter than the wearer's class wears (cloth " ..
+    "or leather for a paladin), whatever Forever Leveling BiS's Armor type is set to. Characters scored before " ..
+    "this existed count only what BiS's setting let through: log in on them once.", "upAnyArmor")
 
   f.professionDropdown = CreateDropdown(f, "ProfitProfessionDropdown", 140, ProfessionChoices,
     function() return state.profession or false end, function(value)
@@ -1012,7 +999,7 @@ local function CreateWindow()
       end
       ShowDetail(self.e.key)
       Update()
-      if CraftedTab() then
+      if self.e.source == "craft" then
         if self.e.known and self.e.crafter == ns.MyName() then ns.OpenRecipe(self.e.spellID) end
       elseif self.e.itemID then
         -- An item with random suffixes is listed as "<name> of the Bear", which an exact search misses.
@@ -1126,14 +1113,6 @@ local function CreateWindow()
     local ok, err = pcall(ns.CreateShoppingList, state.selected, count)
     if not ok then print("|cffffd100Profit:|r couldn't create the shopping list: " .. tostring(err)) end
   end)
-  local function Tip(frame, text)
-    frame:SetScript("OnEnter", function(self)
-      GameTooltip:SetOwner(self, "ANCHOR_TOP")
-      GameTooltip:SetText(text, nil, nil, nil, nil, true)
-      GameTooltip:Show()
-    end)
-    frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  end
   Tip(shopping, "Create an Auctionator shopping list with the materials for the crafts in the box at " ..
     "the top. Materials you can make are replaced by what they're made from when making that many " ..
     "costs less than buying them.")
@@ -1240,8 +1219,7 @@ local function CreateWindow()
       f.tabs = {}
       print("|cffffd100Profit:|r couldn't create the window's tabs, so Upgrades is off: " .. tostring(err))
     elseif ForeverLevelingBiS_API.OnChanged then
-      ForeverLevelingBiS_API.OnChanged(function() -- gear, level, spec or weights changed
-        ns.ClearUpgrades()
+      ForeverLevelingBiS_API.OnChanged(function() -- gear, level, spec or weights changed: rescored (ns.ScanUpgrades)
         if UpgradesTab() then ns.Refresh() end
       end)
     end
@@ -1267,7 +1245,6 @@ end
 local pending = false
 function ns.Refresh()
   ns.ClearCraftsCache() -- prices or recordings changed
-  ns.ClearUpgrades()
   if not (window and window:IsShown()) or pending then return end
   pending = true
   C_Timer.After(0.5, function()
