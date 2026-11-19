@@ -167,6 +167,9 @@ In game, after an Auctionator scan:
 - `/prof minimap`: show or hide the minimap button (click it to open the window, right-click for the options, drag to move it)
 - `/prof tooltip`: show or hide the estimated disenchant value in item tooltips (on by default;
   hold Shift for the materials and their chances)
+
+In the game's Professions window, at the bottom of the recipe's details: how many crafts Create All makes (what your bags hold the materials
+for) and about how long they take at the recipe's cast time. It counts down as you craft.
 - `/prof changelog`: what's new in each update (also shown once after updating)
 - `/prof debug`: the client build, which game API each feature uses (MISSING if one is missing),
   and what's been detected and recorded; paste it into bug reports

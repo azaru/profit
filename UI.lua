@@ -1209,3 +1209,37 @@ function ns.ShowExport()
     "at github.com/ExcEssIv3/profit/issues. It contains only trainer skill levels, merchant items and " ..
     "disenchant results you've seen.", ns.ExportString())
 end
+
+-- How long the game's Create All takes, at the bottom of the recipe's details in the Professions window: the crafts
+-- the bags hold materials for times the recipe's cast time. It counts down while crafting, as the materials are used.
+local createAllText
+local function UpdateCreateAll()
+  local page = ProfessionsFrame and ProfessionsFrame:IsShown() and ProfessionsFrame.CraftingPage
+  local form = page and page.SchematicForm
+  if not (form and form.GetRecipeInfo) then return end
+  if not createAllText then
+    createAllText = form:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    createAllText:SetPoint("BOTTOMLEFT", form, "BOTTOMLEFT", 20, 40)
+  end
+  local info = form:GetRecipeInfo()
+  local ok, count = pcall(C_TradeSkillUI.GetCraftableCount, info and info.recipeID)
+  local cast = info and ns.CastSeconds(info.recipeID)
+  if not (ok and type(count) == "number") or (issecretvalue and issecretvalue(count)) or count < 1 or not cast then
+    createAllText:SetText("")
+  else
+    createAllText:SetText(string.format("Create All: %d craft%s, ~%s", count, count == 1 and "" or "s",
+      TimeText({ seconds = cast * count })))
+  end
+end
+local function UpdateCreateAllSoon() -- after the window has drawn the change; never breaking the window
+  C_Timer.After(0, function() pcall(UpdateCreateAll) end)
+end
+if EventRegistry and C_TradeSkillUI and C_TradeSkillUI.GetCraftableCount then
+  local owner = {}
+  for _, event in ipairs({ "ProfessionsRecipeListMixin.Event.OnRecipeSelected", "Professions.CraftingDisplayRefresh" }) do
+    pcall(EventRegistry.RegisterCallback, EventRegistry, event, UpdateCreateAllSoon, owner)
+  end
+  local events = CreateFrame("Frame")
+  for _, event in ipairs({ "BAG_UPDATE_DELAYED", "TRADE_SKILL_LIST_UPDATE" }) do pcall(events.RegisterEvent, events, event) end
+  events:SetScript("OnEvent", UpdateCreateAllSoon)
+end

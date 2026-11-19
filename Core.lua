@@ -407,6 +407,7 @@ local function CastSeconds(spellID)
   end
   return castSeconds[spellID]
 end
+ns.CastSeconds = CastSeconds
 
 -- A material costs its buy price, or its crafting cost when the character knows a recipe for it
 -- and that's cheaper (e.g. Bolt of Woolen Cloth from Wool Cloth), down any chain of crafts.
@@ -2112,6 +2113,8 @@ local API_FEATURES = {
   { "Window tabs", { "panel tabs", "C_XMLUtil.GetTemplateInfo", "PanelTemplates_SetNumTabs", "PanelTemplates_SetTab" },
     { "Classic tabs", "PanelTemplates_SetNumTabs", "PanelTemplates_SetTab" }, optional = true },
   { "Shopping lists", { "Auctionator", "Auctionator.API.v1.CreateShoppingList", "Auctionator.API.v1.ConvertToSearchString" },
+    optional = true },
+  { "Create All time", { "Professions window", "C_TradeSkillUI.GetCraftableCount", "EventRegistry.RegisterCallback" },
     optional = true },
   { "Link in the game's options", { "Settings", "Settings.RegisterCanvasLayoutCategory", "Settings.RegisterAddOnCategory" },
     { "Interface options", "InterfaceOptions_AddCategory" }, optional = true },
