@@ -413,6 +413,16 @@ ns.CastSeconds = CastSeconds
 -- and that's cheaper (e.g. Bolt of Woolen Cloth from Wool Cloth), down any chain of crafts.
 -- Returns price, "vendor" | "auction" | "crafted", and for "crafted" the recipe's spell ID.
 -- `visiting` holds the items being priced further up, so recipe loops (essence conversions) end.
+-- Master Chef, a Legacy perk: a cooking craft has a 10% chance per rank (5 at most) to make an extra result, counted
+-- as one more item. Set in Options (ProfitDB.masterChef), so its worth can be seen before taking it.
+ns.MASTER_CHEF_RANKS = 5
+function ns.MasterChefRanks() return ProfitDB and ProfitDB.masterChef or 0 end
+
+-- The items a craft of a recipe makes on average.
+function ns.Yield(recipe)
+  return recipe.m[2] + (recipe.p == "Cooking" and ns.MasterChefRanks() * 0.1 or 0)
+end
+
 local ReagentPrice
 local function CraftCost(spellID, visiting) -- per item made
   local recipe, cost = ns.Recipes[spellID], 0
@@ -421,7 +431,7 @@ local function CraftCost(spellID, visiting) -- per item made
     if not price then return nil end
     cost = cost + price * recipe.r[i + 1]
   end
-  return cost / recipe.m[2]
+  return cost / ns.Yield(recipe)
 end
 function ReagentPrice(itemID, visiting)
   local price, source = BuyPrice(itemID)
@@ -585,7 +595,7 @@ end
 local function Sale(spellID, sellTo, crafts)
   local r = ns.Recipes[spellID]
   if not r.m then return nil end
-  local itemID, count = r.m[1], r.m[2]
+  local itemID, count = r.m[1], ns.Yield(r)
   local price, item = AuctionPrice(itemID), ns.Items[itemID]
   local vendor = item and item.v > 0 and item.v * count or nil -- items with no sell price can't be vendored
   local ah = price and price * count * (1 - AH_CUT)
@@ -625,7 +635,7 @@ function ns.Evaluate(spellID, sellTo, crafts)
   result.cost = cost
 
   if recipe.m then
-    local itemID, count = recipe.m[1], recipe.m[2]
+    local itemID, count = recipe.m[1], ns.Yield(recipe)
     local price = AuctionPrice(itemID)
     local item = ns.Items[itemID]
     -- Items with no sell price can't be sold to vendors.
@@ -1005,7 +1015,7 @@ local function Plan(itemID, count, visiting, lambda, used)
       if ns.IsKnown(spellID) then
         local recipe, buys, before = ns.Recipes[spellID], {}, {}
         for id, n in pairs(used) do before[id] = n end
-        local times, cost = math.ceil(count / recipe.m[2]), 0
+        local times, cost = math.ceil(count / ns.Yield(recipe)), 0
         local casts, cast, children = { [spellID] = times }, CastSeconds(spellID), {}
         local seconds = cast and cast * times + SwitchSeconds()
         for i = 1, #recipe.r, 2 do
@@ -1075,7 +1085,7 @@ end
 local function PlanRevenue(spellID, crafts)
   local r = ns.Recipes[spellID]
   if not r.m then return nil end
-  local itemID, count = r.m[1], r.m[2]
+  local itemID, count = r.m[1], ns.Yield(r)
   local suggest, item = ns.SuggestedPrice(itemID), ns.Items[itemID]
   local ah = suggest and suggest.price * count * (1 - AH_CUT)
   local vendor = item and item.v > 0 and item.v * count
@@ -1405,7 +1415,7 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
       end
       e.key, e.name, e.crafts, e.noBatch, e.mostCrafts = spellID, recipe.n, n, why, most
       e.confidence = recipe.m and ns.Confidence(spellID, e, n or 1, sellTo)
-      local pace = recipe.m and ns.Pace(recipe.m[1], recipe.m[2] * (n or 1))
+      local pace = recipe.m and ns.Pace(recipe.m[1], ns.Yield(recipe) * (n or 1))
       e.stock = pace and pace.days
       if n then
         local batch
@@ -1917,7 +1927,7 @@ function ns.Confidence(spellID, e, crafts, sellTo)
   if not profit then return nil, { "no price" } end
   if profit <= 0 then return 0, { "no profit at these prices" } end
   if e.soldTo == "vendor" then return 10, { "a vendor buys it" } end
-  local itemID, count = r.m[1], r.m[2] * crafts
+  local itemID, count = r.m[1], ns.Yield(r) * crafts
   local why = {}
   local pace = ns.Pace(itemID, count)
   local tier = pace and ns.PaceTier(pace.days)
@@ -2015,7 +2025,10 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       add("|cffff4040Sells for nothing|r: vendors don't buy it")
     else
       add("Sells %s: %s (%s each%s)", e.soldTo == "vendor" and "to vendors" or "on the auction house",
-        FormatMoney(revenue), FormatMoney(e.revenue and e.revenue / r.m[2]), e.soldTo == "vendor" and "" or ", after the cut")
+        FormatMoney(revenue), FormatMoney(e.revenue and e.revenue / ns.Yield(r)), e.soldTo == "vendor" and "" or ", after the cut")
+    end
+    if r.p == "Cooking" and ns.MasterChefRanks() > 0 then
+      add("  Master Chef %d: %.1f made per craft on average (set in Options)", ns.MasterChefRanks(), ns.Yield(r))
     end
     -- Auctionator keeps an item's last price after the listings are gone, so an old one may no longer be there.
     local age = e.soldTo == "auction" and AuctionAge(r.m[1])
@@ -2024,12 +2037,12 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         age == 1 and "yesterday" or age .. " days ago")
     end
     if e.soldTo ~= "vendor" and e.soldTo ~= "nothing" then
-      add("  Vendors pay %s%s", e.vendorValue and (FormatMoney(e.vendorValue / r.m[2]) .. " each") or "nothing",
+      add("  Vendors pay %s%s", e.vendorValue and (FormatMoney(e.vendorValue / ns.Yield(r)) .. " each") or "nothing",
         e.belowVendor and sellTo ~= "highest" and sellTo ~= "safe" and "  |cffff4040(vendor it instead)|r" or "")
     end
     -- What Sell: Safe counted, and why not the auction house when it didn't.
     if sellTo == "safe" and e.soldTo ~= "auction" then
-      local pace = ns.Pace(r.m[1], r.m[2] * crafts)
+      local pace = ns.Pace(r.m[1], ns.Yield(r) * crafts)
       add("  |cffa0a0a0Sell: Safe counts no auction sale: %s|r", not AuctionPrice(r.m[1]) and "it has no auction price"
         or not (pace and ns.UsualPrice(r.m[1])) and "AHledger has no sales for it"
         or ns.PaceTier(pace.days) > 1 and "it doesn't sell fast" or "the vendor pays more")
@@ -2037,10 +2050,10 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     add("Materials: %s", FormatMoney(batch.cost))
     -- What's left if it doesn't sell on the auction house: vendor it, and the deposit is lost.
     -- For the duration "Post for" recommends below, so both lines name one deposit.
-    local postPace = sellTo ~= "vendor" and ns.Pace(r.m[1], r.m[2] * crafts)
+    local postPace = sellTo ~= "vendor" and ns.Pace(r.m[1], ns.Yield(r) * crafts)
     local postHours = postPace and ns.PostHours(RealmHour(), ns.PaceTier(postPace.days))
     if e.soldTo == "auction" and batch.cost then
-      local deposit, hours = Deposit(r.m[1], r.m[2] * crafts, postHours)
+      local deposit, hours = Deposit(r.m[1], ns.Yield(r) * crafts, postHours)
       add("If it doesn't sell: %s%s, profit %s%s", e.vendorValue and ("vendor it for " .. FormatMoney(e.vendorValue * crafts))
         or "it can't be vendored", deposit and deposit > 0 and string.format(", lose the %s deposit (%d h)",
         FormatMoney(deposit), hours) or "", signed((e.vendorValue or 0) * crafts - (deposit or 0) - batch.cost),
@@ -2056,7 +2069,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
 
     -- Whether it sells: AHledger's pace and usual price, and your own sales (Journalator). Not when sold to vendors.
     local auction = sellTo ~= "vendor"
-    local pace, mine = auction and ns.Pace(r.m[1], r.m[2] * crafts), auction and ns.YourAuctions(r.m[1])
+    local pace, mine = auction and ns.Pace(r.m[1], ns.Yield(r) * crafts), auction and ns.YourAuctions(r.m[1])
     local usual, ah, days
     if auction then usual, ah, days = ns.UsualPrice(r.m[1]) end
     local suggest = auction and ns.SuggestedPrice(r.m[1])
@@ -2079,7 +2092,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         e.overUsual and " at its usual price" or "", pace.listed, pace.perDay >= 10
         and string.format("%d", pace.perDay) or string.format("%.1f", pace.perDay))
       -- How long to post for, so the deposit pays for hours with buyers. Not when vendors pay more.
-      local count, now = r.m[2] * crafts, RealmHour()
+      local count, now = ns.Yield(r) * crafts, RealmHour()
       local dayDeposit = Deposit(r.m[1], count, 24)
       if dayDeposit and not (suggest and suggest.vendor) then
         if dayDeposit == 0 then
@@ -2128,7 +2141,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     local sub = ns.Recipes[spellID]
     visiting[itemID] = true
     for i = 1, #sub.r, 2 do
-      local subID, subCount = sub.r[i], sub.r[i + 1] * count / sub.m[2]
+      local subID, subCount = sub.r[i], sub.r[i + 1] * count / ns.Yield(sub)
       local price, source, craftedBy = ReagentPrice(subID, visiting)
       add("|cffa0a0a0%sfrom %gx %s: %s%s%s|r", string.rep("    ", depth), subCount, ItemName(subID),
         price and FormatMoney(price * subCount) or "no price",

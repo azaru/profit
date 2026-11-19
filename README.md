@@ -131,7 +131,10 @@ In game, after an Auctionator scan:
   refreshes its price.
   **Gold/h** is the batch's profit divided by its time: the cast times of the recipe and of the materials made along the way,
   plus 5 s for each recipe used (queued casts follow each other; switching recipe doesn't; "Seconds to switch
-  recipe" in Options changes it, saved as `ProfitDB.switchSeconds`). Cast
+  recipe" in Options changes it, saved as `ProfitDB.switchSeconds`). **Master Chef ranks** in Options (the Legacy
+  perk: a cooking craft has a 10% chance per rank of an extra item, saved as `ProfitDB.masterChef`) counts the extra
+  items in cooking recipes' revenue, profit and Gold/h (`ns.Yield`), to see what the perk would earn before taking
+  it. Cast
   times come from the game's spell data. Auction materials for the batch cost what buying that many
   would: Profit keeps every auction of each material it sees (saved as `ProfitDB.market`, per realm and
   faction) and walks them cheapest first, so one cheap listing no longer sets the price of the whole
