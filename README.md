@@ -98,8 +98,10 @@ In game, after an Auctionator scan:
   the character logged in, so each character's gains are scored a few seconds after it logs in and when its gear,
   level or spec change, and kept account-wide (`craftedGains` in its `ProfitDB.characters` entry). **Known + available**
   adds recipes a character can learn now (trainer or a pattern on sale, enough skill), and **Worth crafting** keeps
-  what gives the crafter skill, isn't on the auction house today, or costs less to craft than to buy. Each tab keeps
-  its own sort.
+  what gives the crafter skill, isn't on the auction house today, or costs less to craft than to buy. **Any armor
+  type** also lists armor lighter than the wearer's class wears: each item is scored with BiS's "Armor type: Class
+  type" off and on, switching its saved setting (`ForeverLevelingBiSDB.classArmorOnly`, not part of its API) for the
+  two calls and putting it back; the checkbox is hidden if that setting is gone. Each tab keeps its own sort.
   The box at the top sets the batch for the whole list. With **Crafts**, every recipe gets that many
   crafts; with **Gold to spend**, each recipe gets as many crafts as its materials fit in that much gold;
   with **Gold to earn**, the fewest crafts that make that much profit (a **Crafts** column shows each

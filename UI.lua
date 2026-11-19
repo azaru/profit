@@ -108,10 +108,12 @@ local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", s
   skillUps = false, -- and only recipes that can still give a skill point to whoever crafts them
   confident = false, -- and only recipes whose Confidence is CONFIDENT or more
   crAvailable = false, -- Crafted upgrades: also recipes your characters can learn now
-  crWorth = true } -- and only those worth crafting (ns.CraftedUpgrades' worth)
+  crWorth = true, -- and only those worth crafting (ns.CraftedUpgrades' worth)
+  crAnyArmor = false } -- and lighter armor than the wearer's class too
 -- Kept per character in ProfitCharDB.window, so the window opens as it was left; the filter by its key.
 local SAVED = { "profession", "sellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft",
-  "tab", "sorts", "upSlot", "upMaxGold", "upBest", "profitable", "skillUps", "confident", "crAvailable", "crWorth" }
+  "tab", "sorts", "upSlot", "upMaxGold", "upBest", "profitable", "skillUps", "confident", "crAvailable", "crWorth",
+  "crAnyArmor" }
 local CONFIDENT = 7 -- the lowest Confidence "Confident only" keeps: the greens
 local function SaveState()
   local saved = { filter = FILTERS[state.filter][1] }
@@ -507,6 +509,8 @@ function Update()
   window.sourceDropdown:SetShown(CraftedTab())
   window.worth:SetShown(CraftedTab())
   window.worth:SetChecked(state.crWorth)
+  window.anyArmor:SetShown(CraftedTab() and ns.CraftedArmorSwitch())
+  window.anyArmor:SetChecked(state.crAnyArmor)
   window.slotDropdown:Refresh(state.upSlot or "All slots")
   window.slotDropdown:SetShown(UpgradesTab())
   window.maxGold:SetShown(UpgradesTab())
@@ -572,7 +576,7 @@ function Update()
     end
   elseif CraftedTab() then
     list, hidden = {}, 0
-    for _, e in ipairs(ns.CraftedUpgrades(state.search, state.crAvailable)) do
+    for _, e in ipairs(ns.CraftedUpgrades(state.search, state.crAvailable, state.crAnyArmor)) do
       if state.crWorth and not e.worth then
         hidden = hidden + 1
       else
@@ -841,6 +845,25 @@ local function CreateWindow()
   end)
   worth:SetScript("OnLeave", function() GameTooltip:Hide() end)
   f.worth = worth
+  local anyArmor = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+  anyArmor:SetSize(24, 24)
+  anyArmor:SetPoint("LEFT", worthLabel, "RIGHT", 8, -1)
+  local anyArmorLabel = anyArmor:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  anyArmorLabel:SetPoint("LEFT", anyArmor, "RIGHT", 0, 1)
+  anyArmorLabel:SetText("Any armor type")
+  anyArmor:SetScript("OnClick", function(self)
+    state.crAnyArmor, state.offset = self:GetChecked() and true or false, 0
+    Update()
+  end)
+  anyArmor:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Also armor lighter than the wearer's class wears (cloth or leather for a paladin), " ..
+      "whatever Forever Leveling BiS's Armor type is set to. Characters scored before this setting existed count " ..
+      "only what BiS's setting let through: log in on them once.", nil, nil, nil, nil, true)
+    GameTooltip:Show()
+  end)
+  anyArmor:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  f.anyArmor = anyArmor
 
   f.professionDropdown = CreateDropdown(f, "ProfitProfessionDropdown", 140, ProfessionChoices,
     function() return state.profession or false end, function(value)
