@@ -267,8 +267,10 @@ SkillUp Forever leaves disenchant value out of its routes. To level a crafting p
 `tools/skillup_patch.lua` makes SkillUp count what disenchanting a craft gives, when that's more than its own value
 for it (vendor or auction, per its "Count what crafts sell for" setting). The value comes from Profit's
 `ProfitAPI.DisenchantValue`: the Classic yields in `tools/disenchant.py` at auction prices after the cut, and only
-when the character's Enchanting skill can disenchant the item. The patch is appended to SkillUp's
-`Integrations/Prices.lua`, so it's lost on every SkillUp update; apply it again with
+when the character's Enchanting skill can disenchant the item. `tools/patch_skillup.py` no longer applies it: the
+lowest auction rarely sells, so SkillUp counts its own sale value instead (vendor). The script applies the other
+local patches (the thresholds bar, `/surank` and the route's average cost) and is run again after every SkillUp
+update, which overwrites them:
 
 ```bash
 python3 tools/patch_skillup.py
