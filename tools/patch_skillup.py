@@ -1,6 +1,7 @@
 """Append Profit's local patches to an installed SkillUp Forever: tools/skillup_patch.lua, so its routes count
 disenchant value; tools/skillup_detailsbar_patch.lua, so the thresholds bar on the recipe isn't hidden by mistake;
-and tools/skillup_rank_patch.lua, /surank, how sure the route's choice of recipe is.
+tools/skillup_rank_patch.lua, /surank, the route's recipes in the Cheapest skill-up order; and
+tools/skillup_route_patch.lua, the route's average cost in its header.
 
 Run again after every SkillUp update (an update overwrites the files; /prof debug says whether the disenchant patch
 is applied). Running it on a patched copy replaces the old blocks, so it's safe to repeat.
@@ -18,6 +19,8 @@ PATCHES = [
     ("UI/DetailsBar.lua", "skillup_detailsbar_patch.lua", ["local function Refresh()", "function ns.AttachDetailsBar("]),
     ("Core/Model.lua", "skillup_rank_patch.lua",
      ["ns.Model = Model", "function Model.CoveredCrafts(", "Model.ROUTE_CONFIDENCE = ", "Model.CRAFT_TIME_COST = "]),
+    ("UI/Route.lua", "skillup_route_patch.lua",
+     ["local function RenderMoney(", "page.MoneyText:SetText(text)", "local function Money(", "ns.PlanMoney(plan)"]),
 ]
 
 addon = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else DEFAULT)
