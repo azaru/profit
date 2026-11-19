@@ -509,6 +509,10 @@ function Update()
   window.charDropdown:SetShown(UpgradesTab())
   window.sourceDropdown:Refresh(state.upAvailable and "Known + available" or "Known by my characters")
   window.sourceDropdown:SetShown(UpgradesTab())
+  -- The search goes after the last filter: Upgrades' row is longer than Crafts'.
+  local last = UpgradesTab() and window.sourceDropdown or window.sellDropdown
+  window.search:ClearAllPoints()
+  window.search:SetPoint("LEFT", last, "RIGHT", 14 - last.inset, 0)
   window.bestDropdown:Refresh(BEST_LABELS[state.upBest or "all"])
   window.bestDropdown:SetShown(UpgradesTab())
   window.cheapest:SetShown(UpgradesTab())
@@ -879,6 +883,7 @@ local function CreateWindow()
   local searchLabel = search:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   searchLabel:SetPoint("BOTTOMLEFT", search, "TOPLEFT", 0, 1)
   searchLabel:SetText("Search")
+  f.search = search
 
   -- Column headers; click to sort, click again to reverse. Headers are left-aligned (a right-aligned
   -- first header would run into the next one); Update() sets their titles.
