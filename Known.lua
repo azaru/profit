@@ -181,6 +181,10 @@ function ns.OtherCharacters()
   return others
 end
 
+-- Every character on this realm and faction, this one included: { [name] = entry }; and this one's name.
+function ns.AllCharacters() return ProfitDB and myName and Characters() or {} end
+function ns.MyName() return myName end
+
 -- The other character who knows a recipe this one doesn't, and their skill in its profession; nil if none
 -- (the highest skill when several do).
 function ns.KnownByOther(spellID)
