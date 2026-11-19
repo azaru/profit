@@ -836,7 +836,8 @@ local function CreateWindow()
     state.upBest, state.offset = value, 0
     Update()
   end)
-  f.bestDropdown:SetPoint("BOTTOMLEFT", 14 - f.bestDropdown.inset, 34)
+  -- after the Options button (14 + 140 + 4, 80 wide), where Crafts' checkboxes start
+  f.bestDropdown:SetPoint("BOTTOMLEFT", 14 + 140 + 4 + 80 + 8 - f.bestDropdown.inset, 34)
   local function Check(anchor, label, tip, key)
     local check = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
     check:SetSize(24, 24)
