@@ -841,6 +841,16 @@ local function NextSearch()
   ns.Refresh()
 end
 
+-- The material scan's current search got an answer: search the next material. Deferred, so Auctionator handles the
+-- same event first; once per search, whichever answer comes first.
+local function Searched(itemID)
+  if not (scan and scan.items[scan.index] == itemID) then return end
+  local token = scan.token
+  C_Timer.After(0, function()
+    if scan and scan.token == token then NextSearch() end
+  end)
+end
+
 -- Searches the auction materials of these recipes, and of the recipes making their materials when
 -- materials may be made, skipping unlimited vendor items and items Auctionator has no price for
 -- (Profit only uses auctions next to that price, see Ladder).
@@ -887,19 +897,23 @@ function ns.WatchMarket()
   end)
   if C_AuctionHouse and C_AuctionHouse.GetCommoditySearchResultInfo then
     local onSearch, events = Safely(OnCommoditySearch), CreateFrame("Frame")
-    for _, event in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "COMMODITY_SEARCH_RESULTS_ADDED" }) do
+    for _, event in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "COMMODITY_SEARCH_RESULTS_ADDED",
+      "ITEM_SEARCH_RESULTS_UPDATED" }) do
       pcall(events.RegisterEvent, events, event)
     end
-    events:SetScript("OnEvent", function(_, _, itemID)
-      if type(itemID) == "number" then onSearch(itemID) end
+    -- The material scan moves on as soon as the server answers its search, even with no auctions: Auctionator
+    -- searches an empty answer again and never says it's done, which left the scan waiting SEARCH_TIMEOUT.
+    events:SetScript("OnEvent", function(_, event, arg)
+      if type(arg) == "number" then onSearch(arg) end
+      if event == "COMMODITY_SEARCH_RESULTS_UPDATED" then Searched(arg) end
+      if event == "ITEM_SEARCH_RESULTS_UPDATED" and type(arg) == "table" then Searched(arg.itemID) end
     end)
   end
-  -- Material scan: the next search starts once Auctionator has the current one's results (any
-  -- search's: one the player starts replaces ours). Deferred, since Auctionator stops listening for
-  -- results right after firing this.
+  -- Material scan: also the next search once Auctionator has any search's results (one the player starts
+  -- replaces ours).
   pcall(function()
     Auctionator.EventBus:Register({ ReceiveEvent = function()
-      if scan then C_Timer.After(0, NextSearch) end
+      if scan then Searched(scan.items[scan.index]) end
     end }, { Auctionator.AH.Events.CommoditySearchResultsReady, Auctionator.AH.Events.ItemSearchResultsReady })
   end)
   local house = CreateFrame("Frame")
