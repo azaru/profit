@@ -1552,8 +1552,9 @@ end
 -- Forever Leveling BiS's gains (its public API, ForeverLevelingBiS_API, version 2). BiS scores only for the character
 -- logged in, so each character's gains are kept in its entry (ns.AllCharacters): gearGains[itemID] = { gain, pct,
 -- lighter }, for gear seen on the auction house today and gear any of your characters makes or can learn to, scored
--- a few seconds after login, when BiS says the gear, level or spec changed, and when the tab is opened; gearScanned
--- is when. Other characters' gains are as of their last login; prices and crafters are today's.
+-- a few seconds after login, when BiS says something changed, and while the tab is open; gearScanned is when. Only
+-- items not scored yet for the gear worn (GearKey) are scored again, unless the gear changed. craftedGains: the same
+-- from the tab's earlier version, until the character logs in. Other characters' gains are as of their last login; prices and crafters are today's.
 -- lighter: lighter armor than the character's class wears, which BiS's "Armor type: Class type" leaves out.
 function ns.UpgradesAvailable() return ns.Uses("ForeverLevelingBiS") end
 
@@ -1638,7 +1639,8 @@ function ns.UpgradeArmorSwitch()
 end
 
 -- BiS's gain for an item with any armor type, whether only lighter armor makes it one, and whether it's loading:
--- scored with "Class type" off and on, the player's setting put back right after.
+-- scored with "Class type" off and on, the player's setting put back right after. The player's setting goes first:
+-- BiS keeps the gear it compares with (the best in the bags, for some specs) under it.
 local function GearGain(itemID)
   if not ns.UpgradeArmorSwitch() then
     local ok, gain, loading = pcall(ForeverLevelingBiS_API.GetGain, itemID)
@@ -1646,16 +1648,27 @@ local function GearGain(itemID)
   end
   local db = ForeverLevelingBiSDB
   local was = db.classArmorOnly
-  db.classArmorOnly = false
   local ok, gain, loading = pcall(ForeverLevelingBiS_API.GetGain, itemID)
-  db.classArmorOnly = true
-  local okClass, classGain = pcall(ForeverLevelingBiS_API.GetGain, itemID)
+  db.classArmorOnly = not was
+  local okOther, other, otherLoading = pcall(ForeverLevelingBiS_API.GetGain, itemID)
   db.classArmorOnly = was
-  return ok and gain, ok and gain and okClass and classGain == nil, ok and loading
+  if not (ok and okOther) then return nil, false, false end
+  local any, class = was and other or gain, was and gain or other
+  return any, any and class == nil, loading or otherLoading
 end
 
--- queue: items still to score; next: the gains being scored; waiting: items scored once they load; total: queued.
-local scan = { waiting = {} }
+-- What this character's gains depend on: level, BiS's spec and weapon setup, and the worn gear.
+local function GearKey()
+  local ok, spec, setup = pcall(ForeverLevelingBiS_API.GetSpec)
+  local parts = { UnitLevel("player"), ok and tostring(spec) or "", ok and tostring(setup) or "" }
+  for slot = 1, 19 do parts[#parts + 1] = GetInventoryItemLink("player", slot) or "" end
+  return table.concat(parts, "|")
+end
+
+-- queue: items still to score; next: the gains a full scan builds (nil: scoring into the character's own); waiting:
+-- items scored once they load; total: queued; key: the GearKey scored for; scored[itemID]: the key it was scored
+-- for; craftable: the gear your characters make or can learn to, from the last full scan.
+local scan = { waiting = {}, scored = {} }
 local notGear = {}
 
 local function ScoreGear(itemID)
@@ -1674,7 +1687,7 @@ local function ScoreGear(itemID)
     if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemID) end
     return
   end
-  scan.waiting[itemID] = nil
+  scan.waiting[itemID], scan.scored[itemID] = nil, scan.key
   gains[itemID] = gain and gain >= MIN_GAIN and { gain, GainPercent(itemID, gain) or false, lighter or nil } or nil
 end
 
@@ -1687,12 +1700,15 @@ end
 
 local function ScanStep()
   local me = ns.AllCharacters()[ns.MyName()]
-  if not (scan.queue and me) then scan.queue, scan.next = nil, nil return end
+  if not (scan.queue and me) then scan.queue, scan.next, scan.running = nil, nil, nil return end
   for _ = 1, 25 do -- a few items per frame: scoring makes the game load them
     local itemID = table.remove(scan.queue)
     if not itemID then
-      me.gearGains, me.gearScanned, scan.queue, scan.next = scan.next, time(), nil, nil
-      me.craftedGains, me.craftedScanned = nil, nil -- the tab's earlier version
+      if scan.next then
+        me.gearGains, scan.next = scan.next, nil
+        me.craftedGains, me.craftedScanned = nil, nil -- the tab's earlier version
+      end
+      me.gearScanned, scan.queue, scan.running = time(), nil, nil
       ns.Refresh()
       return
     end
@@ -1702,35 +1718,55 @@ local function ScanStep()
 end
 
 -- Scores, for this character, the gear seen on the auction house today and the gear any of your characters makes or
--- can learn to, `delay` seconds from now (5 by default; once for several calls).
+-- can learn to, `delay` seconds from now (5 by default; once for several calls): everything when the gear worn
+-- changed (or nothing was scored yet), else only what isn't scored yet.
 function ns.ScanUpgrades(delay)
   if scan.pending or not (ns.Uses("ForeverLevelingBiS") and ForeverLevelingBiS_API.GetGain) then return end
   scan.pending = true
   C_Timer.After(delay or 5, function()
     scan.pending = false
-    local queue, seen, characters = {}, {}, ns.AllCharacters()
+    local me = ns.AllCharacters()[ns.MyName()]
+    if not me then return end
+    local key = GearKey()
+    local full = key ~= scan.key or not me.gearGains
+    if full or not scan.craftable then
+      scan.craftable = {}
+      local characters = ns.AllCharacters()
+      for itemID, spellIDs in pairs(Makers()) do
+        local found = false
+        for _, spellID in ipairs(spellIDs) do
+          local p = ns.Recipes[spellID].p
+          for _, entry in pairs(characters) do
+            local skill = entry.skills and entry.skills[p]
+            if skill and (entry.known and entry.known[p] and entry.known[p][spellID] == true
+              or LearnableBy(spellID, skill)) then found = true break end
+          end
+          if found then break end
+        end
+        if found then table.insert(scan.craftable, itemID) end
+      end
+    end
+    local queue, seen = {}, {}
     local function Add(itemID)
-      if not (seen[itemID] or notGear[itemID]) then seen[itemID] = true table.insert(queue, itemID) end
+      if not (seen[itemID] or notGear[itemID] or scan.waiting[itemID]) and (full or scan.scored[itemID] ~= key) then
+        seen[itemID] = true
+        table.insert(queue, itemID)
+      end
     end
     for _, itemID in ipairs((PricedItemIDs())) do
       if SeenToday(itemID) then Add(itemID) end
     end
-    for itemID, spellIDs in pairs(Makers()) do
-      local found = false
-      for _, spellID in ipairs(spellIDs) do
-        local p = ns.Recipes[spellID].p
-        for _, entry in pairs(characters) do
-          local skill = entry.skills and entry.skills[p]
-          if skill and (entry.known and entry.known[p] and entry.known[p][spellID] == true
-            or LearnableBy(spellID, skill)) then found = true break end
-        end
-        if found then break end
-      end
-      if found then Add(itemID) end
+    for _, itemID in ipairs(scan.craftable) do Add(itemID) end
+    if full then
+      scan.key, scan.queue, scan.next, scan.total = key, queue, {}, #queue
+    elseif #queue == 0 or scan.running then -- a scan running gets to the rest next time
+      return
+    else
+      scan.queue, scan.total = queue, #queue
     end
-    local running = scan.queue ~= nil
-    scan.queue, scan.next, scan.total = queue, {}, #queue
-    if not running then ScanStep() end
+    if scan.running then return end
+    scan.running = true
+    ScanStep()
   end)
 end
 
@@ -1751,7 +1787,7 @@ function ns.Upgrades(search, opts)
   opts = opts or {}
   local rows, suffixed = {}, SuffixedItemIDs()
   for wearer, entry in pairs(ns.AllCharacters()) do
-    for itemID, scored in pairs(entry.gearGains or {}) do
+    for itemID, scored in pairs(entry.gearGains or entry.craftedGains or {}) do
       local name = ns.ItemDisplayName(itemID)
       if (not search or name:lower():find(search, 1, true)) and (opts.anyArmor or not scored[3]) then
         local function Row(source, cost)
@@ -1775,8 +1811,8 @@ function ns.Upgrades(search, opts)
           craft.spellID, craft.crafter, craft.known, craft.skill, craft.color, craft.bop, craft.price =
             best.spellID, best.name, best.known, best.skill, best.color, bop, price
         end
-        if opts.cheapest and buy and craft and not SKILL_UP[craft.color] then
-          if craft.cost and craft.cost < buy.cost then buy = nil else craft = nil end
+        if opts.cheapest and buy and craft then
+          if craft.cost and craft.cost < buy.cost then buy = nil elseif not SKILL_UP[craft.color] then craft = nil end
         end
         if buy then table.insert(rows, buy) end
         if craft then table.insert(rows, craft) end
@@ -1817,7 +1853,8 @@ function ns.UpgradeLines(e)
     add("It comes with random suffixes (\"of the Bear\"). The gain is without one, so the suffix adds to it; " ..
       "the price is for any suffix, so check which one you buy.")
   end
-  local scanned = (ns.AllCharacters()[e.wearer] or {}).gearScanned
+  local entry = ns.AllCharacters()[e.wearer] or {}
+  local scanned = entry.gearScanned or entry.craftedScanned
   add(" ")
   add("The gain is Forever Leveling BiS's score for %s's main spec over what they wore%s.", e.wearer,
     scanned and date(" on %d %b at %H:%M", scanned) or "")
@@ -2293,7 +2330,8 @@ local API_FEATURES = {
   { "Patterns in quick scans", { "Auctionator scan event", "Auctionator.EventBus.Register",
     "Auctionator.IncrementalScan.Events.ScanComplete" }, optional = true },
   { "Upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain", "ForeverLevelingBiS_API.OnChanged",
-    "ForeverLevelingBiS_API.ScoreItem" }, optional = true, integration = "ForeverLevelingBiS" },
+    "ForeverLevelingBiS_API.GetSpec", "ForeverLevelingBiS_API.ScoreItem", "GetInventoryItemLink", "UnitLevel" },
+    optional = true, integration = "ForeverLevelingBiS" },
   { "Window tabs", { "panel tabs", "C_XMLUtil.GetTemplateInfo", "PanelTemplates_SetNumTabs", "PanelTemplates_SetTab" },
     { "Classic tabs", "PanelTemplates_SetNumTabs", "PanelTemplates_SetTab" }, optional = true },
   { "Shopping lists", { "Auctionator", "Auctionator.API.v1.CreateShoppingList", "Auctionator.API.v1.ConvertToSearchString" },

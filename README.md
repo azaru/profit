@@ -89,8 +89,8 @@ In game, after an Auctionator scan:
   under the window switch between **Crafts** (all of the above) and **Upgrades**: every way to upgrade your
   characters' gear, buying it (gear Auctionator saw today) or crafting it, for each slot of each character. BiS
   scores only for the character logged in (its public API, `ForeverLevelingBiS_API.GetGain`), so each character's
-  gains are scored a few seconds after it logs in, when its gear, level or spec change and when the tab is opened,
-  and kept account-wide (`gearGains` in its `ProfitDB.characters` entry); other characters' gains are as of their
+  gains are scored a few seconds after it logs in, again when its gear, level or spec change, and for new auctions
+  while the tab is open (only items not scored yet for the gear worn), and kept account-wide (`gearGains` in its `ProfitDB.characters` entry); other characters' gains are as of their
   last login, prices and crafters today's. **Gain** is BiS's score over what the character wears, **%** the gain as
   a share of what it replaces ("-" for an empty slot), **Per gold** the gain for each gold of the **Price** (the
   auction price, or what crafting it costs). **From** is "AH" or the crafter: the wearer first, then who knows
@@ -101,8 +101,8 @@ In game, after an Auctionator scan:
   trinkets: the path to the best gear or the best value), **Cheapest way** (for an item you can buy or craft, only
   the cheaper; crafting stays when it gives skill) and **Any armor type** (also armor lighter than the wearer's
   class: each item is scored with BiS's "Armor type: Class type" off and on, switching its saved setting,
-  `ForeverLevelingBiSDB.classArmorOnly`, not part of its API, for the two calls and putting it back; hidden if
-  that setting is gone). BiS scores items with random suffixes ("(random)") without one, so the suffix adds to the
+  `ForeverLevelingBiSDB.classArmorOnly`, not part of its API, for the second call and putting it back, the
+  player's setting first since BiS keeps the gear it compares with under it; hidden if that setting is gone). BiS scores items with random suffixes ("(random)") without one, so the suffix adds to the
   gain. Point at an item for its tooltip; click it to search for it on the auction house, or to open a recipe you
   know. Filters are saved per character, like the rest of the window. Each tab keeps its own sort.
   The box at the top sets the batch for the whole list. With **Crafts**, every recipe gets that many

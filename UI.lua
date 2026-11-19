@@ -542,6 +542,7 @@ function Update()
 
   local list, tooHigh, hidden
   if UpgradesTab() then
+    ns.ScanUpgrades(2) -- what's new on the auction house; only what isn't scored yet
     list, hidden = {}, 0
     local maxCopper = state.upMaxGold and state.upMaxGold * 10000
     local shown = {}
@@ -558,18 +559,16 @@ function Update()
     local best
     if state.upBest then
       best = {}
-      local ranked, taken = {}, {}
+      local ranked, taken, items = {}, {}, {}
       for _, e in ipairs(shown) do table.insert(ranked, e) end
       local by = state.upBest == "value" and "perGold" or "gain"
       table.sort(ranked, function(a, b) return (a[by] or -1) > (b[by] or -1) end)
       for _, e in ipairs(ranked) do
         local slot = e.wearer .. "|" .. e.slot
         local room = (e.slot == INVTYPE_FINGER or e.slot == INVTYPE_TRINKET) and 2 or 1
-        taken[slot] = taken[slot] or {}
-        if #taken[slot] < room and not taken[slot][e.itemID] and e[by] then
-          taken[slot][e.itemID] = true
-          table.insert(taken[slot], e)
-          best[e] = true
+        local item = slot .. "|" .. e.itemID
+        if (taken[slot] or 0) < room and not items[item] and e[by] then
+          taken[slot], items[item], best[e] = (taken[slot] or 0) + 1, true, true
         end
       end
     end
@@ -640,7 +639,7 @@ function Update()
   if UpgradesTab() then
     local names = {}
     for name, entry in pairs(ns.AllCharacters()) do
-      if entry.gearScanned then table.insert(names, name:match("^(%S+)") or name) end
+      if entry.gearScanned or entry.craftedScanned then table.insert(names, name:match("^(%S+)") or name) end
     end
     table.sort(names)
     local left, total = ns.UpgradeScanProgress()
@@ -771,7 +770,9 @@ local function CreateWindow()
   -- recipes; below the list, the best per slot, the cheapest way and the armor type.
   f.charDropdown = CreateDropdown(f, "ProfitCharDropdown", 120, function()
     local names = {}
-    for name, entry in pairs(ns.AllCharacters()) do if entry.gearGains then table.insert(names, name) end end
+    for name, entry in pairs(ns.AllCharacters()) do
+      if entry.gearGains or entry.craftedGains then table.insert(names, name) end
+    end
     table.sort(names)
     local choices = { { false, "All characters" } }
     for _, name in ipairs(names) do table.insert(choices, { name, name:match("^(%S+)") or name }) end
