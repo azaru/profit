@@ -2082,6 +2082,37 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         ns.ConfidenceColors[confidence + 1], confidence, chance and string.format("sells ~%d%%, needs %d%%: ",
         math.floor(chance * 100 + 0.5), math.floor(needed * 100 + 0.5)) or "", table.concat(why, "; ")))
     end
+    -- Under it, what a craft's materials cost now and at what you paid for them on the auction house (Journalator,
+    -- ns.YourAuctions): each auction material at your average price, those you never bought at today's.
+    local paid, bought = 0, {}
+    local function Leaf(itemID, count, each, source)
+      local mine = source == "auction" and ns.YourAuctions(itemID)
+      local yours = mine and mine.bought and mine.bought.spent / mine.bought.count
+      if yours then table.insert(bought, ItemName(itemID)) end
+      paid = paid and (yours or each) and paid + (yours or each) * count
+    end
+    local function Walk(node, per)
+      for _, child in ipairs(node.children) do
+        if child.spellID then Walk(child, per) else
+          Leaf(child.itemID, child.count / per, child.cost and child.cost / child.count,
+            select(2, BuyPrice(child.itemID)))
+        end
+      end
+    end
+    for _, reagent in ipairs(e.reagents) do
+      if reagent.node and reagent.node.spellID then Walk(reagent.node, crafts)
+      else Leaf(reagent.itemID, reagent.count, reagent.price, reagent.craftedBy and "crafted" or reagent.priceSource) end
+    end
+    if e.cost then
+      local text = "Cost per craft: " .. FormatMoney(e.cost) .. " now"
+      if paid and #bought > 0 then
+        local pct = math.floor((paid - e.cost) / e.cost * 100 + 0.5)
+        text = text .. string.format("; %s at what you paid%s  |cffa0a0a0(%s)|r", FormatMoney(paid),
+          pct == 0 and "" or string.format(", %d%% %s", math.abs(pct), pct < 0 and "less" or "more"),
+          table.concat(bought, ", "))
+      end
+      table.insert(lines, adviceAt + (confidence and 1 or 0), text)
+    end
 
     -- Whether it sells: AHledger's pace and usual price, and your own sales (Journalator). Not when sold to vendors.
     local auction = sellTo ~= "vendor"
