@@ -1,5 +1,5 @@
 {
- "build": "1.60.1.70888",
+ "build": "1.60.1.70959",
  "recipes": [
   {
    "spell": 1245250,
@@ -151,7 +151,7 @@
     "learn": 20,
     "trainer": 20,
     "yellow": 20,
-    "grey": 25
+    "grey": 20
    },
    "sources": [
     "trainer"
@@ -1966,9 +1966,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Thousand Needles (Galak Mauler)"
+    ]
    }
   },
   {
@@ -1999,7 +2001,7 @@
     "learn": 140,
     "trainer": null,
     "yellow": 140,
-    "grey": 145
+    "grey": 140
    },
    "sources": [
     "item"
@@ -2251,9 +2253,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Ashenvale (Xavian Hellcaller)"
+    ]
    }
   },
   {
@@ -2374,9 +2378,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Desolace (Kolkar Centaur)"
+    ]
    }
   },
   {
@@ -2463,9 +2469,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Ashenvale (Shadethicket Oracle)"
+    ]
    }
   },
   {
@@ -3004,19 +3012,19 @@
    "tools": [],
    "station": null,
    "skill": {
-    "learn": null,
+    "learn": 180,
     "trainer": null,
     "yellow": 190,
     "grey": 230
    },
    "sources": [
-    "trainer"
+    "trainer_inferred"
    ],
    "recipe_items": [],
    "issues": [],
    "zockify": {
     "sources": [
-     "trainer"
+     "not-known-yet"
     ],
     "where": []
    }
@@ -3402,9 +3410,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Desolace (Nether Sorceress)"
+    ]
    }
   },
   {
@@ -4526,9 +4536,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: The Hinterlands (Vilebranch Witch Doctor)"
+    ]
    }
   },
   {
@@ -4626,9 +4638,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Azshara (Spitelash Screamer)"
+    ]
    }
   },
   {
@@ -4835,9 +4849,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Feralas (Northspring Roguefeather)"
+    ]
    }
   },
   {
@@ -6140,9 +6156,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Mount Hyjal (Felguard Sentinel , Mazzogore)"
+    ]
    }
   },
   {
@@ -7381,9 +7399,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Scholomance (Ras Frostwhisperer)"
+    ]
    }
   },
   {
@@ -9230,7 +9250,7 @@
     "learn": 20,
     "trainer": 20,
     "yellow": 20,
-    "grey": 25
+    "grey": 20
    },
    "sources": [
     "trainer"
@@ -9608,9 +9628,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -9649,9 +9671,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -9690,9 +9714,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -9731,9 +9757,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -9816,9 +9844,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -9857,9 +9887,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -9898,9 +9930,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -9939,9 +9973,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -10108,9 +10144,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Honored)"
+    ]
    }
   },
   {
@@ -10153,9 +10191,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Honored)"
+    ]
    }
   },
   {
@@ -10196,9 +10236,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Honored)"
+    ]
    }
   },
   {
@@ -10241,9 +10283,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Honored)"
+    ]
    }
   },
   {
@@ -10932,6 +10976,7 @@
      "drop"
     ],
     "where": [
+     "Drop: Deadmines (Gilnid)",
      "World drop (level 16–21)"
     ]
    }
@@ -11038,7 +11083,8 @@
      "drop"
     ],
     "where": [
-     "World drop (level 16–20)"
+     "Drop: Deadmines (Gilnid)",
+     "World drop (level 16–21)"
     ]
    }
   },
@@ -11144,7 +11190,9 @@
      "drop"
     ],
     "where": [
-     "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)"
+     "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
+     "Drop: Deadmines (Gilnid)",
+     "Drop: Wailing Caverns, Ragefire Chasm"
     ]
    }
   },
@@ -11250,6 +11298,7 @@
      "drop"
     ],
     "where": [
+     "Drop: Deadmines (Gilnid)",
      "World drop (level 16–21)"
     ]
    }
@@ -11444,6 +11493,7 @@
      "drop"
     ],
     "where": [
+     "Drop: Deadmines (Gilnid)",
      "World drop (level 16–21)"
     ]
    }
@@ -11586,7 +11636,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Shadowfang Keep, The Stockade, Wailing Caverns, Blackfathom Deeps, The Deadmines"
+     "Random drop (Stormwind Stockade, Deadmines, Blackfathom Deeps)",
+     "World drop (level 20–26)"
     ]
    }
   },
@@ -11669,7 +11720,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Shadowfang Keep, Wailing Caverns, Blackfathom Deeps"
+     "Random drop (Stormwind Stockade, Deadmines, Blackfathom Deeps)",
+     "World drop (level 20–26)"
     ]
    }
   },
@@ -11720,7 +11772,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Shadowfang Keep, The Stockade, Wailing Caverns, Blackfathom Deeps, The Deadmines"
+     "Random drop (Stormwind Stockade, Deadmines, Blackfathom Deeps)",
+     "World drop (level 20–26)"
     ]
    }
   },
@@ -11873,7 +11926,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Shadowfang Keep, The Stockade, Wailing Caverns, Blackfathom Deeps, The Deadmines"
+     "Random drop (Stormwind Stockade, Deadmines, Blackfathom Deeps)",
+     "World drop (level 20–26)"
     ]
    }
   },
@@ -11964,7 +12018,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Shadowfang Keep, The Stockade, Wailing Caverns, Blackfathom Deeps, The Deadmines"
+     "Random drop (Stormwind Stockade, Deadmines, Blackfathom Deeps)",
+     "World drop (level 20–26)"
     ]
    }
   },
@@ -12191,7 +12246,9 @@
     ],
     "where": [
      "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
-     "Drop: Deadmines (Rhahk'Zor, Sneed)",
+     "Drop: Deadmines (Rhahk'Zor , Sneed)",
+     "Drop: Wailing Caverns (Lord Cobrahn)",
+     "Drop: Ragefire Chasm (Taragaman the Hungerer)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -12248,7 +12305,10 @@
      "vendor"
     ],
     "where": [
+     "Drop: Deadmines (Sneed)",
      "Drop: Ragefire Chasm (Taragaman the Hungerer)",
+     "Drop: Wailing Caverns (Kresh)",
+     "Drop: Shadowfang Keep (Fel Steed)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -12353,9 +12413,8 @@
      "vendor"
     ],
     "where": [
-     "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
-     "Drop: Deadmines (Rhahk'Zor, Mr. Smite)",
-     "Drop: Ragefire Chasm (Taragaman the Hungerer)",
+     "Random drop (Shadowfang Keep, Deadmines, Ragefire Chasm)",
+     "Drop: Wailing Caverns (Lord Cobrahn)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -12412,8 +12471,9 @@
      "vendor"
     ],
     "where": [
-     "Drop: Deadmines (Sneed, Cookie)",
+     "Drop: Deadmines (Sneed , Cookie)",
      "Drop: Ragefire Chasm (Jergosh the Invoker)",
+     "Drop: Wailing Caverns (Kresh , Lord Cobrahn)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -13137,7 +13197,9 @@
      "vendor"
     ],
     "where": [
-     "Drop: Blackfathom Deeps (Lady Sarevess)",
+     "Drop: Deadmines (Edwin VanCleef)",
+     "Drop: Blackfathom Deeps (Lady Sarevess , Ghamoo-ra)",
+     "Drop: Shadowfang Keep (Commander Springvale)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -13293,6 +13355,7 @@
      "vendor"
     ],
     "where": [
+     "Drop: Blackfathom Deeps (Lady Sarevess , Ghamoo-ra)",
      "Drop: Wailing Caverns (Verdan the Everliving)",
      "Vendor (30 Merchant's Favor)"
     ]
@@ -13395,6 +13458,7 @@
     ],
     "where": [
      "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
+     "Drop: Blackfathom Deeps (Lady Sarevess , Ghamoo-ra)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -13531,9 +13595,7 @@
      "vendor"
     ],
     "where": [
-     "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
-     "Drop: Stormwind Stockade (Targorr the Dread)",
-     "Drop: Blackfathom Deeps (Lady Sarevess, Ghamoo-ra)",
+     "Random drop (Shadowfang Keep, Stormwind Stockade, Blackfathom Deeps)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -13594,8 +13656,8 @@
      "vendor"
     ],
     "where": [
-     "Drop: Shadowfang Keep (Fenrus the Devourer)",
-     "Drop: Stormwind Stockade (Targorr the Dread)",
+     "Random drop (Shadowfang Keep, Stormwind Stockade, Blackfathom Deeps)",
+     "Drop: Wailing Caverns (Lord Serpentis)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -13647,7 +13709,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Razorfen Kraul, The Stockade, Blackfathom Deeps"
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)"
     ]
    }
   },
@@ -13698,7 +13760,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Razorfen Kraul, The Stockade, Blackfathom Deeps"
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)"
     ]
    }
   },
@@ -13852,7 +13914,7 @@
      "drop"
     ],
     "where": [
-     "Drop: The Stockade, Blackfathom Deeps"
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)"
     ]
    }
   },
@@ -13903,7 +13965,7 @@
      "drop"
     ],
     "where": [
-     "World drop (level 26–33)"
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)"
     ]
    }
   },
@@ -14060,7 +14122,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Razorfen Kraul, The Stockade, Blackfathom Deeps"
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)"
     ]
    }
   },
@@ -14452,7 +14514,7 @@
     "learn": 140,
     "trainer": null,
     "yellow": 140,
-    "grey": 145
+    "grey": 140
    },
    "sources": [
     "item"
@@ -15228,8 +15290,7 @@
      "vendor"
     ],
     "where": [
-     "Drop: Razorfen Kraul (Agathelos the Raging)",
-     "Drop: Blackfathom Deeps (Aku'mai)",
+     "Random drop (Razorfen Kraul, Blackfathom Deeps)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -15334,8 +15395,7 @@
      "vendor"
     ],
     "where": [
-     "Drop: Stormwind Stockade (Kam Deepfury)",
-     "Drop: Razorfen Kraul (Overlord Ramtusk)",
+     "Random drop (Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -15495,8 +15555,8 @@
      "vendor"
     ],
     "where": [
-     "Drop: Stormwind Stockade (Dextren Ward)",
-     "Drop: Blackfathom Deeps (Aku'mai)",
+     "Random drop (Stormwind Stockade, Blackfathom Deeps)",
+     "Drop: Razorfen Kraul (Aggem Thorncurse)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -15553,9 +15613,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Ashenvale (Bleakheart Hellcaller)"
+    ]
    }
   },
   {
@@ -15811,8 +15873,7 @@
      "vendor"
     ],
     "where": [
-     "Drop: Stormwind Stockade (Hamhock)",
-     "Drop: Blackfathom Deeps (Lorgus Jett, Gelihast, Aku'mai)",
+     "Random drop (Stormwind Stockade, Blackfathom Deeps)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -16084,8 +16145,7 @@
      "vendor"
     ],
     "where": [
-     "Drop: Stormwind Stockade (Dextren Ward)",
-     "Drop: Blackfathom Deeps (Gelihast, Old Serra'kis)",
+     "Random drop (Stormwind Stockade, Blackfathom Deeps)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -16802,9 +16862,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Arathi Highlands (Syndicate Highwayman , Syndicate Smuggler)"
+    ]
    }
   },
   {
@@ -17641,9 +17703,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Desolace (Slitherblade Naga)"
+    ]
    }
   },
   {
@@ -17974,9 +18038,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Stranglethorn Vale (Kurzen Jungle Fighter)"
+    ]
    }
   },
   {
@@ -18288,9 +18354,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Badlands (Dustbelcher Warrior)"
+    ]
    }
   },
   {
@@ -18606,9 +18674,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Alterac Mountains (Crushridge Ogre)"
+    ]
    }
   },
   {
@@ -19379,7 +19449,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Razorfen Downs (Glutton)"
+     "Random drop (Razorfen Downs, Scarlet Monastery, Zul'Farrak, Uldaman)"
     ]
    }
   },
@@ -19514,9 +19584,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Razorfen Downs, Scarlet Monastery)",
+     "World drop (level 40–46)"
+    ]
    }
   },
   {
@@ -19563,9 +19636,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Razorfen Downs, Scarlet Monastery)",
+     "World drop (level 40–46)"
+    ]
    }
   },
   {
@@ -19615,7 +19691,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Razorfen Downs (Ragglesnout)"
+     "Random drop (Razorfen Downs, Scarlet Monastery, Zul'Farrak)",
+     "Drop: Uldaman"
     ]
    }
   },
@@ -19666,7 +19743,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Uldaman (Obsidian Sentinel)"
+     "Random drop (Razorfen Downs, Scarlet Monastery, Zul'Farrak, Uldaman)"
     ]
    }
   },
@@ -20059,9 +20136,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Feralas (Woodpaw Mongrel)"
+    ]
    }
   },
   {
@@ -20266,9 +20345,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Desolace (Outcast Necromancer)",
+     "Drop: Shen'dralas (Magram Necromancer)"
+    ]
    }
   },
   {
@@ -20319,9 +20401,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Arathi Highlands (Daggerspine Sorceress)"
+    ]
    }
   },
   {
@@ -20781,7 +20865,7 @@
    ],
    "station": "Anvil",
    "skill": {
-    "learn": null,
+    "learn": 205,
     "trainer": null,
     "yellow": 225,
     "grey": 245
@@ -21399,9 +21483,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Swamp of Sorrows (Lost One Hunter)"
+    ]
    }
   },
   {
@@ -21704,9 +21790,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Feralas (Gordunni Brute)"
+    ]
    }
   },
   {
@@ -21807,9 +21895,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Stranglethorn Vale (Naga Explorer)"
+    ]
    }
   },
   {
@@ -22087,9 +22177,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Tanaris (Southsea Pirate)"
+    ]
    }
   },
   {
@@ -22140,9 +22232,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: The Hinterlands (Witherbark Sadist)"
+    ]
    }
   },
   {
@@ -23115,9 +23209,14 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Zul'Farrak, Maraudon)",
+     "Drop: Uldaman (Archaedas)",
+     "Drop: The Temple of Atal'Hakkar (Shade of Eranikus)",
+     "Drop: Dreamscythe"
+    ]
    }
   },
   {
@@ -23164,9 +23263,13 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Sunken Temple, Zul'Farrak, Maraudon)",
+     "Drop: Uldaman (Archaedas)",
+     "Drop: Blackrock Depths (Phalanx)"
+    ]
    }
   },
   {
@@ -23213,9 +23316,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "World drop (level 46–55)"
+    ]
    }
   },
   {
@@ -23309,9 +23414,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Zul'Farrak, Maraudon, Uldaman)",
+     "Drop: The Temple of Atal'Hakkar, Blackrock Depths"
+    ]
    }
   },
   {
@@ -23358,9 +23466,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Sunken Temple, Zul'Farrak, Maraudon, Uldaman)",
+     "Drop: Blackrock Depths (Pyromancer Loregrain , Lord Roccor , Hurley Blackbreath)"
+    ]
    }
   },
   {
@@ -23407,9 +23518,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Searing Gorge (Dark Iron Lookout)"
+    ]
    }
   },
   {
@@ -23456,9 +23569,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Azshara (Highborne Lichling)"
+    ]
    }
   },
   {
@@ -24139,9 +24254,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Felwood (Deadwood Pathfinder)"
+    ]
    }
   },
   {
@@ -25075,9 +25192,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Felwood (Jadefire Betrayer)"
+    ]
    }
   },
   {
@@ -25183,9 +25302,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "quest"
     ],
-    "where": []
+    "where": [
+     "Quest: Snakestone of the Shadow Huntress"
+    ]
    }
   },
   {
@@ -25271,9 +25392,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Azshara (Blood Elf Reclaimer)"
+    ]
    }
   },
   {
@@ -25485,9 +25608,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "quest"
     ],
-    "where": []
+    "where": [
+     "Quest: Corruption"
+    ]
    }
   },
   {
@@ -25585,10 +25710,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "drop"
+     "drop",
+     "quest"
     ],
     "where": [
-     "Drop: Blackrock Spire (Goraluk Anvilcrack)"
+     "Drop: Blackrock Spire (Goraluk Anvilcrack)",
+     "Quest: The Demon Forge"
     ]
    }
   },
@@ -25644,9 +25771,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "quest"
     ],
-    "where": []
+    "where": [
+     "Quest: Sweet Serenity"
+    ]
    }
   },
   {
@@ -25842,9 +25971,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Blackrock Depths (Anvilrage Soldier)"
+    ]
    }
   },
   {
@@ -25951,9 +26082,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "quest"
     ],
-    "where": []
+    "where": [
+     "Quest: Fiery Plate Gauntlets"
+    ]
    }
   },
   {
@@ -26280,7 +26413,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Stratholme (Plans)"
+     "Drop: Stratholme (Plans, Trash)"
     ]
    }
   },
@@ -26332,9 +26465,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Eastern Plaguelands (Plaguebat)"
+    ]
    }
   },
   {
@@ -26377,9 +26512,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Winterspring (Raging Owlbeast)"
+    ]
    }
   },
   {
@@ -26430,10 +26567,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "vendor"
+     "vendor",
+     "quest"
     ],
     "where": [
-     "Vendor (Pexmit)"
+     "Vendor (Pexmit)",
+     "Quest: Back to the Grind"
     ]
    }
   },
@@ -26555,7 +26694,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Stratholme (Plans)"
+     "Drop: Stratholme (Plans, Trash)"
     ]
    }
   },
@@ -27657,9 +27796,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Mount Hyjal"
+    ]
    }
   },
   {
@@ -27751,9 +27892,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Blackrock Depths (Golem Lord Argelmach)"
+    ]
    }
   },
   {
@@ -28846,9 +28989,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Timbermaw Hold (Revered)"
+    ]
    }
   },
   {
@@ -29274,7 +29419,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Blackmaw Hold (Trash)"
+     "Drop: Blackmaw Hold (Trash)",
+     "Drop: Legashi Summoner"
     ]
    }
   },
@@ -30127,9 +30273,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "quest"
     ],
-    "where": []
+    "where": [
+     "Quest: Enchanted Thorium Platemail: Volume I"
+    ]
    }
   },
   {
@@ -30184,9 +30332,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "quest"
     ],
-    "where": []
+    "where": [
+     "Quest: Enchanted Thorium Platemail: Volume III"
+    ]
    }
   },
   {
@@ -30241,9 +30391,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "quest"
     ],
-    "where": []
+    "where": [
+     "Quest: Enchanted Thorium Platemail: Volume II"
+    ]
    }
   },
   {
@@ -31042,9 +31194,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Hydraxian Waterlords (Revered)"
+    ]
    }
   },
   {
@@ -31139,9 +31293,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Argent Dawn (Exalted)"
+    ]
    }
   },
   {
@@ -31236,9 +31392,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Argent Dawn (Revered)"
+    ]
    }
   },
   {
@@ -33925,9 +34083,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Blackrock Spire (Trash)"
+    ]
    }
   },
   {
@@ -33974,9 +34134,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Timbermaw Hold (Revered)"
+    ]
    }
   },
   {
@@ -35854,7 +36016,7 @@
     "learn": 90,
     "trainer": null,
     "yellow": 95,
-    "grey": 105
+    "grey": 95
    },
    "sources": [
     "item"
@@ -36148,9 +36310,11 @@
    "issues": [],
    "zockify": {
     "sources": [
+     "drop",
      "quest"
     ],
     "where": [
+     "Drop: Stranglethorn Vale (Young Stranglethorn Raptor)",
      "Quest: Changing Tastes"
     ]
    }
@@ -36467,7 +36631,7 @@
      "drop"
     ],
     "where": [
-     "World drop (level 14–26)"
+     "World drop (level 15–26)"
     ]
    }
   },
@@ -36910,7 +37074,7 @@
     "learn": 140,
     "trainer": null,
     "yellow": 145,
-    "grey": 150
+    "grey": 145
    },
    "sources": [
     "item"
@@ -37555,9 +37719,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Swamp of Sorrows (Lost One Cook)"
+    ]
    }
   },
   {
@@ -37598,9 +37764,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Feralas (Woodpaw Mystic)"
+    ]
    }
   },
   {
@@ -37717,7 +37885,7 @@
     "learn": 200,
     "trainer": null,
     "yellow": 205,
-    "grey": 220
+    "grey": 205
    },
    "sources": [
     "item"
@@ -38390,9 +38558,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Swamp of Sorrows (Marsh Oracle)"
+    ]
    }
   },
   {
@@ -38433,9 +38603,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Dustwallow Marsh (Bloodfen Lashtail)"
+    ]
    }
   },
   {
@@ -39208,9 +39380,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Eastern Plaguelands (Monstrous Plaguebat)"
+    ]
    }
   },
   {
@@ -39251,9 +39425,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Winterspring (Rabid Shardtooth)"
+    ]
    }
   },
   {
@@ -39294,9 +39470,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Azshara (Spitelash Enchantress)"
+    ]
    }
   },
   {
@@ -39470,9 +39648,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Un'Goro Crater (Venomhide Ravasaur)"
+    ]
    }
   },
   {
@@ -39961,9 +40141,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Blackrock Spire (Quartermaster Zigris)"
+    ]
    }
   },
   {
@@ -40267,15 +40449,17 @@
     "grey": 365
    },
    "sources": [
-    "trainer"
+    "quest"
    ],
    "recipe_items": [],
    "issues": [],
    "zockify": {
     "sources": [
-     "trainer"
+     "quest"
     ],
-    "where": []
+    "where": [
+     "Quest: Sharing the Knowledge"
+    ]
    }
   },
   {
@@ -40482,7 +40666,7 @@
     "learn": 20,
     "trainer": 20,
     "yellow": 20,
-    "grey": 25
+    "grey": 20
    },
    "sources": [
     "trainer"
@@ -40948,7 +41132,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Silverpine Forest (Vile Fin Tidehunter)"
+     "Drop: Silverpine Forest (Vile Fin Tidehunter)",
+     "Drop: Darkshore (Coastal Frenzy)"
     ]
    }
   },
@@ -41584,7 +41769,7 @@
     "learn": 140,
     "trainer": null,
     "yellow": 140,
-    "grey": 145
+    "grey": 140
    },
    "sources": [
     "item"
@@ -43839,9 +44024,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Arathi Highlands (Boulderfist Magus)"
+    ]
    }
   },
   {
@@ -44338,9 +44525,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Desolace (Mage Hunter)"
+    ]
    }
   },
   {
@@ -45237,9 +45426,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Dustwallow Marsh (Firemane Scout)"
+    ]
    }
   },
   {
@@ -45392,9 +45583,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Badlands (Dustbelcher Ogre Mage)"
+    ]
    }
   },
   {
@@ -45515,9 +45708,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Feralas (Hatecrest Sorceress)"
+    ]
    }
   },
   {
@@ -46183,9 +46378,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Felwood (Deadwood Gardener)"
+    ]
    }
   },
   {
@@ -46438,9 +46635,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Un'Goro Crater (Muculent Ooze)"
+    ]
    }
   },
   {
@@ -46480,9 +46679,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Azshara (Spitelash Myrmidon)"
+    ]
    }
   },
   {
@@ -46783,9 +46984,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Blackrock Spire (Mother Smolderweb)"
+    ]
    }
   },
   {
@@ -47070,9 +47273,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Blackrock Spire (Pyroguard Emberseer)"
+    ]
    }
   },
   {
@@ -47493,9 +47698,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: The Shaper's Terrace (Nanaya)"
+    ]
    }
   },
   {
@@ -48734,9 +48941,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Stratholme (Thuzadin Acolyte)"
+    ]
    }
   },
   {
@@ -49732,10 +49941,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "vendor"
+     "vendor",
+     "reputation"
     ],
     "where": [
-     "Vendor (Kania)"
+     "Vendor (Kania)",
+     "Thorium Brotherhood (Honored)"
     ]
    }
   },
@@ -49784,10 +49995,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "vendor"
+     "vendor",
+     "reputation"
     ],
     "where": [
-     "Vendor (Kania)"
+     "Vendor (Kania)",
+     "Thorium Brotherhood (Honored)"
     ]
    }
   },
@@ -52090,7 +52303,7 @@
     "learn": 20,
     "trainer": 20,
     "yellow": 20,
-    "grey": 25
+    "grey": 20
    },
    "sources": [
     "trainer"
@@ -53052,6 +53265,7 @@
      "drop"
     ],
     "where": [
+     "Drop: Gnomeregan (Mekgineer Thermaplugg)",
      "Drop: Wetlands, Westfall, Redridge Mountains, Silverpine Forest, Hillsbrad Foothills, Wailing Caverns"
     ]
    }
@@ -53135,6 +53349,7 @@
      "drop"
     ],
     "where": [
+     "Drop: Gnomeregan (Mekgineer Thermaplugg)",
      "World drop (level 11–26)"
     ]
    }
@@ -54015,6 +54230,7 @@
      "drop"
     ],
     "where": [
+     "Drop: Gnomeregan (Mekgineer Thermaplugg)",
      "World drop (level 11–26)"
     ]
    }
@@ -54178,7 +54394,7 @@
     "learn": 140,
     "trainer": null,
     "yellow": 140,
-    "grey": 145
+    "grey": 140
    },
    "sources": [
     "item"
@@ -54394,9 +54610,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Tirisfal Glades (Scarlet Scout)"
+    ]
    }
   },
   {
@@ -54440,6 +54658,7 @@
      "drop"
     ],
     "where": [
+     "Drop: Gnomeregan (Mekgineer Thermaplugg)",
      "World drop (level 16–30)"
     ]
    }
@@ -54824,9 +55043,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Wetlands (Dark Iron Demolitionist)",
+     "Drop: Dragonmaw Saboteur"
+    ]
    }
   },
   {
@@ -54934,8 +55156,7 @@
     ],
     "where": [
      "Drop: Hillsbrad Foothills (Daggerspine Siren)",
-     "Drop: Gnomeregan (Mekgineer Thermaplugg)",
-     "Vendor (Kzixx , Veenix , Zixil)"
+     "Drop: Gnomeregan (Mekgineer Thermaplugg)"
     ]
    }
   },
@@ -55167,7 +55388,8 @@
      "drop"
     ],
     "where": [
-     "World drop (level 21–36)"
+     "Drop: Gnomeregan (Mekgineer Thermaplugg)",
+     "World drop (level 20–36)"
     ]
    }
   },
@@ -56275,6 +56497,7 @@
      "drop"
     ],
     "where": [
+     "Drop: Gnomeregan (Mekgineer Thermaplugg)",
      "World drop (level 26–40)"
     ]
    }
@@ -56618,7 +56841,7 @@
      "vendor"
     ],
     "where": [
-     "Vendor (Mazk Snipeshot)"
+     "Vendor (Mazk Snipeshot , Super-Seller 680)"
     ]
    }
   },
@@ -56720,9 +56943,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Uldaman (Shadowforge Geologist)"
+    ]
    }
   },
   {
@@ -56770,6 +56995,7 @@
      "drop"
     ],
     "where": [
+     "Drop: Gnomeregan (Mekgineer Thermaplugg)",
      "World drop (level 30–46)"
     ]
    }
@@ -56911,9 +57137,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Stranglethorn Vale (Venture Co. Miner)"
+    ]
    }
   },
   {
@@ -57057,7 +57285,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Gnomeregan (Mekgineer Thermaplugg)"
+     "Drop: Gnomeregan (Mekgineer Thermaplugg)",
+     "World drop (level 31–46)"
     ]
    }
   },
@@ -57592,9 +57821,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Arathi Highlands (Boulderfist Shaman)"
+    ]
    }
   },
   {
@@ -57730,6 +57961,7 @@
      "drop"
     ],
     "where": [
+     "Drop: Gnomeregan (Mekgineer Thermaplugg)",
      "World drop (level 31–45)"
     ]
    }
@@ -57865,9 +58097,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Tanaris (Wastewander Thief)"
+    ]
    }
   },
   {
@@ -57910,9 +58144,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Searing Gorge (Dark Iron Geologist)"
+    ]
    }
   },
   {
@@ -59385,9 +59621,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: The Hinterlands (Jade Ooze)"
+    ]
    }
   },
   {
@@ -59582,9 +59820,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Tanaris (Dunemaul Brute)"
+    ]
    }
   },
   {
@@ -61704,9 +61944,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Burning Steppes (Firegut Ogre)"
+    ]
    }
   },
   {
@@ -62144,9 +62386,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Alterac Mountains (Crushridge Warmonger)"
+    ]
    }
   },
   {
@@ -62357,7 +62601,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Blackrock Depths (Guzzler)"
+     "Drop: Blackrock Depths (Plugger Spazzring)"
     ]
    }
   },
@@ -62941,9 +63185,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Stratholme (Ezra Grimm)"
+    ]
    }
   },
   {
@@ -64157,10 +64403,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "vendor"
+     "vendor",
+     "quest"
     ],
     "where": [
-     "Vendor (Pexmit)"
+     "Vendor (Pexmit)",
+     "Quest: Itching for a Fixing"
     ]
    }
   },
@@ -64209,9 +64457,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Azshara (Blackmaw Headhunter)"
+    ]
    }
   },
   {
@@ -64413,9 +64663,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Felwood (Jaedenar Legionnaire)"
+    ]
    }
   },
   {
@@ -65097,15 +65349,17 @@
     "grey": 340
    },
    "sources": [
-    "trainer"
+    "quest"
    ],
    "recipe_items": [],
    "issues": [],
    "zockify": {
     "sources": [
-     "trainer"
+     "quest"
     ],
-    "where": []
+    "where": [
+     "Quest: A Yeti of Your Own"
+    ]
    }
   },
   {
@@ -65316,7 +65570,7 @@
     "learn": 20,
     "trainer": 20,
     "yellow": 20,
-    "grey": 25
+    "grey": 20
    },
    "sources": [
     "trainer"
@@ -65777,7 +66031,7 @@
     "learn": 140,
     "trainer": null,
     "yellow": 140,
-    "grey": 145
+    "grey": 140
    },
    "sources": [
     "item"
@@ -66050,9 +66304,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Badlands (Shadowforge Tunneler)"
+    ]
    }
   },
   {
@@ -66187,9 +66443,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Feralas (Gordunni Shaman)"
+    ]
    }
   },
   {
@@ -66302,9 +66560,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Scarlet Monastery (Scarlet Trainee)"
+    ]
    }
   },
   {
@@ -66521,9 +66781,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Scholomance (Doctor Theolen Krastinov)"
+    ]
    }
   },
   {
@@ -66671,7 +66933,7 @@
     "learn": 20,
     "trainer": 20,
     "yellow": 20,
-    "grey": 25
+    "grey": 20
    },
    "sources": [
     "trainer"
@@ -67264,9 +67526,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -67307,9 +67571,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -67350,9 +67616,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -67393,9 +67661,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -67436,9 +67706,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -67479,9 +67751,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -67522,9 +67796,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -67565,9 +67841,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -67722,9 +68000,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -67765,9 +68045,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -67808,9 +68090,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -67851,9 +68135,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -67894,9 +68180,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -67937,9 +68225,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -67980,9 +68270,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -68023,9 +68315,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -68115,9 +68409,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Honored)"
+    ]
    }
   },
   {
@@ -68158,9 +68454,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Honored)"
+    ]
    }
   },
   {
@@ -68205,9 +68503,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Honored)"
+    ]
    }
   },
   {
@@ -68248,9 +68548,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Honored)"
+    ]
    }
   },
   {
@@ -68295,9 +68597,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Honored)"
+    ]
    }
   },
   {
@@ -68338,9 +68642,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Honored)"
+    ]
    }
   },
   {
@@ -68385,9 +68691,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Honored)"
+    ]
    }
   },
   {
@@ -68428,9 +68736,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Honored)"
+    ]
    }
   },
   {
@@ -68800,6 +69110,7 @@
      "drop"
     ],
     "where": [
+     "Drop: Deadmines (Gilnid)",
      "World drop (level 16–21)"
     ]
    }
@@ -68849,7 +69160,8 @@
      "drop"
     ],
     "where": [
-     "World drop (level 16–20)"
+     "Drop: Deadmines (Gilnid)",
+     "World drop (level 16–21)"
     ]
    }
   },
@@ -69027,6 +69339,7 @@
      "drop"
     ],
     "where": [
+     "Drop: Deadmines (Gilnid)",
      "World drop (level 16–21)"
     ]
    }
@@ -69076,6 +69389,7 @@
      "drop"
     ],
     "where": [
+     "Drop: Deadmines (Gilnid)",
      "World drop (level 16–21)"
     ]
    }
@@ -69125,6 +69439,7 @@
      "drop"
     ],
     "where": [
+     "Drop: Deadmines (Gilnid)",
      "World drop (level 16–21)"
     ]
    }
@@ -69174,6 +69489,7 @@
      "drop"
     ],
     "where": [
+     "Drop: Deadmines (Gilnid)",
      "World drop (level 16–21)"
     ]
    }
@@ -70126,6 +70442,7 @@
     ],
     "where": [
      "Drop: Deadmines (Gilnid)",
+     "Drop: Ragefire Chasm (Oggleflint)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -70233,7 +70550,8 @@
      "vendor"
     ],
     "where": [
-     "Drop: Deadmines (Mr. Smite, Cookie)",
+     "Drop: Deadmines (Mr. Smite , Cookie)",
+     "Drop: Wailing Caverns (Kresh)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -70481,10 +70799,7 @@
      "vendor"
     ],
     "where": [
-     "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
-     "Drop: Deadmines (Mr. Smite)",
-     "Drop: Ragefire Chasm (Oggleflint)",
-     "Drop: Wailing Caverns (Deviate Faerie Dragon)",
+     "Random drop (Shadowfang Keep, Deadmines, Ragefire Chasm, Wailing Caverns)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -70543,7 +70858,7 @@
      "vendor"
     ],
     "where": [
-     "Drop: Deadmines (Gilnid, Mr. Smite)",
+     "Drop: Deadmines (Gilnid , Mr. Smite)",
      "Drop: Ragefire Chasm (Bazzalan)",
      "Vendor (30 Merchant's Favor)"
     ]
@@ -70603,8 +70918,7 @@
      "vendor"
     ],
     "where": [
-     "Drop: Deadmines (Gilnid, Cookie)",
-     "Drop: Wailing Caverns (Lord Cobrahn, Observed recipes 3)",
+     "Random drop (Deadmines, Wailing Caverns)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -70663,9 +70977,7 @@
      "vendor"
     ],
     "where": [
-     "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
-     "Drop: Deadmines (Gilnid, Mr. Smite)",
-     "Drop: Ragefire Chasm (Oggleflint, Taragaman the Hungerer, Bazzalan)",
+     "Random drop (Shadowfang Keep, Deadmines, Ragefire Chasm, Wailing Caverns)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -70715,7 +71027,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Shadowfang Keep, The Stockade, Wailing Caverns, Blackfathom Deeps, The Deadmines"
+     "Random drop (Stormwind Stockade, Deadmines, Blackfathom Deeps)",
+     "World drop (level 20–26)"
     ]
    }
   },
@@ -70764,7 +71077,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Shadowfang Keep, Wailing Caverns, Blackfathom Deeps, The Deadmines"
+     "Random drop (Stormwind Stockade, Deadmines, Blackfathom Deeps)",
+     "World drop (level 20–26)"
     ]
    }
   },
@@ -70911,7 +71225,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Shadowfang Keep, The Stockade, Wailing Caverns, Blackfathom Deeps, The Deadmines"
+     "Random drop (Stormwind Stockade, Deadmines, Blackfathom Deeps)",
+     "World drop (level 20–26)"
     ]
    }
   },
@@ -70960,7 +71275,8 @@
      "drop"
     ],
     "where": [
-     "Drop: The Stockade, Wailing Caverns, Blackfathom Deeps, The Deadmines"
+     "Random drop (Stormwind Stockade, Deadmines, Blackfathom Deeps)",
+     "World drop (level 20–26)"
     ]
    }
   },
@@ -71009,7 +71325,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Shadowfang Keep, The Stockade, Wailing Caverns, Blackfathom Deeps, The Deadmines"
+     "Random drop (Stormwind Stockade, Deadmines, Blackfathom Deeps)",
+     "World drop (level 20–26)"
     ]
    }
   },
@@ -71058,7 +71375,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Shadowfang Keep, The Stockade, Wailing Caverns, Blackfathom Deeps, The Deadmines"
+     "Random drop (Stormwind Stockade, Deadmines, Blackfathom Deeps)",
+     "World drop (level 20–26)"
     ]
    }
   },
@@ -71724,7 +72042,8 @@
      "vendor"
     ],
     "where": [
-     "Drop: Blackfathom Deeps (Lady Sarevess)",
+     "Drop: Wailing Caverns (Mutanus the Devourer)",
+     "Drop: Blackfathom Deeps (Lady Sarevess , Ghamoo-ra)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -71830,6 +72149,8 @@
     ],
     "where": [
      "Drop: Deadmines (Edwin VanCleef)",
+     "Drop: Blackfathom Deeps (Lady Sarevess , Ghamoo-ra)",
+     "Drop: Wailing Caverns (Verdan the Everliving)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -72058,8 +72379,57 @@
      "vendor"
     ],
     "where": [
-     "Drop: Blackfathom Deeps (Ghamoo-ra)",
+     "Drop: Blackfathom Deeps (Lady Sarevess)",
      "Vendor (30 Merchant's Favor)"
+    ]
+   }
+  },
+  {
+   "spell": 1263031,
+   "name": "Tanning Rack",
+   "profession": "Leatherworking",
+   "makes": {
+    "item": 279941,
+    "count": 1
+   },
+   "reagents": [
+    {
+     "item": 2319,
+     "count": 5
+    },
+    {
+     "item": 2321,
+     "count": 3
+    },
+    {
+     "item": 4470,
+     "count": 2
+    }
+   ],
+   "tools": [],
+   "station": null,
+   "skill": {
+    "learn": 125,
+    "trainer": null,
+    "yellow": 125,
+    "grey": 130
+   },
+   "sources": [
+    "item"
+   ],
+   "recipe_items": [
+    {
+     "item": 273096,
+     "learn_skill": 125
+    }
+   ],
+   "issues": [],
+   "zockify": {
+    "sources": [
+     "drop"
+    ],
+    "where": [
+     "Drop: Shadowfang Keep (Razorclaw the Butcher)"
     ]
    }
   },
@@ -72120,6 +72490,7 @@
      "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
      "Drop: Deadmines (Edwin VanCleef)",
      "Drop: Blackfathom Deeps (Ghamoo-ra)",
+     "Drop: Wailing Caverns (Lord Pythas , Verdan the Everliving)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -72178,9 +72549,7 @@
      "vendor"
     ],
     "where": [
-     "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
-     "Drop: Deadmines (Edwin VanCleef)",
-     "Drop: Wailing Caverns (Observed recipes 3)",
+     "Random drop (Shadowfang Keep, Deadmines, Wailing Caverns, Blackfathom Deeps)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -72239,8 +72608,9 @@
      "vendor"
     ],
     "where": [
-     "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
-     "Drop: Deadmines (Edwin VanCleef)",
+     "Random drop (Shadowfang Keep, Deadmines, Blackfathom Deeps)",
+     "Drop: The Stockade (Targorr the Dread)",
+     "Drop: Wailing Caverns (Verdan the Everliving)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -72290,7 +72660,7 @@
      "drop"
     ],
     "where": [
-     "World drop (level 26–33)"
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)"
     ]
    }
   },
@@ -72339,7 +72709,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Razorfen Kraul, The Stockade, Blackfathom Deeps"
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)"
     ]
    }
   },
@@ -72430,7 +72800,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Razorfen Kraul, The Stockade, Blackfathom Deeps"
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)"
     ]
    }
   },
@@ -72479,7 +72849,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Razorfen Kraul, The Stockade, Blackfathom Deeps"
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)"
     ]
    }
   },
@@ -72528,7 +72898,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Stormwind Stockade (Kam Deepfury)"
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)"
     ]
    }
   },
@@ -72577,7 +72947,7 @@
      "drop"
     ],
     "where": [
-     "World drop (level 26–33)"
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)"
     ]
    }
   },
@@ -73314,55 +73684,6 @@
    }
   },
   {
-   "spell": 1263031,
-   "name": "Tanning Rack",
-   "profession": "Leatherworking",
-   "makes": {
-    "item": 279941,
-    "count": 1
-   },
-   "reagents": [
-    {
-     "item": 2319,
-     "count": 5
-    },
-    {
-     "item": 2321,
-     "count": 3
-    },
-    {
-     "item": 4470,
-     "count": 2
-    }
-   ],
-   "tools": [],
-   "station": null,
-   "skill": {
-    "learn": 125,
-    "trainer": null,
-    "yellow": 125,
-    "grey": 130
-   },
-   "sources": [
-    "item"
-   ],
-   "recipe_items": [
-    {
-     "item": 273096,
-     "learn_skill": 125
-    }
-   ],
-   "issues": [],
-   "zockify": {
-    "sources": [
-     "drop"
-    ],
-    "where": [
-     "Drop: Shadowfang Keep (Razorclaw the Butcher)"
-    ]
-   }
-  },
-  {
    "spell": 3780,
    "name": "Heavy Armor Kit",
    "profession": "Leatherworking",
@@ -73708,11 +74029,7 @@
      "vendor"
     ],
     "where": [
-     "Drop: Scarlet Monastery (Interrogator Vishas, Fallen Champion, Ironspine)",
-     "Drop: Stormwind Stockade (Dextren Ward)",
-     "Drop: Razorfen Kraul (Aggem Thorncurse)",
-     "Drop: Blackfathom Deeps (Gelihast, Twilight Lord Kelris)",
-     "Drop: Gnomeregan (Dark Iron Ambassador)",
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -73771,11 +74088,7 @@
      "vendor"
     ],
     "where": [
-     "Drop: Scarlet Monastery (Bloodmage Thalnos)",
-     "Drop: Stormwind Stockade (Kam Deepfury, Hamhock, Bazil Thredd)",
-     "Drop: Razorfen Kraul (Aggem Thorncurse, Death Speaker Jargba, Overlord Ramtusk)",
-     "Drop: Blackfathom Deeps (Baron Aquanis, Twilight Lord Kelris)",
-     "Drop: Gnomeregan (Electrocutioner 6000)",
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -73883,8 +74196,8 @@
      "vendor"
     ],
     "where": [
-     "Drop: Stormwind Stockade (Bazil Thredd)",
-     "Drop: Blackfathom Deeps (Aku'mai)",
+     "Random drop (Stormwind Stockade, Blackfathom Deeps)",
+     "Drop: Razorfen Kraul (Death Speaker Jargba)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -73943,7 +74256,7 @@
      "vendor"
     ],
     "where": [
-     "Drop: Blackfathom Deeps (Twilight Lord Kelris)",
+     "Drop: Blackfathom Deeps (Gelihast , Aku'mai , Old Serra'kis , Twilight Lord Kelris)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -74002,9 +74315,7 @@
      "vendor"
     ],
     "where": [
-     "Drop: Stormwind Stockade (Dextren Ward)",
-     "Drop: Razorfen Kraul (Overlord Ramtusk)",
-     "Drop: Blackfathom Deeps (Gelihast, Aku'mai, Twilight Lord Kelris)",
+     "Random drop (Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -74063,8 +74374,7 @@
      "vendor"
     ],
     "where": [
-     "Drop: Stormwind Stockade (Kam Deepfury)",
-     "Drop: Blackfathom Deeps (Gelihast, Old Serra'kis, Twilight Lord Kelris)",
+     "Random drop (Stormwind Stockade, Blackfathom Deeps)",
      "Vendor (30 Merchant's Favor)"
     ]
    }
@@ -76121,9 +76431,7 @@
     "sources": [
      "vendor"
     ],
-    "where": [
-     "Vendor (Jangdor Swiftstrider , Pratt McGrubben , Saenorion)"
-    ]
+    "where": []
    }
   },
   {
@@ -77361,9 +77669,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Razorfen Downs, Scarlet Monastery)",
+     "Drop: Zul'Farrak, Uldaman"
+    ]
    }
   },
   {
@@ -77408,9 +77719,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Razorfen Downs, Scarlet Monastery)",
+     "Drop: Zul'Farrak, Uldaman"
+    ]
    }
   },
   {
@@ -77555,9 +77869,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Razorfen Downs, Scarlet Monastery)",
+     "World drop (level 40–46)"
+    ]
    }
   },
   {
@@ -77602,9 +77919,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Razorfen Downs, Scarlet Monastery)",
+     "Drop: Zul'Farrak, Uldaman"
+    ]
    }
   },
   {
@@ -77649,9 +77969,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Razorfen Downs, Scarlet Monastery)",
+     "World drop (level 40–46)"
+    ]
    }
   },
   {
@@ -77696,9 +78019,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Razorfen Downs, Scarlet Monastery)",
+     "World drop (level 40–46)"
+    ]
    }
   },
   {
@@ -77743,9 +78069,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Razorfen Downs, Scarlet Monastery)",
+     "Drop: Zul'Farrak, Uldaman"
+    ]
    }
   },
   {
@@ -77790,9 +78119,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Razorfen Downs, Scarlet Monastery, Zul'Farrak, Uldaman)"
+    ]
    }
   },
   {
@@ -77921,9 +78252,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Razorfen Downs, Scarlet Monastery)",
+     "Drop: Zul'Farrak, Uldaman"
+    ]
    }
   },
   {
@@ -81088,9 +81422,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Feralas (Rage Scar Yeti)"
+    ]
    }
   },
   {
@@ -81440,9 +81776,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Tanaris (Dunemaul Ogre)"
+    ]
    }
   },
   {
@@ -81529,9 +81867,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Searing Gorge (Dark Iron Taskmaster)"
+    ]
    }
   },
   {
@@ -81686,9 +82026,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Zul'Farrak, Maraudon, Uldaman)",
+     "Drop: The Temple of Atal'Hakkar, Blackrock Depths"
+    ]
    }
   },
   {
@@ -81733,9 +82076,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "World drop (level 46–55)"
+    ]
    }
   },
   {
@@ -81902,9 +82247,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Zul'Farrak, Maraudon)",
+     "Drop: Uldaman, The Temple of Atal'Hakkar, Blackrock Depths"
+    ]
    }
   },
   {
@@ -81949,9 +82297,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Zul'Farrak, Maraudon)",
+     "Drop: Uldaman, The Temple of Atal'Hakkar, Blackrock Depths"
+    ]
    }
   },
   {
@@ -82118,9 +82469,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Zul'Farrak, Maraudon, Uldaman)",
+     "Drop: The Temple of Atal'Hakkar, Blackrock Depths"
+    ]
    }
   },
   {
@@ -82226,9 +82580,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Zul'Farrak, Uldaman)",
+     "Drop: The Temple of Atal'Hakkar, Blackrock Depths, Maraudon"
+    ]
    }
   },
   {
@@ -82273,9 +82630,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Sunken Temple, Zul'Farrak, Maraudon, Uldaman)",
+     "Drop: Blackrock Depths (Fineous Darkvire , Houndmaster Grebmar , Ribbly Screwspigot)"
+    ]
    }
   },
   {
@@ -82381,9 +82741,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Sunken Temple, Zul'Farrak, Maraudon)",
+     "Drop: Uldaman, Blackrock Depths"
+    ]
    }
   },
   {
@@ -82489,9 +82852,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Azshara (Highborne Apparition)"
+    ]
    }
   },
   {
@@ -82597,9 +82962,13 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Sunken Temple, Zul'Farrak, Maraudon)",
+     "Drop: Uldaman (Archaedas)",
+     "Drop: Blackrock Depths (High Interrogator Gerstahn , Pyromancer Loregrain)"
+    ]
    }
   },
   {
@@ -82693,9 +83062,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Felwood (Deadwood Warrior)"
+    ]
    }
   },
   {
@@ -82744,9 +83115,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Searing Gorge (Incendosaur)"
+    ]
    }
   },
   {
@@ -83029,9 +83402,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Un'Goro Crater (Ravasaur)"
+    ]
    }
   },
   {
@@ -83076,9 +83451,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Felwood (Deadwood Shaman)"
+    ]
    }
   },
   {
@@ -84426,9 +84803,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Feralas (Groddoc Thunderer)"
+    ]
    }
   },
   {
@@ -84594,9 +84973,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Un'Goro Crater (Primal Ooze)"
+    ]
    }
   },
   {
@@ -84645,9 +85026,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Un'Goro Crater (Tar Creeper)"
+    ]
    }
   },
   {
@@ -84696,9 +85079,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Western Plaguelands (Skeletal Sorcerer)"
+    ]
    }
   },
   {
@@ -84887,9 +85272,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Blasted Lands (Shadowsworn Cultist)"
+    ]
    }
   },
   {
@@ -84983,9 +85370,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Azshara (Blood Elf Surveyor)",
+     "Drop: Blood Elf Defender"
+    ]
    }
   },
   {
@@ -85030,9 +85420,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Felwood (Jaedenar Adept)"
+    ]
    }
   },
   {
@@ -85085,10 +85477,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "vendor"
+     "vendor",
+     "quest"
     ],
     "where": [
-     "Vendor (Pexmit)"
+     "Vendor (Pexmit)",
+     "Quest: Leather for Inclement Weather"
     ]
    }
   },
@@ -85236,9 +85630,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Western Plaguelands (Scarlet Hunter)"
+    ]
    }
   },
   {
@@ -85287,9 +85683,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Azshara (Spitelash Siren)"
+    ]
    }
   },
   {
@@ -85747,9 +86145,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Blasted Lands (Shadowsworn Adept)"
+    ]
    }
   },
   {
@@ -85943,9 +86343,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Felwood (Entropic Beast)"
+    ]
    }
   },
   {
@@ -86053,9 +86455,11 @@
    "issues": [],
    "zockify": {
     "sources": [
+     "drop",
      "quest"
     ],
     "where": [
+     "Drop: Blasted Lands (Shadowsworn Thug)",
      "Quest: Leather Technique"
     ]
    }
@@ -86797,9 +87201,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Un'Goro Crater (Scorching Elemental)",
+     "Drop: Scorching Elemental"
+    ]
    }
   },
   {
@@ -86901,9 +87308,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Cenarion Circle (Friendly)"
+    ]
    }
   },
   {
@@ -87005,9 +87414,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Azshara (Spitelash Battlemaster)"
+    ]
    }
   },
   {
@@ -87056,9 +87467,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Cenarion Circle (Friendly)"
+    ]
    }
   },
   {
@@ -87107,9 +87520,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Eastern Plaguelands (Unliving Mossflayer)"
+    ]
    }
   },
   {
@@ -87321,9 +87736,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Cenarion Circle (Friendly)"
+    ]
    }
   },
   {
@@ -87458,9 +87875,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Cenarion Circle (Friendly)"
+    ]
    }
   },
   {
@@ -87621,10 +88040,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "vendor"
+     "vendor",
+     "quest"
     ],
     "where": [
-     "Vendor (Pexmit)"
+     "Vendor (Pexmit)",
+     "Quest: Leather for Inclement Weather"
     ]
    }
   },
@@ -87670,9 +88091,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Eastern Plaguelands (Putrid Gargoyle)"
+    ]
    }
   },
   {
@@ -87721,9 +88144,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Eastern Plaguelands (Scourge Soldier)"
+    ]
    }
   },
   {
@@ -87772,9 +88197,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Cenarion Circle (Honored)"
+    ]
    }
   },
   {
@@ -87823,9 +88250,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Cenarion Circle (Honored)"
+    ]
    }
   },
   {
@@ -87870,9 +88299,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Burning Steppes (Blackrock Soldier)"
+    ]
    }
   },
   {
@@ -87921,9 +88352,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Cenarion Circle (Honored)"
+    ]
    }
   },
   {
@@ -87972,9 +88405,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Cenarion Circle (Honored)"
+    ]
    }
   },
   {
@@ -88023,9 +88458,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Cenarion Circle (Honored)"
+    ]
    }
   },
   {
@@ -88074,9 +88511,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Cenarion Circle (Honored)"
+    ]
    }
   },
   {
@@ -88136,7 +88575,8 @@
      "drop"
     ],
     "where": [
-     "World drop (level 59–62)"
+     "Drop: Blackrock Spire (Goraluk Anvilcrack)",
+     "World drop (level 58–63)"
     ]
    }
   },
@@ -88239,9 +88679,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Cenarion Circle (Honored)"
+    ]
    }
   },
   {
@@ -88290,9 +88732,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Cenarion Circle (Honored)"
+    ]
    }
   },
   {
@@ -88437,9 +88881,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Winterspring (Winterfall Den Watcher)"
+    ]
    }
   },
   {
@@ -88682,9 +89128,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Scholomance (Vectus)"
+    ]
    }
   },
   {
@@ -89646,7 +90094,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Dire Maul (Knot Thimblejack's Cache)"
+     "Drop: Dire Maul (Knot Thimblejack's Cache)",
+     "Drop: Felhunter"
     ]
    }
   },
@@ -90285,7 +90734,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Dire Maul (Knot Thimblejack's Cache)"
+     "Drop: Dire Maul (Knot Thimblejack's Cache)",
+     "Drop: Felhunter"
     ]
    }
   },
@@ -90486,10 +90936,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "vendor"
+     "vendor",
+     "reputation"
     ],
     "where": [
-     "Vendor (Argent Quartermaster Hasana , Argent Quartermaster Lightspark , Quartermaster Miranda Breechlock)"
+     "Vendor (Argent Quartermaster Hasana , Argent Quartermaster Lightspark , Quartermaster Miranda Breechlock)",
+     "Argent Dawn (Revered)"
     ]
    }
   },
@@ -90883,9 +91335,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Emerald Seedling"
+    ]
    }
   },
   {
@@ -91250,7 +91704,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Dire Maul (Knot Thimblejack's Cache)"
+     "Drop: Dire Maul (Knot Thimblejack's Cache)",
+     "Drop: Felhunter"
     ]
    }
   },
@@ -92957,7 +93412,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Dire Maul (Knot Thimblejack's Cache)"
+     "Drop: Dire Maul (Knot Thimblejack's Cache)",
+     "Drop: Felhunter"
     ]
    }
   },
@@ -93347,9 +93803,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Blackrock Spire (Firebrand Invoker)"
+    ]
    }
   },
   {
@@ -93459,9 +93917,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Dire Maul (Warpwood Treant)"
+    ]
    }
   },
   {
@@ -94265,9 +94725,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Scholomance (Trash)"
+    ]
    }
   },
   {
@@ -94682,7 +95144,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Dire Maul (Knot Thimblejack's Cache)"
+     "Drop: Dire Maul (Knot Thimblejack's Cache)",
+     "Drop: Felhunter"
     ]
    }
   },
@@ -95557,9 +96020,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Blackmaw Hold (Trash)"
+    ]
    }
   },
   {
@@ -95857,7 +96322,7 @@
     "learn": 20,
     "trainer": 20,
     "yellow": 20,
-    "grey": 25
+    "grey": 20
    },
    "sources": [
     "trainer"
@@ -96037,7 +96502,7 @@
     "learn": null,
     "trainer": null,
     "yellow": 140,
-    "grey": 145
+    "grey": 140
    },
    "sources": [
     "trainer_inferred"
@@ -96409,7 +96874,7 @@
     "learn": 20,
     "trainer": 20,
     "yellow": 20,
-    "grey": 25
+    "grey": 20
    },
    "sources": [
     "trainer"
@@ -96441,7 +96906,7 @@
     "learn": 20,
     "trainer": 20,
     "yellow": 20,
-    "grey": 25
+    "grey": 20
    },
    "sources": [
     "trainer"
@@ -97211,9 +97676,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -97254,9 +97721,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -97297,9 +97766,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -97340,9 +97811,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -97479,9 +97952,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -97522,9 +97997,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -97612,9 +98089,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -97655,9 +98134,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Friendly)"
+    ]
    }
   },
   {
@@ -97827,9 +98308,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Honored)"
+    ]
    }
   },
   {
@@ -97870,9 +98353,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Honored)"
+    ]
    }
   },
   {
@@ -97955,9 +98440,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Honored)"
+    ]
    }
   },
   {
@@ -97998,9 +98485,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "reputation"
     ],
-    "where": []
+    "where": [
+     "Nightclaw Druids (Honored)"
+    ]
    }
   },
   {
@@ -98429,9 +98918,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
-     "Drop: Deadmines (Rhahk'Zor, Gilnid)",
-     "Drop: Ragefire Chasm (Jergosh the Invoker)"
+     "Random drop (Shadowfang Keep, Deadmines, Ragefire Chasm)",
+     "Drop: Wailing Caverns"
     ]
    }
   },
@@ -98486,7 +98974,8 @@
     "where": [
      "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
      "Drop: Deadmines (Cookie)",
-     "Drop: Ragefire Chasm (Bazzalan)"
+     "Drop: Ragefire Chasm (Bazzalan)",
+     "Drop: Wailing Caverns"
     ]
    }
   },
@@ -98540,7 +99029,8 @@
     ],
     "where": [
      "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
-     "Drop: Deadmines (Sneed)"
+     "Drop: Deadmines (Sneed)",
+     "Drop: Wailing Caverns, Ragefire Chasm"
     ]
    }
   },
@@ -98593,9 +99083,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
-     "Drop: Ragefire Chasm (Bazzalan)",
-     "Drop: Wailing Caverns (Lord Cobrahn)"
+     "Random drop (Shadowfang Keep, Deadmines, Ragefire Chasm, Wailing Caverns)"
     ]
    }
   },
@@ -98649,7 +99137,8 @@
     ],
     "where": [
      "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
-     "Drop: Deadmines (Cookie)"
+     "Drop: Deadmines (Cookie)",
+     "Drop: Wailing Caverns, Ragefire Chasm, Ruins of Lordaeron"
     ]
    }
   },
@@ -98704,7 +99193,8 @@
     "where": [
      "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
      "Drop: Deadmines (Gilnid)",
-     "Drop: Wailing Caverns (Observed recipes 3)"
+     "Drop: Wailing Caverns (Observed recipes 3)",
+     "Drop: Ragefire Chasm"
     ]
    }
   },
@@ -99567,7 +100057,7 @@
    "reagents": [
     {
      "item": 2997,
-     "count": 4
+     "count": 5
     },
     {
      "item": 2605,
@@ -99919,8 +100409,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Stormwind Stockade (Targorr the Dread)",
-     "Drop: Blackfathom Deeps (Ghamoo-ra)"
+     "Random drop (Shadowfang Keep, Stormwind Stockade, Deadmines, Wailing Caverns, Blackfathom Deeps)"
     ]
    }
   },
@@ -99973,7 +100462,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)"
+     "Random drop (Shadowfang Keep, Stormwind Stockade, Deadmines, Wailing Caverns, Blackfathom Deeps)"
     ]
    }
   },
@@ -100026,8 +100515,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Deadmines (Edwin VanCleef)",
-     "Drop: Wailing Caverns (Lord Pythas, Verdan the Everliving)"
+     "Random drop (Shadowfang Keep, Stormwind Stockade, Deadmines, Wailing Caverns, Blackfathom Deeps)"
     ]
    }
   },
@@ -100080,8 +100568,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Wailing Caverns (Skum)",
-     "Drop: Blackfathom Deeps (Lady Sarevess)"
+     "Random drop (Shadowfang Keep, Stormwind Stockade, Deadmines, Wailing Caverns, Blackfathom Deeps)"
     ]
    }
   },
@@ -100134,8 +100621,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
-     "Drop: Deadmines (Edwin VanCleef)"
+     "Random drop (Shadowfang Keep, Stormwind Stockade, Deadmines, Wailing Caverns, Blackfathom Deeps)"
     ]
    }
   },
@@ -100188,9 +100674,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Shadowfang Keep (Fel Steed / Shadow Charger)",
-     "Drop: Deadmines (Edwin VanCleef)",
-     "Drop: Blackfathom Deeps (Ghamoo-ra)"
+     "Random drop (Shadowfang Keep, Stormwind Stockade, Deadmines, Wailing Caverns, Blackfathom Deeps)"
     ]
    }
   },
@@ -100862,7 +101346,7 @@
    "reagents": [
     {
      "item": 2997,
-     "count": 4
+     "count": 5
     },
     {
      "item": 2604,
@@ -101790,7 +102274,7 @@
      "vendor"
     ],
     "where": [
-     "Vendor (Mallen Swain , Sheri Zipstitch)"
+     "Vendor (Mallen Swain , Sheri Zipstitch , Super-Seller 680)"
     ]
    }
   },
@@ -101843,7 +102327,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Blackfathom Deeps (Gelihast, Aku'mai, Baron Aquanis)"
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)"
     ]
    }
   },
@@ -101896,7 +102380,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Blackfathom Deeps (Aku'mai)"
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)"
     ]
    }
   },
@@ -101949,7 +102433,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Stormwind Stockade (Bazil Thredd)"
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)"
     ]
    }
   },
@@ -102002,7 +102486,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Blackfathom Deeps (Lorgus Jett, Old Serra'kis, Twilight Lord Kelris)"
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)"
     ]
    }
   },
@@ -102055,7 +102539,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Stormwind Stockade (Bazil Thredd)"
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)"
     ]
    }
   },
@@ -102108,7 +102592,7 @@
      "drop"
     ],
     "where": [
-     "Drop: Blackfathom Deeps (Lorgus Jett, Gelihast, Old Serra'kis)"
+     "Random drop (Scarlet Monastery, Stormwind Stockade, Razorfen Kraul, Blackfathom Deeps, Gnomeregan)"
     ]
    }
   },
@@ -102926,7 +103410,7 @@
     "learn": 140,
     "trainer": null,
     "yellow": 140,
-    "grey": 145
+    "grey": 140
    },
    "sources": [
     "item"
@@ -103905,6 +104389,8 @@
      "drop"
     ],
     "where": [
+     "Drop: Dire Maul (Hydrospawn)",
+     "Drop: Gnomeregan (Viscous Fallout)",
      "World drop (level 20–35)"
     ]
    }
@@ -104003,7 +104489,7 @@
      "vendor"
     ],
     "where": [
-     "Vendor (Xizk Goodstitch)"
+     "Vendor (Super-Seller 680 , Xizk Goodstitch)"
     ]
    }
   },
@@ -104522,7 +105008,7 @@
    "reagents": [
     {
      "item": 4305,
-     "count": 4
+     "count": 5
     },
     {
      "item": 4234,
@@ -104662,7 +105148,7 @@
      "vendor"
     ],
     "where": [
-     "Vendor (Norvin Alderman , Xizk Goodstitch)"
+     "Vendor (Norvin Alderman , Super-Seller 680 , Xizk Goodstitch)"
     ]
    }
   },
@@ -104712,9 +105198,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Arathi Highlands (Witherbark Troll)"
+    ]
    }
   },
   {
@@ -104864,7 +105352,7 @@
    "reagents": [
     {
      "item": 4305,
-     "count": 5
+     "count": 6
     },
     {
      "item": 2325,
@@ -104988,9 +105476,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Desolace (Slitherblade Sea Witch)"
+    ]
    }
   },
   {
@@ -105475,9 +105965,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Stranglethorn Vale (Bloodscalp Mystic)"
+    ]
    }
   },
   {
@@ -105924,9 +106416,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Dustwallow Marsh (Mirefin Murloc)"
+    ]
    }
   },
   {
@@ -105971,9 +106465,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Badlands (Dustbelcher Mystic)"
+    ]
    }
   },
   {
@@ -106181,9 +106677,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Stranglethorn Vale (Saltscale Oracle)"
+    ]
    }
   },
   {
@@ -106770,9 +107268,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Razorfen Downs, Scarlet Monastery)",
+     "World drop (level 40–46)"
+    ]
    }
   },
   {
@@ -106944,9 +107445,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Razorfen Downs, Scarlet Monastery)",
+     "World drop (level 40–46)"
+    ]
    }
   },
   {
@@ -106999,9 +107503,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Razorfen Downs, Scarlet Monastery)",
+     "World drop (level 40–46)"
+    ]
    }
   },
   {
@@ -107054,9 +107561,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Razorfen Downs, Scarlet Monastery)",
+     "Drop: Zul'Farrak, Uldaman"
+    ]
    }
   },
   {
@@ -107109,9 +107619,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Razorfen Downs, Scarlet Monastery)",
+     "World drop (level 40–46)"
+    ]
    }
   },
   {
@@ -107213,9 +107726,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Razorfen Downs, Scarlet Monastery)",
+     "Drop: Zul'Farrak, Uldaman"
+    ]
    }
   },
   {
@@ -107587,9 +108103,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Desolace (Maraudine Stormer)"
+    ]
    }
   },
   {
@@ -108702,7 +109220,7 @@
    "reagents": [
     {
      "item": 4339,
-     "count": 4
+     "count": 5
     },
     {
      "item": 2604,
@@ -109154,9 +109672,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Dustwallow Marsh (Firemane Flamecaller)"
+    ]
    }
   },
   {
@@ -109201,9 +109721,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Searing Gorge (Glassweb Spider)"
+    ]
    }
   },
   {
@@ -109887,9 +110409,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Feralas (Hatecrest Serpent Guard)"
+    ]
    }
   },
   {
@@ -110227,9 +110751,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: The Hinterlands (Vilebranch Soothsayer)"
+    ]
    }
   },
   {
@@ -110274,9 +110800,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Searing Gorge (Inferno Elemental)"
+    ]
    }
   },
   {
@@ -110488,9 +111016,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Azshara (Haldarr Trickster)"
+    ]
    }
   },
   {
@@ -111028,9 +111558,13 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Sunken Temple, Zul'Farrak, Maraudon)",
+     "Drop: Uldaman (Archaedas)",
+     "Drop: Blackrock Depths (Phalanx)"
+    ]
    }
   },
   {
@@ -111226,9 +111760,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Feralas (Elder Rage Scar)"
+    ]
    }
   },
   {
@@ -111281,9 +111817,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Zul'Farrak, Maraudon, Uldaman)",
+     "Drop: The Temple of Atal'Hakkar, Blackrock Depths"
+    ]
    }
   },
   {
@@ -111336,9 +111875,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Zul'Farrak, Maraudon)",
+     "Drop: Uldaman, The Temple of Atal'Hakkar, Blackrock Depths"
+    ]
    }
   },
   {
@@ -111498,9 +112040,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Zul'Farrak, Maraudon, Uldaman)",
+     "Drop: The Temple of Atal'Hakkar, Blackrock Depths"
+    ]
    }
   },
   {
@@ -111553,9 +112098,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "World drop (level 1–55)"
+    ]
    }
   },
   {
@@ -111608,9 +112155,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Random drop (Sunken Temple, Zul'Farrak, Maraudon, Uldaman)",
+     "Drop: Blackrock Depths (High Interrogator Gerstahn , Pyromancer Loregrain)"
+    ]
    }
   },
   {
@@ -112857,9 +113407,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Western Plaguelands (Skeletal Terror)"
+    ]
    }
   },
   {
@@ -113104,9 +113656,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Felwood (Irontree Stomper)"
+    ]
    }
   },
   {
@@ -113422,9 +113976,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Winterspring (Suffering Highborne)"
+    ]
    }
   },
   {
@@ -113575,10 +114131,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "vendor"
+     "vendor",
+     "quest"
     ],
     "where": [
-     "Vendor (Pexmit)"
+     "Vendor (Pexmit)",
+     "Quest: Threading a Solution"
     ]
    }
   },
@@ -113685,10 +114243,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "vendor"
+     "vendor",
+     "reputation"
     ],
     "where": [
-     "Vendor (Argent Quartermaster Hasana , Argent Quartermaster Lightspark , Quartermaster Miranda Breechlock)"
+     "Vendor (Argent Quartermaster Hasana , Argent Quartermaster Lightspark , Quartermaster Miranda Breechlock)",
+     "Argent Dawn (Honored)"
     ]
    }
   },
@@ -114273,9 +114833,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Western Plaguelands (Searing Ghoul)"
+    ]
    }
   },
   {
@@ -114667,15 +115229,17 @@
     "grey": 315
    },
    "sources": [
-    "trainer"
+    "quest"
    ],
    "recipe_items": [],
    "issues": [],
    "zockify": {
     "sources": [
-     "trainer"
+     "quest"
     ],
-    "where": []
+    "where": [
+     "Quest: Sacred Cloth"
+    ]
    }
   },
   {
@@ -115145,7 +115709,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Dire Maul (Knot Thimblejack's Cache)"
+     "Drop: Dire Maul (Knot Thimblejack's Cache)",
+     "Drop: Felhunter"
     ]
    }
   },
@@ -115255,7 +115820,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Dire Maul (Knot Thimblejack's Cache)"
+     "Drop: Dire Maul (Knot Thimblejack's Cache)",
+     "Drop: Felhunter"
     ]
    }
   },
@@ -115672,9 +116238,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Stratholme (Baroness Anastari)"
+    ]
    }
   },
   {
@@ -115891,10 +116459,12 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "vendor"
+     "vendor",
+     "reputation"
     ],
     "where": [
-     "Vendor (Argent Quartermaster Hasana , Argent Quartermaster Lightspark , Quartermaster Miranda Breechlock)"
+     "Vendor (Argent Quartermaster Hasana , Argent Quartermaster Lightspark , Quartermaster Miranda Breechlock)",
+     "Argent Dawn (Revered)"
     ]
    }
   },
@@ -116057,7 +116627,8 @@
      "drop"
     ],
     "where": [
-     "Drop: Dire Maul (Knot Thimblejack's Cache)"
+     "Drop: Dire Maul (Knot Thimblejack's Cache)",
+     "Drop: Felhunter"
     ]
    }
   },
@@ -116859,7 +117430,15 @@
      "learn_skill": 300
     }
    ],
-   "issues": []
+   "issues": [],
+   "zockify": {
+    "sources": [
+     "drop"
+    ],
+    "where": [
+     "World drop (level 59–62)"
+    ]
+   }
   },
   {
    "spell": 463972,
@@ -116968,9 +117547,11 @@
    "issues": [],
    "zockify": {
     "sources": [
-     "not-known-yet"
+     "drop"
     ],
-    "where": []
+    "where": [
+     "Drop: Stratholme (Venom Belcher)"
+    ]
    }
   },
   {
@@ -117530,7 +118111,13 @@
     "trainer_inferred"
    ],
    "recipe_items": [],
-   "issues": []
+   "issues": [],
+   "zockify": {
+    "sources": [
+     "not-known-yet"
+    ],
+    "where": []
+   }
   },
   {
    "spell": 1223762,
@@ -117612,7 +118199,13 @@
     "trainer_inferred"
    ],
    "recipe_items": [],
-   "issues": []
+   "issues": [],
+   "zockify": {
+    "sources": [
+     "not-known-yet"
+    ],
+    "where": []
+   }
   },
   {
    "spell": 1223764,
@@ -117694,7 +118287,13 @@
     "trainer_inferred"
    ],
    "recipe_items": [],
-   "issues": []
+   "issues": [],
+   "zockify": {
+    "sources": [
+     "not-known-yet"
+    ],
+    "where": []
+   }
   },
   {
    "spell": 1223760,
@@ -117776,7 +118375,13 @@
     "trainer_inferred"
    ],
    "recipe_items": [],
-   "issues": []
+   "issues": [],
+   "zockify": {
+    "sources": [
+     "not-known-yet"
+    ],
+    "where": []
+   }
   },
   {
    "spell": 1223766,
@@ -118043,7 +118648,15 @@
      "learn_skill": 300
     }
    ],
-   "issues": []
+   "issues": [],
+   "zockify": {
+    "sources": [
+     "vendor"
+    ],
+    "where": [
+     "Vendor (Mishta)"
+    ]
+   }
   },
   {
    "spell": 1213742,
@@ -118128,7 +118741,15 @@
      "learn_skill": 300
     }
    ],
-   "issues": []
+   "issues": [],
+   "zockify": {
+    "sources": [
+     "vendor"
+    ],
+    "where": [
+     "Vendor (Mishta)"
+    ]
+   }
   },
   {
    "spell": 1213740,
@@ -118213,7 +118834,15 @@
      "learn_skill": 300
     }
    ],
-   "issues": []
+   "issues": [],
+   "zockify": {
+    "sources": [
+     "vendor"
+    ],
+    "where": [
+     "Vendor (Mishta)"
+    ]
+   }
   },
   {
    "spell": 1213744,
@@ -122791,7 +123420,7 @@
    "quality": 1,
    "buy_price": 1500,
    "sell_price": 375,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "4356": {
@@ -124815,7 +125444,7 @@
    "quality": 1,
    "buy_price": 1100,
    "sell_price": 275,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "6450": {
@@ -125447,7 +126076,7 @@
    "quality": 1,
    "buy_price": 1200,
    "sell_price": 300,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "7088": {
@@ -125455,7 +126084,7 @@
    "quality": 1,
    "buy_price": 5000,
    "sell_price": 1250,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "7089": {
@@ -125463,7 +126092,7 @@
    "quality": 1,
    "buy_price": 1500,
    "sell_price": 375,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "7090": {
@@ -125495,7 +126124,7 @@
    "quality": 1,
    "buy_price": 1000,
    "sell_price": 250,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "7148": {
@@ -125863,7 +126492,7 @@
    "quality": 2,
    "buy_price": 2800,
    "sell_price": 700,
-   "vendor": "limited",
+   "vendor": null,
    "disenchant": null
   },
   "7452": {
@@ -125903,7 +126532,7 @@
    "quality": 1,
    "buy_price": 2000,
    "sell_price": 500,
-   "vendor": "limited",
+   "vendor": null,
    "disenchant": null
   },
   "7613": {
@@ -128015,7 +128644,7 @@
    "quality": 1,
    "buy_price": 3000,
    "sell_price": 750,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "10312": {
@@ -128031,7 +128660,7 @@
    "quality": 1,
    "buy_price": 4000,
    "sell_price": 1000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "10315": {
@@ -128055,7 +128684,7 @@
    "quality": 1,
    "buy_price": 4000,
    "sell_price": 1000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "10318": {
@@ -128063,7 +128692,7 @@
    "quality": 1,
    "buy_price": 7000,
    "sell_price": 1750,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "10320": {
@@ -128079,7 +128708,7 @@
    "quality": 1,
    "buy_price": 4500,
    "sell_price": 1125,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "10323": {
@@ -128087,7 +128716,7 @@
    "quality": 1,
    "buy_price": 4500,
    "sell_price": 1125,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "10325": {
@@ -128103,7 +128732,7 @@
    "quality": 1,
    "buy_price": 5000,
    "sell_price": 1250,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "10421": {
@@ -128599,7 +129228,7 @@
    "quality": 1,
    "buy_price": 1500,
    "sell_price": 375,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "10841": {
@@ -131831,7 +132460,7 @@
    "quality": 1,
    "buy_price": 12000,
    "sell_price": 3000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "14469": {
@@ -131839,7 +132468,7 @@
    "quality": 1,
    "buy_price": 12000,
    "sell_price": 3000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "14470": {
@@ -131863,7 +132492,7 @@
    "quality": 1,
    "buy_price": 12000,
    "sell_price": 3000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "14473": {
@@ -131927,7 +132556,7 @@
    "quality": 1,
    "buy_price": 16000,
    "sell_price": 4000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "14482": {
@@ -131943,7 +132572,7 @@
    "quality": 1,
    "buy_price": 16000,
    "sell_price": 4000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "14484": {
@@ -131975,7 +132604,7 @@
    "quality": 1,
    "buy_price": 20000,
    "sell_price": 5000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "14489": {
@@ -132175,7 +132804,7 @@
    "quality": 1,
    "buy_price": 20000,
    "sell_price": 5000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "14529": {
@@ -132199,7 +132828,7 @@
    "quality": 1,
    "buy_price": 800,
    "sell_price": 200,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "14630": {
@@ -132207,7 +132836,7 @@
    "quality": 1,
    "buy_price": 1000,
    "sell_price": 250,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "14634": {
@@ -133895,7 +134524,7 @@
    "quality": 1,
    "buy_price": 180000,
    "sell_price": 45000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "17018": {
@@ -133903,7 +134532,7 @@
    "quality": 1,
    "buy_price": 80000,
    "sell_price": 20000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "17022": {
@@ -134527,7 +135156,7 @@
    "quality": 1,
    "buy_price": 40000,
    "sell_price": 10000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "18504": {
@@ -135207,7 +135836,7 @@
    "quality": 1,
    "buy_price": 22000,
    "sell_price": 5500,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "19216": {
@@ -135215,7 +135844,7 @@
    "quality": 1,
    "buy_price": 22000,
    "sell_price": 5500,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "19217": {
@@ -135223,7 +135852,7 @@
    "quality": 1,
    "buy_price": 40000,
    "sell_price": 10000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "19218": {
@@ -135231,7 +135860,7 @@
    "quality": 3,
    "buy_price": 40000,
    "sell_price": 10000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "19219": {
@@ -135239,7 +135868,7 @@
    "quality": 1,
    "buy_price": 60000,
    "sell_price": 15000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "19220": {
@@ -135247,7 +135876,7 @@
    "quality": 1,
    "buy_price": 90000,
    "sell_price": 22500,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "19326": {
@@ -135511,7 +136140,7 @@
    "quality": 1,
    "buy_price": 50000,
    "sell_price": 12500,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "19765": {
@@ -135519,7 +136148,7 @@
    "quality": 1,
    "buy_price": 50000,
    "sell_price": 12500,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "19766": {
@@ -135527,7 +136156,7 @@
    "quality": 1,
    "buy_price": 50000,
    "sell_price": 12500,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "19767": {
@@ -136495,7 +137124,7 @@
    "quality": 1,
    "buy_price": 12000,
    "sell_price": 3000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "21371": {
@@ -137023,7 +137652,7 @@
    "quality": 1,
    "buy_price": 20000,
    "sell_price": 5000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "22309": {
@@ -137039,7 +137668,7 @@
    "quality": 1,
    "buy_price": 20000,
    "sell_price": 5000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "22312": {
@@ -137047,7 +137676,7 @@
    "quality": 1,
    "buy_price": 50000,
    "sell_price": 12500,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "22383": {
@@ -137231,7 +137860,7 @@
    "quality": 1,
    "buy_price": 90000,
    "sell_price": 22500,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "22703": {
@@ -137327,7 +137956,7 @@
    "quality": 1,
    "buy_price": 50000,
    "sell_price": 12500,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "22773": {
@@ -137335,7 +137964,7 @@
    "quality": 1,
    "buy_price": 50000,
    "sell_price": 12500,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "22774": {
@@ -137343,7 +137972,7 @@
    "quality": 1,
    "buy_price": 50000,
    "sell_price": 12500,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "23567": {
@@ -138015,7 +138644,7 @@
    "quality": 1,
    "buy_price": 22000,
    "sell_price": 5500,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "227897": {
@@ -138023,7 +138652,7 @@
    "quality": 1,
    "buy_price": 40000,
    "sell_price": 10000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "227898": {
@@ -139005,7 +139634,7 @@
   "247754": {
    "name": "Minor Arcane Elixir",
    "quality": 1,
-   "buy_price": 125,
+   "buy_price": 25,
    "sell_price": 5,
    "vendor": null,
    "disenchant": null
@@ -140717,8 +141346,8 @@
   "250482": {
    "name": "Glowing Copper Boots",
    "quality": 3,
-   "buy_price": 1024,
-   "sell_price": 256,
+   "buy_price": 1034,
+   "sell_price": 207,
    "vendor": null,
    "disenchant": "335"
   },
@@ -140765,120 +141394,120 @@
   "250488": {
    "name": "Veteran's Chain Shirt",
    "quality": 3,
-   "buy_price": 4873,
-   "sell_price": 974,
+   "buy_price": 2439,
+   "sell_price": 488,
    "vendor": null,
    "disenchant": "336"
   },
   "250489": {
    "name": "Guard's Chain Shirt",
    "quality": 3,
-   "buy_price": 4891,
-   "sell_price": 978,
+   "buy_price": 2464,
+   "sell_price": 493,
    "vendor": null,
    "disenchant": "336"
   },
   "250490": {
    "name": "Protector's Chain Shirt",
    "quality": 3,
-   "buy_price": 1952,
-   "sell_price": 488,
+   "buy_price": 2513,
+   "sell_price": 503,
    "vendor": null,
    "disenchant": "336"
   },
   "250491": {
    "name": "Acolyte's Chain Shirt",
    "quality": 3,
-   "buy_price": 1252,
-   "sell_price": 313,
+   "buy_price": 2513,
+   "sell_price": 503,
    "vendor": null,
    "disenchant": "336"
   },
   "250492": {
    "name": "Crusader's Chain Shirt",
    "quality": 3,
-   "buy_price": 1824,
-   "sell_price": 456,
+   "buy_price": 2489,
+   "sell_price": 498,
    "vendor": null,
    "disenchant": "336"
   },
   "250493": {
    "name": "Veteran's Chain Leggings",
    "quality": 3,
-   "buy_price": 9475,
-   "sell_price": 1895,
+   "buy_price": 4823,
+   "sell_price": 965,
    "vendor": null,
    "disenchant": "9"
   },
   "250494": {
    "name": "Guard's Chain Leggings",
    "quality": 3,
-   "buy_price": 9771,
-   "sell_price": 1954,
+   "buy_price": 4921,
+   "sell_price": 984,
    "vendor": null,
    "disenchant": "9"
   },
   "250495": {
    "name": "Protector's Chain Leggings",
    "quality": 3,
-   "buy_price": 3152,
-   "sell_price": 788,
+   "buy_price": 4823,
+   "sell_price": 965,
    "vendor": null,
    "disenchant": "9"
   },
   "250496": {
    "name": "Acolyte's Chain Leggings",
    "quality": 3,
-   "buy_price": 3124,
-   "sell_price": 781,
+   "buy_price": 4823,
+   "sell_price": 965,
    "vendor": null,
    "disenchant": "9"
   },
   "250497": {
    "name": "Crusader's Chain Leggings",
    "quality": 3,
-   "buy_price": 3204,
-   "sell_price": 801,
+   "buy_price": 5019,
+   "sell_price": 1004,
    "vendor": null,
    "disenchant": "9"
   },
   "250498": {
    "name": "Veteran's Chain Helm",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 6372,
+   "sell_price": 1274,
    "vendor": null,
    "disenchant": "11"
   },
   "250499": {
    "name": "Guard's Chain Helm",
    "quality": 3,
-   "buy_price": 12404,
-   "sell_price": 2480,
+   "buy_price": 6309,
+   "sell_price": 1262,
    "vendor": null,
    "disenchant": "11"
   },
   "250500": {
    "name": "Protector's Chain Helm",
    "quality": 3,
-   "buy_price": 4404,
-   "sell_price": 1101,
+   "buy_price": 6372,
+   "sell_price": 1274,
    "vendor": null,
    "disenchant": "11"
   },
   "250501": {
    "name": "Acolyte's Chain Helm",
    "quality": 3,
-   "buy_price": 4352,
-   "sell_price": 1088,
+   "buy_price": 6309,
+   "sell_price": 1262,
    "vendor": null,
    "disenchant": "11"
   },
   "250502": {
    "name": "Crusader's Chain Helm",
    "quality": 3,
-   "buy_price": 4096,
-   "sell_price": 1024,
+   "buy_price": 6372,
+   "sell_price": 1274,
    "vendor": null,
    "disenchant": "11"
   },
@@ -141229,120 +141858,120 @@
   "250546": {
    "name": "Officer's Boots",
    "quality": 3,
-   "buy_price": 13284,
-   "sell_price": 3321,
+   "buy_price": 24828,
+   "sell_price": 4966,
    "vendor": null,
    "disenchant": "23"
   },
   "250547": {
    "name": "Sentinel's Boots",
    "quality": 3,
-   "buy_price": 13404,
-   "sell_price": 3351,
+   "buy_price": 25079,
+   "sell_price": 5016,
    "vendor": null,
    "disenchant": "23"
   },
   "250548": {
    "name": "Warder's Boots",
    "quality": 3,
-   "buy_price": 13428,
-   "sell_price": 3357,
+   "buy_price": 25079,
+   "sell_price": 5016,
    "vendor": null,
    "disenchant": "23"
   },
   "250549": {
    "name": "Prefect's Boots",
    "quality": 3,
-   "buy_price": 49974,
-   "sell_price": 9994,
+   "buy_price": 25079,
+   "sell_price": 5016,
    "vendor": null,
    "disenchant": "23"
   },
   "250550": {
    "name": "Justicar's Boots",
    "quality": 3,
-   "buy_price": 13552,
-   "sell_price": 3388,
+   "buy_price": 25079,
+   "sell_price": 5016,
    "vendor": null,
    "disenchant": "23"
   },
   "250551": {
    "name": "Officer's Gloves",
    "quality": 3,
-   "buy_price": 65891,
-   "sell_price": 13178,
+   "buy_price": 33435,
+   "sell_price": 6687,
    "vendor": null,
    "disenchant": "34"
   },
   "250552": {
    "name": "Sentinel's Gloves",
    "quality": 3,
-   "buy_price": 66138,
-   "sell_price": 13227,
+   "buy_price": 33101,
+   "sell_price": 6620,
    "vendor": null,
    "disenchant": "34"
   },
   "250553": {
    "name": "Warder's Gloves",
    "quality": 3,
-   "buy_price": 66378,
-   "sell_price": 13275,
+   "buy_price": 33101,
+   "sell_price": 6620,
    "vendor": null,
    "disenchant": "34"
   },
   "250554": {
    "name": "Prefect's Gloves",
    "quality": 3,
-   "buy_price": 66625,
-   "sell_price": 13325,
+   "buy_price": 33101,
+   "sell_price": 6620,
    "vendor": null,
    "disenchant": "34"
   },
   "250555": {
    "name": "Justicar's Gloves",
    "quality": 3,
-   "buy_price": 66871,
-   "sell_price": 13374,
+   "buy_price": 33769,
+   "sell_price": 6754,
    "vendor": null,
    "disenchant": "34"
   },
   "250556": {
    "name": "Officer's Belt",
    "quality": 3,
-   "buy_price": 13110,
-   "sell_price": 2622,
+   "buy_price": 6891,
+   "sell_price": 1378,
    "vendor": null,
    "disenchant": "15"
   },
   "250557": {
    "name": "Sentinel's Belt",
    "quality": 3,
-   "buy_price": 13157,
-   "sell_price": 2631,
+   "buy_price": 6687,
+   "sell_price": 1337,
    "vendor": null,
    "disenchant": "15"
   },
   "250558": {
    "name": "Warder's Belt",
    "quality": 3,
-   "buy_price": 13550,
-   "sell_price": 2710,
+   "buy_price": 6891,
+   "sell_price": 1378,
    "vendor": null,
    "disenchant": "15"
   },
   "250559": {
    "name": "Prefect's Belt",
    "quality": 3,
-   "buy_price": 13598,
-   "sell_price": 2719,
+   "buy_price": 6959,
+   "sell_price": 1392,
    "vendor": null,
    "disenchant": "15"
   },
   "250560": {
    "name": "Justicar's Belt",
    "quality": 3,
-   "buy_price": 13646,
-   "sell_price": 2729,
+   "buy_price": 6823,
+   "sell_price": 1365,
    "vendor": null,
    "disenchant": "15"
   },
@@ -141821,16 +142450,16 @@
   "250620": {
    "name": "Gemmed Copper Boots",
    "quality": 3,
-   "buy_price": 2009,
-   "sell_price": 401,
+   "buy_price": 1014,
+   "sell_price": 203,
    "vendor": null,
    "disenchant": "335"
   },
   "250621": {
    "name": "Strange Copper Boots",
    "quality": 3,
-   "buy_price": 972,
-   "sell_price": 243,
+   "buy_price": 953,
+   "sell_price": 191,
    "vendor": null,
    "disenchant": "335"
   },
@@ -143365,32 +143994,32 @@
   "252424": {
    "name": "Black Whelp Slippers",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 750,
+   "sell_price": 150,
    "vendor": null,
    "disenchant": "335"
   },
   "252425": {
    "name": "Dark Leather Boots",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 783,
+   "sell_price": 157,
    "vendor": null,
    "disenchant": "335"
   },
   "252426": {
    "name": "Murloc Scale Shoes",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 789,
+   "sell_price": 158,
    "vendor": null,
    "disenchant": "335"
   },
   "252427": {
    "name": "Moonglow Boots",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 789,
+   "sell_price": 158,
    "vendor": null,
    "disenchant": "335"
   },
@@ -143445,16 +144074,16 @@
   "252434": {
    "name": "Defender's Leather Armor",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 2150,
+   "sell_price": 430,
    "vendor": null,
    "disenchant": "336"
   },
   "252435": {
    "name": "Totemic Leather Armor",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 2129,
+   "sell_price": 426,
    "vendor": null,
    "disenchant": "336"
   },
@@ -143525,16 +144154,16 @@
   "252445": {
    "name": "Defender's Leather Pants",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 4171,
+   "sell_price": 834,
    "vendor": null,
    "disenchant": "9"
   },
   "252446": {
    "name": "Totemic Leather Pants",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 4213,
+   "sell_price": 843,
    "vendor": null,
    "disenchant": "9"
   },
@@ -143597,16 +144226,16 @@
   "252455": {
    "name": "Defender's Leather Helm",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 5192,
+   "sell_price": 1038,
    "vendor": null,
    "disenchant": "11"
   },
   "252456": {
    "name": "Totemic Leather Helm",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 5244,
+   "sell_price": 1049,
    "vendor": null,
    "disenchant": "11"
   },
@@ -143629,24 +144258,24 @@
   "252459": {
    "name": "Prowler's Leather Belt",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 5367,
+   "sell_price": 1073,
    "vendor": null,
    "disenchant": "15"
   },
   "252460": {
    "name": "Warden's Leather Belt",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 5367,
+   "sell_price": 1073,
    "vendor": null,
    "disenchant": "15"
   },
   "252461": {
    "name": "Skirmisher's Leather Belt",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 5367,
+   "sell_price": 1073,
    "vendor": null,
    "disenchant": "15"
   },
@@ -143669,16 +144298,16 @@
   "252465": {
    "name": "Prowler's Leather Shoes",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 18793,
+   "sell_price": 3759,
    "vendor": null,
    "disenchant": "23"
   },
   "252466": {
    "name": "Warden's Leather Shoes",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 18421,
+   "sell_price": 3684,
    "vendor": null,
    "disenchant": "23"
   },
@@ -143861,32 +144490,32 @@
   "252490": {
    "name": "Brawler's Leather Armor",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 2129,
+   "sell_price": 426,
    "vendor": null,
    "disenchant": "336"
   },
   "252491": {
    "name": "Trapper's Leather Armor",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 2129,
+   "sell_price": 426,
    "vendor": null,
    "disenchant": "336"
   },
   "252492": {
    "name": "Stormrider's Leather Armor",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 2129,
+   "sell_price": 426,
    "vendor": null,
    "disenchant": "336"
   },
   "252493": {
    "name": "Wisdom's Leather Armor",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 2172,
+   "sell_price": 434,
    "vendor": null,
    "disenchant": "336"
   },
@@ -143941,32 +144570,32 @@
   "252500": {
    "name": "Brawler's Leather Pants",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 4341,
+   "sell_price": 868,
    "vendor": null,
    "disenchant": "9"
   },
   "252501": {
    "name": "Trapper's Leather Pants",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 4171,
+   "sell_price": 834,
    "vendor": null,
    "disenchant": "9"
   },
   "252502": {
    "name": "Stormrider's Leather Pants",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 4171,
+   "sell_price": 834,
    "vendor": null,
    "disenchant": "9"
   },
   "252503": {
    "name": "Wisdom's Leather Pants",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 4341,
+   "sell_price": 868,
    "vendor": null,
    "disenchant": "9"
   },
@@ -144037,32 +144666,32 @@
   "252512": {
    "name": "Brawler's Leather Helm",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 5038,
+   "sell_price": 1008,
    "vendor": null,
    "disenchant": "11"
   },
   "252513": {
    "name": "Trapper's Leather Helm",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 5038,
+   "sell_price": 1008,
    "vendor": null,
    "disenchant": "11"
   },
   "252514": {
    "name": "Stormrider's Leather Helm",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 5090,
+   "sell_price": 1018,
    "vendor": null,
    "disenchant": "11"
   },
   "252515": {
    "name": "Wisdom's Leather Helm",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 5244,
+   "sell_price": 1049,
    "vendor": null,
    "disenchant": "11"
   },
@@ -144101,32 +144730,32 @@
   "252520": {
    "name": "Skulker's Leather Belt",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 5474,
+   "sell_price": 1095,
    "vendor": null,
    "disenchant": "15"
   },
   "252521": {
    "name": "Stalker's Leather Belt",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 5313,
+   "sell_price": 1063,
    "vendor": null,
    "disenchant": "15"
   },
   "252522": {
    "name": "Skycaller's Leather Belt",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 5421,
+   "sell_price": 1084,
    "vendor": null,
    "disenchant": "15"
   },
   "252523": {
    "name": "Mender's Leather Belt",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 5260,
+   "sell_price": 1052,
    "vendor": null,
    "disenchant": "15"
   },
@@ -144189,24 +144818,24 @@
   "252531": {
    "name": "Skulker's Leather Shoes",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 18607,
+   "sell_price": 3721,
    "vendor": null,
    "disenchant": "23"
   },
   "252532": {
    "name": "Skycaller's Leather Shoes",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 18421,
+   "sell_price": 3684,
    "vendor": null,
    "disenchant": "23"
   },
   "252533": {
    "name": "Mender's Leather Shoes",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 18607,
+   "sell_price": 3721,
    "vendor": null,
    "disenchant": "23"
   },
@@ -144317,40 +144946,40 @@
   "252547": {
    "name": "Prowler's Leather Gauntlets",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 25245,
+   "sell_price": 5049,
    "vendor": null,
    "disenchant": "34"
   },
   "252548": {
    "name": "Skulker's Leather Gauntlets",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 24503,
+   "sell_price": 4901,
    "vendor": null,
    "disenchant": "34"
   },
   "252549": {
    "name": "Warden's Leather Gauntlets",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 24503,
+   "sell_price": 4901,
    "vendor": null,
    "disenchant": "34"
   },
   "252550": {
    "name": "Skycaller's Leather Gauntlets",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 24255,
+   "sell_price": 4851,
    "vendor": null,
    "disenchant": "34"
   },
   "252551": {
    "name": "Mender's Leather Gauntlets",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 24998,
+   "sell_price": 5000,
    "vendor": null,
    "disenchant": "34"
   },
@@ -144437,32 +145066,32 @@
   "252562": {
    "name": "Stalker's Mail Boots",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 22150,
+   "sell_price": 4430,
    "vendor": null,
    "disenchant": "23"
   },
   "252563": {
    "name": "Skycaller's Mail Boots",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 21933,
+   "sell_price": 4387,
    "vendor": null,
    "disenchant": "23"
   },
   "252564": {
    "name": "Skirmisher's Mail Boots",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 21282,
+   "sell_price": 4256,
    "vendor": null,
    "disenchant": "23"
   },
   "252565": {
    "name": "Mender's Mail Boots",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 21499,
+   "sell_price": 4300,
    "vendor": null,
    "disenchant": "23"
   },
@@ -144613,32 +145242,32 @@
   "252584": {
    "name": "Stalker's Mail Gauntlets",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 29329,
+   "sell_price": 5866,
    "vendor": null,
    "disenchant": "34"
   },
   "252585": {
    "name": "Skycaller's Mail Gauntlets",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 29329,
+   "sell_price": 5866,
    "vendor": null,
    "disenchant": "34"
   },
   "252586": {
    "name": "Skirmisher's Mail Gauntlets",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 29329,
+   "sell_price": 5866,
    "vendor": null,
    "disenchant": "34"
   },
   "252587": {
    "name": "Mender's Mail Gauntlets",
    "quality": 3,
-   "buy_price": 0,
-   "sell_price": 0,
+   "buy_price": 29039,
+   "sell_price": 5808,
    "vendor": null,
    "disenchant": "34"
   },
@@ -146389,8 +147018,8 @@
   "253901": {
    "name": "Filigreed Pristine Gown",
    "quality": 3,
-   "buy_price": 3466,
-   "sell_price": 693,
+   "buy_price": 1768,
+   "sell_price": 354,
    "vendor": null,
    "disenchant": "336"
   },
@@ -146405,8 +147034,8 @@
   "253903": {
    "name": "Filigreed Silky Gown",
    "quality": 3,
-   "buy_price": 3492,
-   "sell_price": 698,
+   "buy_price": 1711,
+   "sell_price": 342,
    "vendor": null,
    "disenchant": "336"
   },
@@ -146421,8 +147050,8 @@
   "253905": {
    "name": "Filigreed Flame Gown",
    "quality": 3,
-   "buy_price": 3516,
-   "sell_price": 703,
+   "buy_price": 1723,
+   "sell_price": 345,
    "vendor": null,
    "disenchant": "336"
   },
@@ -146437,8 +147066,8 @@
   "253907": {
    "name": "Filigreed Shadow Gown",
    "quality": 3,
-   "buy_price": 3542,
-   "sell_price": 708,
+   "buy_price": 1736,
+   "sell_price": 347,
    "vendor": null,
    "disenchant": "336"
   },
@@ -146453,8 +147082,8 @@
   "253909": {
    "name": "Filigreed Pearly Gown",
    "quality": 3,
-   "buy_price": 3567,
-   "sell_price": 713,
+   "buy_price": 1766,
+   "sell_price": 353,
    "vendor": null,
    "disenchant": "336"
   },
@@ -146469,8 +147098,8 @@
   "253911": {
    "name": "Filigreed Shining Gown",
    "quality": 3,
-   "buy_price": 3250,
-   "sell_price": 650,
+   "buy_price": 1658,
+   "sell_price": 332,
    "vendor": null,
    "disenchant": "336"
   },
@@ -146677,8 +147306,8 @@
   "253937": {
    "name": "Filigreed Pristine Leggings",
    "quality": 3,
-   "buy_price": 6516,
-   "sell_price": 1303,
+   "buy_price": 3291,
+   "sell_price": 658,
    "vendor": null,
    "disenchant": "9"
   },
@@ -146693,8 +147322,8 @@
   "253939": {
    "name": "Filigreed Silky Leggings",
    "quality": 3,
-   "buy_price": 6564,
-   "sell_price": 1312,
+   "buy_price": 3249,
+   "sell_price": 650,
    "vendor": null,
    "disenchant": "9"
   },
@@ -146709,8 +147338,8 @@
   "253941": {
    "name": "Filigreed Flame Leggings",
    "quality": 3,
-   "buy_price": 6612,
-   "sell_price": 1322,
+   "buy_price": 3372,
+   "sell_price": 674,
    "vendor": null,
    "disenchant": "9"
   },
@@ -146725,8 +147354,8 @@
   "253943": {
    "name": "Filigreed Shadow Leggings",
    "quality": 3,
-   "buy_price": 6660,
-   "sell_price": 1332,
+   "buy_price": 3297,
+   "sell_price": 659,
    "vendor": null,
    "disenchant": "9"
   },
@@ -146741,8 +147370,8 @@
   "253945": {
    "name": "Filigreed Pearly Leggings",
    "quality": 3,
-   "buy_price": 6708,
-   "sell_price": 1341,
+   "buy_price": 3421,
+   "sell_price": 684,
    "vendor": null,
    "disenchant": "9"
   },
@@ -146757,8 +147386,8 @@
   "253947": {
    "name": "Filigreed Shining Leggings",
    "quality": 3,
-   "buy_price": 6755,
-   "sell_price": 1351,
+   "buy_price": 3412,
+   "sell_price": 682,
    "vendor": null,
    "disenchant": "9"
   },
@@ -146975,14 +147604,14 @@
    "quality": 2,
    "buy_price": 1000,
    "sell_price": 200,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "253975": {
    "name": "Filigreed Pristine Circlet",
    "quality": 3,
-   "buy_price": 8025,
-   "sell_price": 1605,
+   "buy_price": 4013,
+   "sell_price": 803,
    "vendor": null,
    "disenchant": "11"
   },
@@ -146997,8 +147626,8 @@
   "253977": {
    "name": "Filigreed Silky Circlet",
    "quality": 3,
-   "buy_price": 8084,
-   "sell_price": 1616,
+   "buy_price": 3961,
+   "sell_price": 792,
    "vendor": null,
    "disenchant": "11"
   },
@@ -147013,8 +147642,8 @@
   "253979": {
    "name": "Filigreed Flame Circlet",
    "quality": 3,
-   "buy_price": 8144,
-   "sell_price": 1628,
+   "buy_price": 4031,
+   "sell_price": 806,
    "vendor": null,
    "disenchant": "11"
   },
@@ -147029,8 +147658,8 @@
   "253981": {
    "name": "Filigreed Shadow Circlet",
    "quality": 3,
-   "buy_price": 8203,
-   "sell_price": 1640,
+   "buy_price": 4184,
+   "sell_price": 837,
    "vendor": null,
    "disenchant": "11"
   },
@@ -147045,8 +147674,8 @@
   "253983": {
    "name": "Filigreed Pearly Circlet",
    "quality": 3,
-   "buy_price": 8477,
-   "sell_price": 1695,
+   "buy_price": 4239,
+   "sell_price": 848,
    "vendor": null,
    "disenchant": "11"
   },
@@ -147061,8 +147690,8 @@
   "253985": {
    "name": "Filigreed Shining Circlet",
    "quality": 3,
-   "buy_price": 7727,
-   "sell_price": 1545,
+   "buy_price": 3941,
+   "sell_price": 788,
    "vendor": null,
    "disenchant": "11"
   },
@@ -147189,8 +147818,8 @@
   "254001": {
    "name": "Gilded Slippers",
    "quality": 3,
-   "buy_price": 13555,
-   "sell_price": 2711,
+   "buy_price": 6778,
+   "sell_price": 1356,
    "vendor": null,
    "disenchant": "15"
   },
@@ -147205,8 +147834,8 @@
   "254003": {
    "name": "Frothing Slippers",
    "quality": 3,
-   "buy_price": 13650,
-   "sell_price": 2730,
+   "buy_price": 6825,
+   "sell_price": 1365,
    "vendor": null,
    "disenchant": "15"
   },
@@ -147221,8 +147850,8 @@
   "254005": {
    "name": "Fiery Slippers",
    "quality": 3,
-   "buy_price": 12443,
-   "sell_price": 2488,
+   "buy_price": 6222,
+   "sell_price": 1244,
    "vendor": null,
    "disenchant": "15"
   },
@@ -147237,8 +147866,8 @@
   "254007": {
    "name": "Black Slippers",
    "quality": 3,
-   "buy_price": 12538,
-   "sell_price": 2507,
+   "buy_price": 6269,
+   "sell_price": 1254,
    "vendor": null,
    "disenchant": "15"
   },
@@ -147253,8 +147882,8 @@
   "254009": {
    "name": "Golden Slippers",
    "quality": 3,
-   "buy_price": 12634,
-   "sell_price": 2526,
+   "buy_price": 6317,
+   "sell_price": 1263,
    "vendor": null,
    "disenchant": "15"
   },
@@ -147269,8 +147898,8 @@
   "254011": {
    "name": "Radiant Slippers",
    "quality": 3,
-   "buy_price": 12729,
-   "sell_price": 2545,
+   "buy_price": 6365,
+   "sell_price": 1273,
    "vendor": null,
    "disenchant": "15"
   },
@@ -147477,8 +148106,8 @@
   "254037": {
    "name": "Gilded Cord",
    "quality": 3,
-   "buy_price": 19947,
-   "sell_price": 3989,
+   "buy_price": 9974,
+   "sell_price": 1995,
    "vendor": null,
    "disenchant": "23"
   },
@@ -147493,8 +148122,8 @@
   "254039": {
    "name": "Frothing Cord",
    "quality": 3,
-   "buy_price": 20091,
-   "sell_price": 4018,
+   "buy_price": 10046,
+   "sell_price": 2009,
    "vendor": null,
    "disenchant": "23"
   },
@@ -147509,8 +148138,8 @@
   "254041": {
    "name": "Fiery Cord",
    "quality": 3,
-   "buy_price": 20233,
-   "sell_price": 4046,
+   "buy_price": 10117,
+   "sell_price": 2023,
    "vendor": null,
    "disenchant": "23"
   },
@@ -147525,8 +148154,8 @@
   "254043": {
    "name": "Black Cord",
    "quality": 3,
-   "buy_price": 20377,
-   "sell_price": 4075,
+   "buy_price": 10189,
+   "sell_price": 2038,
    "vendor": null,
    "disenchant": "23"
   },
@@ -147541,8 +148170,8 @@
   "254045": {
    "name": "Golden Cord",
    "quality": 3,
-   "buy_price": 18572,
-   "sell_price": 3714,
+   "buy_price": 9286,
+   "sell_price": 1857,
    "vendor": null,
    "disenchant": "23"
   },
@@ -147557,8 +148186,8 @@
   "254047": {
    "name": "Radiant Cord",
    "quality": 3,
-   "buy_price": 19231,
-   "sell_price": 3846,
+   "buy_price": 9616,
+   "sell_price": 1923,
    "vendor": null,
    "disenchant": "23"
   },
@@ -147941,8 +148570,8 @@
   "254095": {
    "name": "Gilded Gloves",
    "quality": 3,
-   "buy_price": 39575,
-   "sell_price": 7915,
+   "buy_price": 19788,
+   "sell_price": 3958,
    "vendor": null,
    "disenchant": "34"
   },
@@ -147957,8 +148586,8 @@
   "254097": {
    "name": "Frothing Gloves",
    "quality": 3,
-   "buy_price": 36059,
-   "sell_price": 7211,
+   "buy_price": 18030,
+   "sell_price": 3606,
    "vendor": null,
    "disenchant": "34"
   },
@@ -147973,8 +148602,8 @@
   "254099": {
    "name": "Fiery Gloves",
    "quality": 3,
-   "buy_price": 36339,
-   "sell_price": 7267,
+   "buy_price": 18170,
+   "sell_price": 3634,
    "vendor": null,
    "disenchant": "34"
   },
@@ -147989,8 +148618,8 @@
   "254101": {
    "name": "Black Gloves",
    "quality": 3,
-   "buy_price": 36616,
-   "sell_price": 7323,
+   "buy_price": 18308,
+   "sell_price": 3662,
    "vendor": null,
    "disenchant": "34"
   },
@@ -148005,8 +148634,8 @@
   "254103": {
    "name": "Golden Gloves",
    "quality": 3,
-   "buy_price": 36896,
-   "sell_price": 7379,
+   "buy_price": 18448,
+   "sell_price": 3690,
    "vendor": null,
    "disenchant": "34"
   },
@@ -148021,8 +148650,8 @@
   "254105": {
    "name": "Radiant Gloves",
    "quality": 3,
-   "buy_price": 37173,
-   "sell_price": 7434,
+   "buy_price": 18587,
+   "sell_price": 3717,
    "vendor": null,
    "disenchant": "34"
   },
@@ -148175,7 +148804,7 @@
    "quality": 2,
    "buy_price": 100000,
    "sell_price": 25000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "254125": {
@@ -148319,7 +148948,7 @@
    "quality": 2,
    "buy_price": 6875,
    "sell_price": 1375,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "254683": {
@@ -149583,7 +150212,7 @@
    "quality": 4,
    "buy_price": 0,
    "sell_price": 0,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "273973": {
@@ -149591,7 +150220,7 @@
    "quality": 4,
    "buy_price": 0,
    "sell_price": 0,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "273974": {
@@ -149599,7 +150228,7 @@
    "quality": 4,
    "buy_price": 0,
    "sell_price": 0,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "273975": {
@@ -149607,7 +150236,7 @@
    "quality": 4,
    "buy_price": 0,
    "sell_price": 0,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "273976": {
@@ -149711,7 +150340,7 @@
    "quality": 4,
    "buy_price": 0,
    "sell_price": 0,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "273989": {
@@ -149719,7 +150348,7 @@
    "quality": 4,
    "buy_price": 0,
    "sell_price": 0,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "273990": {
@@ -149727,7 +150356,7 @@
    "quality": 4,
    "buy_price": 0,
    "sell_price": 0,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "273991": {
@@ -149735,7 +150364,7 @@
    "quality": 4,
    "buy_price": 0,
    "sell_price": 0,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "273992": {
@@ -149743,7 +150372,7 @@
    "quality": 4,
    "buy_price": 0,
    "sell_price": 0,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "273993": {
@@ -149751,7 +150380,7 @@
    "quality": 4,
    "buy_price": 0,
    "sell_price": 0,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "273994": {
@@ -149759,7 +150388,7 @@
    "quality": 4,
    "buy_price": 0,
    "sell_price": 0,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "273995": {
@@ -149767,7 +150396,7 @@
    "quality": 4,
    "buy_price": 0,
    "sell_price": 0,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "273996": {
@@ -149871,7 +150500,7 @@
    "quality": 4,
    "buy_price": 0,
    "sell_price": 0,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "274009": {
@@ -149879,7 +150508,7 @@
    "quality": 4,
    "buy_price": 0,
    "sell_price": 0,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "274010": {
@@ -149887,7 +150516,7 @@
    "quality": 4,
    "buy_price": 0,
    "sell_price": 0,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "274011": {
@@ -149895,7 +150524,7 @@
    "quality": 4,
    "buy_price": 0,
    "sell_price": 0,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "274012": {
@@ -150191,7 +150820,7 @@
    "quality": 3,
    "buy_price": 75000,
    "sell_price": 18750,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "275581": {
@@ -150199,7 +150828,7 @@
    "quality": 3,
    "buy_price": 75000,
    "sell_price": 18750,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "275582": {
@@ -150207,7 +150836,7 @@
    "quality": 3,
    "buy_price": 75000,
    "sell_price": 18750,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "275583": {
@@ -150215,7 +150844,7 @@
    "quality": 3,
    "buy_price": 75000,
    "sell_price": 18750,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "275584": {
@@ -150223,7 +150852,7 @@
    "quality": 3,
    "buy_price": 75000,
    "sell_price": 18750,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "275585": {
@@ -150231,7 +150860,7 @@
    "quality": 3,
    "buy_price": 75000,
    "sell_price": 18750,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "275586": {
@@ -151071,7 +151700,7 @@
    "quality": 2,
    "buy_price": 100000,
    "sell_price": 25000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "276983": {
@@ -151079,7 +151708,7 @@
    "quality": 2,
    "buy_price": 100000,
    "sell_price": 25000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "276984": {
@@ -151135,7 +151764,7 @@
    "quality": 2,
    "buy_price": 100000,
    "sell_price": 25000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "276991": {
@@ -151143,7 +151772,7 @@
    "quality": 2,
    "buy_price": 100000,
    "sell_price": 25000,
-   "vendor": null,
+   "vendor": "limited",
    "disenchant": null
   },
   "276992": {
