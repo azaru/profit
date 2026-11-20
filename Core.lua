@@ -19,6 +19,26 @@ local addonName, ns = ...
 
 local AH_CUT = 0.05 -- faction auction house; neutral auction houses aren't supported
 
+-- What a vendor pays for one of an item: the game's own price once it has the item's data (server hotfixes change it
+-- before Profit's data), else the last one it gave (ProfitDB.liveSell, kept while it differs from the data), else
+-- the data's. 0: vendors don't buy it. Read only for cached items, so pricing a list asks the server for nothing.
+local sellRead = {}
+function ns.SellValue(itemID)
+  local item = ns.Items[itemID]
+  local cached = C_Item and C_Item.IsItemDataCachedByID
+  if not sellRead[itemID] and cached and cached(itemID) and ProfitDB then
+    local getInfo = C_Item.GetItemInfo or GetItemInfo
+    local ok, price = pcall(function() return select(11, getInfo(itemID)) end)
+    if ok and type(price) == "number" then
+      sellRead[itemID] = true
+      ProfitDB.liveSell = ProfitDB.liveSell or {}
+      ProfitDB.liveSell[itemID] = (not item or price ~= item.v) and price or nil
+    end
+  end
+  local live = ProfitDB and ProfitDB.liveSell and ProfitDB.liveSell[itemID]
+  return live or item and item.v or 0
+end
+
 local DisenchantBracket = {} -- itemID -> bracket, or false if it can't be disenchanted
 for bracket, de in pairs(ns.Disenchant) do
   for _, itemID in ipairs(de.i) do DisenchantBracket[itemID] = bracket end
@@ -189,8 +209,8 @@ end
 function ns.SuggestedPrice(itemID)
   local low = AuctionPrice(itemID)
   if not low then return nil end
-  local item = ns.Items[itemID]
-  local floor = item and item.v > 0 and math.ceil(item.v / (1 - AH_CUT)) or 1
+  local sell = ns.SellValue(itemID)
+  local floor = sell > 0 and math.ceil(sell / (1 - AH_CUT)) or 1
   local price, under, capBy = math.max(1, low - 1), low, nil
   local cap = SafeCap(itemID)
   if cap and cap < price then price, under, capBy = math.floor(cap), nil, "usual" end
@@ -223,8 +243,7 @@ local function Deposit(itemID, count, hours)
     local ok, setting = pcall(function() return Auctionator.Config.Get(Auctionator.Config.Options.AUCTION_DURATION) end)
     hours = ok and DURATIONS[setting] or 8
   end
-  local item = ns.Items[itemID]
-  return item and math.floor(item.v * count * 0.025 * hours), hours
+  return ns.Items[itemID] and math.floor(ns.SellValue(itemID) * count * 0.025 * hours), hours
 end
 
 -- The evening in realm time, when most players are on: an auction that runs through it meets the most buyers. The
@@ -612,8 +631,9 @@ local function Sale(spellID, sellTo, crafts)
   local r = ns.Recipes[spellID]
   if not r.m then return nil end
   local itemID, count = r.m[1], ns.Yield(r)
-  local price, item = AuctionPrice(itemID), ns.Items[itemID]
-  local vendor = item and item.v > 0 and item.v * count or nil -- items with no sell price can't be vendored
+  local price = AuctionPrice(itemID)
+  local sell = ns.SellValue(itemID)
+  local vendor = sell > 0 and sell * count or nil -- items with no sell price can't be vendored
   local ah = price and price * count * (1 - AH_CUT)
   if sellTo == "safe" then
     local safe = price and SafePrice(itemID, price, count * crafts)
@@ -653,9 +673,9 @@ function ns.Evaluate(spellID, sellTo, crafts)
   if recipe.m then
     local itemID, count = recipe.m[1], ns.Yield(recipe)
     local price = AuctionPrice(itemID)
-    local item = ns.Items[itemID]
     -- Items with no sell price can't be sold to vendors.
-    result.vendorValue = item and item.v > 0 and item.v * count or nil
+    local sell = ns.SellValue(itemID)
+    result.vendorValue = sell > 0 and sell * count or nil
     if price then
       result.ahRevenue = price * count * (1 - AH_CUT)
       -- Selling to a vendor pays more than the auction house would.
@@ -1102,9 +1122,10 @@ local function PlanRevenue(spellID, crafts)
   local r = ns.Recipes[spellID]
   if not r.m then return nil end
   local itemID, count = r.m[1], ns.Yield(r)
-  local suggest, item = ns.SuggestedPrice(itemID), ns.Items[itemID]
+  local suggest = ns.SuggestedPrice(itemID)
   local ah = suggest and suggest.price * count * (1 - AH_CUT)
-  local vendor = item and item.v > 0 and item.v * count
+  local sell = ns.SellValue(itemID)
+  local vendor = sell > 0 and sell * count
   if not vendor and not SafePrice(itemID, AuctionPrice(itemID), count * crafts) then return 0 end
   return (ah or vendor) and math.min(ah or vendor, vendor or ah)
 end
@@ -2415,6 +2436,9 @@ local API_FEATURES = {
     integration = "SkillUpForever" },
   { "Patterns in quick scans", { "Auctionator scan event", "Auctionator.EventBus.Register",
     "Auctionator.IncrementalScan.Events.ScanComplete" }, optional = true },
+  { "Vendor prices from the game", { "C_Item", "C_Item.IsItemDataCachedByID", "C_Item.GetItemInfo" },
+    { "GetItemInfo", "C_Item.IsItemDataCachedByID", "GetItemInfo" }, optional = true },
+  { "Recipe materials from the game", { "C_TradeSkillUI", "C_TradeSkillUI.GetRecipeSchematic" }, optional = true },
   { "Upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain", "ForeverLevelingBiS_API.OnChanged",
     "ForeverLevelingBiS_API.GetSpec", "ForeverLevelingBiS_API.ScoreItem", "GetInventoryItemLink", "UnitLevel" },
     optional = true, integration = "ForeverLevelingBiS" },
@@ -2464,6 +2488,9 @@ local function DebugText()
   if addonVersion and addonVersion:find("^@") then addonVersion = "dev" end
   add("Profit %s: client %s.%s, interface %s, data build %s", addonVersion or "?", version, build,
     tostring(interface), ns.DataBuild or "?")
+  local function Count(t) local n = 0 for _ in pairs(t or {}) do n = n + 1 end return n end
+  add("From the game instead of the data: %d vendor prices, %d recipes' materials", Count(ProfitDB.liveSell),
+    Count(ProfitDB.liveRecipes))
   for _, feature in ipairs(API_FEATURES) do
     local using, missing = nil, {}
     for a = 2, #feature do
@@ -2574,6 +2601,16 @@ frame:SetScript("OnEvent", function(_, event, itemID)
     Auctionator.API.v1.RegisterForDBUpdate(addonName, function() ns.Refresh() end)
   end
   ns.WatchMarket()
+  -- A game newer than the data: say so once per build. Vendor prices and your recipes' materials come from the game
+  -- (ns.SellValue, Known.lua); the rest may be out of date until Profit's data is regenerated.
+  local _, build = GetBuildInfo()
+  local dataBuild = tonumber(ns.DataBuild and ns.DataBuild:match("(%d+)$"))
+  if tonumber(build) and dataBuild and tonumber(build) > dataBuild and ProfitDB.buildWarned ~= build then
+    ProfitDB.buildWarned = build
+    print(string.format("|cffffd100Profit:|r its data is from client build %d, and your game is %s. It takes vendor " ..
+      "prices and your recipes' materials from the game; skill levels and other recipes may be out of date until " ..
+      "Profit is updated.", dataBuild, build))
+  end
   -- Upgrades: score this character's after login, and again when BiS says its gear, level or spec changed.
   ns.ScanUpgrades()
   if ns.Installed("ForeverLevelingBiS") and ForeverLevelingBiS_API.OnChanged then

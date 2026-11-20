@@ -62,6 +62,62 @@ local function ScanSkills()
   ns.Refresh()
 end
 
+-- The game's own materials for a recipe you know, which server hotfixes change before Profit's data does: kept
+-- account-wide in ProfitDB.liveRecipes[spellID] = { r = { itemID, count, ... }, n = items made } while they differ
+-- from the data, and used in its place (recipe.r, recipe.m); recipe.dataR and recipe.dataN keep the data's.
+local materialIDs -- Materials(): rebuilt when the game's materials change a recipe
+local function UseLive(spellID, live)
+  local recipe = ns.Recipes[spellID]
+  recipe.dataR = recipe.dataR or recipe.r
+  recipe.dataN = recipe.dataN or recipe.m and recipe.m[2]
+  recipe.r = live and live.r or recipe.dataR
+  if recipe.m then recipe.m = { recipe.m[1], live and live.n or recipe.dataN } end
+end
+
+local function SameReagents(a, b)
+  if #a ~= #b then return false end
+  local counts = {}
+  for i = 1, #a, 2 do counts[a[i]] = a[i + 1] end
+  for i = 1, #b, 2 do if counts[b[i]] ~= b[i + 1] then return false end end
+  return true
+end
+
+-- A known recipe's basic materials and the items it makes, from the profession window (C_TradeSkillUI); nil when the
+-- game doesn't say.
+local BASIC = Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic or 1
+local function Schematic(spellID)
+  local ok, s = pcall(C_TradeSkillUI.GetRecipeSchematic, spellID, false)
+  if not (ok and type(s) == "table" and type(s.reagentSlotSchematics) == "table") then return nil end
+  local r = {}
+  for _, slot in ipairs(s.reagentSlotSchematics) do
+    local first = slot.reagents and slot.reagents[1]
+    if (slot.reagentType == nil or slot.reagentType == BASIC) and slot.required ~= false and first and first.itemID
+      and (slot.quantityRequired or 0) > 0 then
+      table.insert(r, first.itemID)
+      table.insert(r, slot.quantityRequired)
+    end
+  end
+  local n = s.quantityMin and s.quantityMin > 0 and s.quantityMin == s.quantityMax and s.quantityMin or nil
+  return #r > 0 and r or nil, n
+end
+
+-- Compares a known recipe with the game's, and uses the game's while they differ. Returns true when that changed.
+local function CheckLive(spellID)
+  local recipe = ns.Recipes[spellID]
+  if not (recipe and C_TradeSkillUI.GetRecipeSchematic) then return false end
+  local r, n = Schematic(spellID)
+  if not r then return false end
+  local dataR, dataN = recipe.dataR or recipe.r, recipe.dataN or recipe.m and recipe.m[2]
+  local live = { r = not SameReagents(r, dataR) and r or nil, n = recipe.m and n and n ~= dataN and n or nil }
+  if not (live.r or live.n) then live = nil end
+  ProfitDB.liveRecipes = ProfitDB.liveRecipes or {}
+  local before = ProfitDB.liveRecipes[spellID]
+  ProfitDB.liveRecipes[spellID] = live
+  UseLive(spellID, live)
+  return (before ~= nil) ~= (live ~= nil) or before and live and not (SameReagents(before.r or dataR, live.r or dataR)
+    and before.n == live.n)
+end
+
 local function ScanModern()
   local info = C_TradeSkillUI.GetBaseProfessionInfo and C_TradeSkillUI.GetBaseProfessionInfo()
   local profession = info and info.professionName
@@ -69,10 +125,15 @@ local function ScanModern()
     profession = select(2, C_TradeSkillUI.GetTradeSkillLine())
   end
   local spellIDs = {}
+  local changed = false
   for _, recipeID in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or {}) do
     local recipe = C_TradeSkillUI.GetRecipeInfo(recipeID)
-    if recipe and recipe.learned then table.insert(spellIDs, recipeID) end
+    if recipe and recipe.learned then
+      table.insert(spellIDs, recipeID)
+      changed = CheckLive(recipeID) or changed
+    end
   end
+  if changed then materialIDs = nil end -- Materials() again
   Store(profession, spellIDs)
   if info then StoreSkill(profession, info.skillLevel) end
 end
@@ -207,8 +268,7 @@ function ns.HasProfession(profession, any)
   return false
 end
 
--- Materials (anything a recipe uses), the items whose counts are kept.
-local materialIDs
+-- Materials (anything a recipe uses), the items whose counts are kept (materialIDs, declared above).
 local function Materials()
   if not materialIDs then
     materialIDs = {}
@@ -277,6 +337,9 @@ frame:SetScript("OnEvent", function(_, event, arg1)
     ProfitCharDB.known = ProfitCharDB.known or {}
     ProfitCharDB.skills = ProfitCharDB.skills or {}
     ProfitCharDB.favorites = ProfitCharDB.favorites or {}
+    for spellID, live in pairs(ProfitDB.liveRecipes or {}) do
+      if ns.Recipes[spellID] then UseLive(spellID, live) end
+    end
   elseif event == "PLAYER_LOGIN" then
     myName = GetUnitName and GetUnitName("player") or UnitName("player")
     local me = Characters()[myName] or {}

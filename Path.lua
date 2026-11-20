@@ -20,8 +20,7 @@ local function Disenchants(step, skill)
   local need = step.itemID and ns.DisenchantSkill(step.itemID)
   if not (need and skill >= need) then return nil end
   local value = ns.DisenchantValue(step.itemID)
-  local item = ns.Items[step.itemID]
-  if value and item and item.v >= value then return nil end
+  if value and ns.SellValue(step.itemID) >= value then return nil end
   return Yield(step.itemID)
 end
 

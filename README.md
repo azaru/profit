@@ -217,7 +217,12 @@ Tables are cached in `tools/.cache/<build>/`; pass `--refresh` to re-download.
 
 Server hotfixes (Blizzard's hotfix posts) don't reach the tables until a later build, so
 `tools/hotfixes.py` keeps them by hand and the build applies them. The build says when the
-client data has caught up, so the entry can be removed.
+client data has caught up, so the entry can be removed. In game, Profit also takes what the game itself
+says over its data, since hotfixes reach the game's cache first: vendor sell prices of items the game has
+loaded (`ns.SellValue`, saved in `ProfitDB.liveSell` while they differ), and the materials and items made of
+recipes you know, read from the profession window (`C_TradeSkillUI.GetRecipeSchematic`, saved in
+`ProfitDB.liveRecipes` and used in place of the data's until it agrees). A game build newer than the data's
+prints a warning once; `/prof debug` counts what came from the game.
 
 Each recipe records what it makes (and how many), its materials, required tools and
 crafting station, its skill-up range, and `sources`: every way to learn it. A recipe can
