@@ -539,6 +539,7 @@ end
 
 function Update()
   if not window then return end
+  ns.SetEarning(state.batchMode == "earn") -- materials made when cheaper (ns.CraftMode)
   local upgrades = #window.tabs > 0 and ns.UpgradesAvailable()
   if not upgrades and UpgradesTab() then SelectTab("crafts") return end -- Forever Leveling BiS was disabled
   for i, tab in ipairs(window.tabs) do
@@ -705,6 +706,9 @@ function Update()
   local craftLabel = ""
   for _, mode in ipairs(ns.CraftModes) do
     if mode[1] == ns.CraftMode() then craftLabel = " Craft materials: " .. mode[2]:lower() .. " (Options)." end
+  end
+  if ns.CraftMode() ~= ns.CraftSetting() then -- Best gold/h, counted as Cheapest with Gold to earn
+    craftLabel = " Craft materials: cheapest, for Gold to earn (best gold/h in Options)."
   end
   local hasSkills = false
   for name in pairs(ns.ProfessionNames) do if ns.SkillLevel(name) then hasSkills = true end end

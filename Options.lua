@@ -112,13 +112,14 @@ local function Create()
   Section("Prices and crafting", "all characters")
   Text(p, "GameFontHighlight", "Craft materials you can make", 44)
   Help("Cheapest: when that costs less than buying, for the most profit. Best gold/h: when that gives more gold per " ..
-    "hour even at the lowest price it sells for, to craft faster; the same whatever Sell picks. Fastest: always buy, the quickest.")
+    "hour even at the lowest price it sells for, to craft faster; the same whatever Sell picks (with Gold to earn, " ..
+    "as Cheapest, which reaches the gold in step). Fastest: always buy, the quickest.")
   local function CraftLabel()
-    for _, m in ipairs(ns.CraftModes) do if m[1] == ns.CraftMode() then return m[2] end end
+    for _, m in ipairs(ns.CraftModes) do if m[1] == ns.CraftSetting() then return m[2] end end
   end
   local craft
   craft = ns.CreateDropdown(p, "ProfitOptionsCraftDropdown", 160, function() return ns.CraftModes end,
-    ns.CraftMode, function(value)
+    ns.CraftSetting, function(value)
       ProfitDB.craftMode, ProfitDB.craftMaterials = value, nil
       craft:Refresh(CraftLabel())
       ns.Refresh()

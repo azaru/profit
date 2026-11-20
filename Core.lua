@@ -399,12 +399,21 @@ end
 -- ProfitDB.craftMode: "buy" (always bought, "Fastest"), "cheapest" (made when that costs less, the default) or
 -- "goldh" (made when that gives more gold per hour of crafting, see ns.Evaluate and ns.Batch).
 -- ProfitDB.craftMaterials = false, from an earlier checkbox, counts as "buy".
+-- With Gold to earn (ns.SetEarning), "goldh" counts as "cheapest": its batches buy what's quicker while that pays
+-- more per hour, so the profit leaps when a bigger batch turns to making a material, and the fewest crafts that
+-- reach the gold to earn could make twice that. Making what's cheaper reaches it in step.
 local CRAFT_MODES = { buy = true, cheapest = true, goldh = true }
-function ns.CraftMode()
+local earning = false
+function ns.SetEarning(on) earning = on and true or false end
+function ns.CraftSetting() -- the Craft setting itself, as Options shows it
   local mode = ProfitDB and ProfitDB.craftMode
   if CRAFT_MODES[mode] then return mode end
   if ProfitDB and ProfitDB.craftMaterials == false then return "buy" end
   return "cheapest"
+end
+function ns.CraftMode()
+  local mode = ns.CraftSetting()
+  return mode == "goldh" and earning and "cheapest" or mode
 end
 
 -- Whether materials the character can make may be made at all (any mode but "buy").
