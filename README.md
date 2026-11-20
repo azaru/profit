@@ -171,7 +171,8 @@ In game, after an Auctionator scan:
   The details start with the batch's profit, gold per hour, sale and materials (the same numbers as its row),
   then whether it sells (Stock, usual price, your own sales), then the materials per craft of that batch,
   disenchanting, and where to learn it when you don't know it.
-  **Craft materials you can make** in Options (saved as `ProfitDB.craftMode`, and named at the end of
+  **Craft materials** on the Filters page of `/prof config`, which can add it to the window's bar too (saved as
+  `ProfitDB.craftMode`, and named at the end of
   the window's status line) picks how materials you can make are handled, for Cost, Profit, Gold/h, the details and the shopping list:
   *cheapest* (the default) makes them when that costs less; *best gold/h* makes them only when that
   gives more gold per hour for the batch in the box, charging the time they take at the batch's own

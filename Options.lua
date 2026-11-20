@@ -68,10 +68,18 @@ local function Create()
     s:SetText(text)
     return s
   end
+  local lastHelp
   local function Help(text) -- a grey line under a setting
-    local s = Text(p, "GameFontDisableSmall", text, 44, -20)
+    local s = Text(p, "GameFontDisableSmall", text, 44, -22)
     s:SetWidth(col > 0 and 200 or 520)
+    lastHelp = s
     return s
+  end
+  -- Past a setting's row, its control (`least` tall) and the help under it, however many lines that wraps to.
+  local function Step(least)
+    local help = lastHelp and lastHelp:GetStringHeight() or 0
+    lastHelp = nil
+    y = y - math.max(least or 44, 22 + help + 12)
   end
 
   local title = Text(p, "GameFontNormalLarge", "Profit", 16)
@@ -106,27 +114,11 @@ local function Create()
       c:SetChecked(value == true)
     end)
     y = y - (helpText and math.max(40, 28 + helpText:GetStringHeight()) or 28)
+    lastHelp = nil
     return c, label
   end
 
   Section("Prices and crafting", "all characters")
-  Text(p, "GameFontHighlight", "Craft materials you can make", 44)
-  Help("Cheapest: when that costs less than buying, for the most profit. Best gold/h: when that gives more gold per " ..
-    "hour even at the lowest price it sells for, to craft faster; the same whatever Sell picks (with Gold to earn, " ..
-    "as Cheapest, which reaches the gold in step). Fastest: always buy, the quickest.")
-  local function CraftLabel()
-    for _, m in ipairs(ns.CraftModes) do if m[1] == ns.CraftSetting() then return m[2] end end
-  end
-  local craft
-  craft = ns.CreateDropdown(p, "ProfitOptionsCraftDropdown", 160, function() return ns.CraftModes end,
-    ns.CraftSetting, function(value)
-      ProfitDB.craftMode, ProfitDB.craftMaterials = value, nil
-      craft:Refresh(CraftLabel())
-      ns.Refresh()
-    end)
-  craft:SetPoint("TOPLEFT", 300 - craft.inset, y + 4)
-  table.insert(refreshers, function() craft:Refresh(CraftLabel()) end)
-  y = y - 44
 
   Text(p, "GameFontHighlight", "Seconds to switch recipe", 44)
   Help("Added to a batch's time for each recipe it uses (the crafted item and the materials you make), " ..
@@ -151,7 +143,7 @@ local function Create()
   seconds:SetScript("OnEnterPressed", seconds.ClearFocus)
   seconds:SetScript("OnEscapePressed", seconds.ClearFocus)
   table.insert(refreshers, SecondsText)
-  y = y - 44
+  Step()
 
   local saved = Text(p, "GameFontHighlight", "", 44)
   Help("Every auction Profit has seen of each material, to price batches cheapest first. Forget them if " ..
@@ -166,7 +158,7 @@ local function Create()
     saved:SetText(string.format("Saved auctions: %d material%s", count, count == 1 and "" or "s"))
     forget:SetEnabled(count > 0)
   end)
-  y = y - 52
+  Step(52)
 
   Section("Selling pace", "all characters, with AHledger")
   Text(p, "GameFontHighlight", "Stock colors, in days", 44)
@@ -199,7 +191,7 @@ local function Create()
     paceBoxes[i] = box
   end
   table.insert(refreshers, PaceText)
-  y = y - 60
+  Step(60)
 
   Check("Usual price over 30 days", "AHledger's median over 30 days instead of 7: steadier, but slower to follow " ..
     "a real change in price.", function() return ProfitDB.usual30 == true end, function(on)
@@ -228,7 +220,7 @@ local function Create()
   high:SetScript("OnEnterPressed", high.ClearFocus)
   high:SetScript("OnEscapePressed", high.ClearFocus)
   table.insert(refreshers, HighText)
-  y = y - 44
+  Step()
 
   Text(p, "GameFontHighlight", "Sell: Safe counts at most", 44)
   Help("The price Sell: Safe counts for an item that sells fast, when Auctionator's is higher: lower ones are safer " ..
@@ -243,7 +235,7 @@ local function Create()
     end)
   safe:SetPoint("TOPLEFT", 300 - safe.inset, y + 4)
   table.insert(refreshers, function() safe:Refresh(SafeLabel()) end)
-  y = y - 44
+  Step()
 
   Text(p, "GameFontHighlight", "Master Chef ranks (Legacy)", 44)
   Help("Cooking crafts get a 10% chance per rank of an extra item, counted in their profit. Set it to see what " ..
@@ -261,7 +253,7 @@ local function Create()
   end)
   chef:SetPoint("TOPLEFT", 300 - chef.inset, y + 4)
   table.insert(refreshers, function() chef:Refresh(ChefLabel()) end)
-  y = y - 44
+  Step()
 
   Text(p, "GameFontHighlight", "Bartering ranks (Legacy)", 44)
   Help("Vendors charge 5% less per rank: counted in vendor materials and patterns. Set it to see what the perk " ..
@@ -279,7 +271,7 @@ local function Create()
   end)
   barter:SetPoint("TOPLEFT", 300 - barter.inset, y + 4)
   table.insert(refreshers, function() barter:Refresh(BarterLabel()) end)
-  y = y - 44
+  Step()
 
   Section("Tooltips", "all characters")
   Check("Disenchant value in item tooltips", "Hold Shift for each material with its chance and price.",
@@ -325,6 +317,7 @@ local function Create()
     button:SetScript("OnClick", function() SlashCmdList.PROFIT(b[2]) end)
     x = x + 146
   end
+  window:SetHeight(math.max(window:GetHeight(), 40 - y)) -- room for the rows, however tall their help made them
 
   -- Columns & details: which columns the Crafts tab shows (ns.WindowColumns, ProfitDB.hideColumns) and which parts
   -- of a recipe's details (ns.DetailParts, ProfitDB.hideDetails), all shown at first. A part of a section that's
@@ -411,13 +404,23 @@ local function Create()
     local rowTop = TOP - 40
     for _, c in ipairs(group[2]) do
       local key = c.key
-      Toggle(x, rowTop, c.label, function() return ns.ControlShown(key) end, function(on) Set("hideControls", key, on) end,
-        nil, filters)
+      Toggle(x, rowTop, c.label, function() return ns.ControlShown(key) end, function(on)
+        ProfitDB.hideControls = ProfitDB.hideControls or {}
+        ProfitDB.hideControls[key] = not on -- false, not nil: some start hidden (ns.ControlShown)
+      end, nil, filters)
       local wx = x + 200
       if c.kind == "dropdown" or c.kind == "batch" then
         local d = ns.CreateDropdown(filters, "ProfitOptionsControl_" .. key, c.kind == "batch" and 130 or 170, c.choices,
           function() return ns.ControlGet(key) end, function(value) ns.ControlSet(key, value) end)
         d:SetPoint("LEFT", filters, "TOPLEFT", wx - d.inset, rowTop - 12)
+        if c.tip then
+          d:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(c.tip, nil, nil, nil, nil, true)
+            GameTooltip:Show()
+          end)
+          d:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end
         table.insert(refreshers, function() d:Refresh(ns.ControlText(key)) end)
         wx = wx + 130 - 2 * d.inset + 14
       elseif c.kind == "check" then
@@ -446,7 +449,10 @@ local function Create()
   showControls:SetPoint("BOTTOMLEFT", LEFT, 16)
   showControls:SetText("Show them all")
   showControls:SetScript("OnClick", function()
-    ProfitDB.hideControls = nil
+    ProfitDB.hideControls = {}
+    for _, group in ipairs(ns.WindowControls) do
+      for _, c in ipairs(group[2]) do ProfitDB.hideControls[c.key] = false end
+    end
     for _, refresh in ipairs(refreshers) do refresh() end
     ns.Refresh()
   end)

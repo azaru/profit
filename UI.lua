@@ -78,8 +78,14 @@ for _, c in ipairs(COLUMNS) do
   if c[1] ~= "name" then table.insert(ns.WindowColumns, { c[1], COLUMN_LABELS[c[1]] or c[2] }) end
 end
 function ns.ColumnShown(key) return not (ProfitDB and ProfitDB.hideColumns and ProfitDB.hideColumns[key]) end
--- Whether one of the window's controls (CONTROLS, below) shows: hidden in Options with ProfitDB.hideControls.
-function ns.ControlShown(key) return not (ProfitDB and ProfitDB.hideControls and ProfitDB.hideControls[key]) end
+-- Whether one of the window's controls (CONTROLS, below) shows: ProfitDB.hideControls[key], true to hide it, false to
+-- show it; when unset, every one shows but those that start hidden (Options' Filters page adds them).
+local STARTS_HIDDEN = { craftMode = true }
+function ns.ControlShown(key)
+  local hidden = ProfitDB and ProfitDB.hideControls and ProfitDB.hideControls[key]
+  if hidden == nil then return not STARTS_HIDDEN[key] end
+  return not hidden
+end
 -- Tabs below the window; Upgrades only while Forever Leveling BiS is installed (ns.UpgradesAvailable).
 local TABS = { { "crafts", "Crafts" }, { "upgrades", "Upgrades" } }
 -- The Upgrades tab's columns (ns.Upgrades): COLUMNS key -> { title, text(e) }, or the row's own field; the other
@@ -388,6 +394,17 @@ local CONTROLS = {
       set = function(value) state.profession, state.offset = value, 0 end },
     { key = "sell", label = "Sell", kind = "dropdown", choices = SellChoices, get = function() return state.sellTo end,
       text = SellLabel, set = function(value) state.sellTo = value end },
+    -- How the materials you can make are handled: Profit's Craft setting, the same on every character.
+    { key = "craftMode", label = "Craft materials", kind = "dropdown", choices = function() return ns.CraftModes end,
+      get = ns.CraftSetting, text = function() return Label(ns.CraftModes, ns.CraftSetting()) end,
+      set = function(value)
+        ProfitDB.craftMode, ProfitDB.craftMaterials = value, nil
+        ns.ClearCraftsCache()
+      end,
+      tip = "Materials you can make. Cheapest: made when that costs less than buying, for the most profit. Best " ..
+        "gold/h: made when that gives more gold per hour even at the lowest price it sells for, to craft faster; " ..
+        "with Gold to earn, as Cheapest, which reaches the gold in step. Fastest: always bought, the quickest. " ..
+        "The same on all your characters." },
     { key = "batch", label = "Batch", kind = "batch", choices = function() return BATCH_MODES end,
       get = function() return state.batchMode end, text = function() return Label(BATCH_MODES, state.batchMode) end,
       set = function(value) state.batchMode, state.offset = value, 0 end, boxText = BatchText, setBox = SetBatchText },
@@ -687,6 +704,8 @@ function Update()
   window.professionDropdown:SetShown(not items)
   window.sellDropdown:Refresh(SellLabel())
   window.sellDropdown:SetShown(not items)
+  window.craftDropdown:Refresh(CONTROL.craftMode.text())
+  window.craftDropdown:SetShown(not items)
   window.crafts:SetShown(not items) -- the batch only applies to recipes
   window.batchDropdown:SetShown(not items)
   for _, mode in ipairs(BATCH_MODES) do
@@ -707,7 +726,8 @@ function Update()
     if not Shown(key) then for _, control in ipairs(frames) do control:Hide() end end
   end
   Flow(window.topBar, { window.filterDropdown, window.charDropdown, window.professionDropdown, window.slotDropdown,
-    window.maxGold, window.sourceDropdown, window.sellDropdown, window.search, window.batchDropdown, window.crafts })
+    window.maxGold, window.sourceDropdown, window.sellDropdown, window.craftDropdown, window.search, window.batchDropdown,
+    window.crafts })
   Flow(window.bottomBar, { window.scanButton, window.optionsButton, window.bestDropdown, window.profitable,
     window.skillUps, window.confident, window.cheapest, window.anyArmor })
   for _, header in ipairs(window.headers) do header:SetText(HeaderText(header.col)) end
@@ -803,10 +823,10 @@ function Update()
   for _, e in ipairs(list) do if e.profit then priced = priced + 1 end end
   local craftLabel = ""
   for _, mode in ipairs(ns.CraftModes) do
-    if mode[1] == ns.CraftMode() then craftLabel = " Craft materials: " .. mode[2]:lower() .. " (Options)." end
+    if mode[1] == ns.CraftMode() then craftLabel = " Craft materials: " .. mode[2]:lower() .. " (Filters in Options)." end
   end
   if ns.CraftMode() ~= ns.CraftSetting() then -- Best gold/h, counted as Cheapest with Gold to earn
-    craftLabel = " Craft materials: cheapest, for Gold to earn (best gold/h in Options)."
+    craftLabel = " Craft materials: cheapest, for Gold to earn (best gold/h in Filters)."
   end
   local hasSkills = false
   for name in pairs(ns.ProfessionNames) do if ns.SkillLevel(name) then hasSkills = true end end
@@ -1001,6 +1021,13 @@ local function CreateWindow()
   f.professionDropdown:SetPoint("LEFT", f.filterDropdown, "RIGHT", 6 - 2 * f.filterDropdown.inset, 0)
 
   f.sellDropdown = ControlDropdown("sell", "ProfitSellDropdown", 120)
+  f.craftDropdown = ControlDropdown("craftMode", "ProfitCraftDropdown", 130)
+  f.craftDropdown:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(CONTROL.craftMode.tip, nil, nil, nil, nil, true)
+    GameTooltip:Show()
+  end)
+  f.craftDropdown:SetScript("OnLeave", function() GameTooltip:Hide() end)
   f.sellDropdown:SetPoint("LEFT", f.professionDropdown, "RIGHT", 6 - 2 * f.professionDropdown.inset, 0)
 
   local search = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
@@ -1320,6 +1347,7 @@ local function CreateWindow()
   f.bottomBar:SetSize(1, 22)
   f.bottomBar:SetPoint("BOTTOMLEFT", 14, 36)
   f.controls = { filter = { f.filterDropdown }, profession = { f.professionDropdown }, sell = { f.sellDropdown },
+    craftMode = { f.craftDropdown },
     batch = { f.batchDropdown, f.crafts }, search = { f.search }, scan = { f.scanButton },
     profitable = { f.profitable }, skillUps = { f.skillUps }, confident = { f.confident }, upChar = { f.charDropdown },
     upSlot = { f.slotDropdown }, upMaxGold = { f.maxGold }, upAvailable = { f.sourceDropdown },
