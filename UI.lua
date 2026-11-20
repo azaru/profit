@@ -1484,8 +1484,9 @@ local function UpdateCreateAll()
   if not (ok and type(count) == "number") or (issecretvalue and issecretvalue(count)) or count < 1 or not cast then
     createAllText:SetText("")
   else
-    createAllText:SetText(string.format("Create All: %d craft%s, ~%s", count, count == 1 and "" or "s",
-      TimeText({ seconds = cast * count })))
+    -- As the game's own labels: the name in its yellow (the font), the numbers in white.
+    createAllText:SetText(string.format("Create All:  |cffffffff%d|r craft%s  ·  |cffffffff~%s|r", count,
+      count == 1 and "" or "s", TimeText({ seconds = cast * count })))
   end
 end
 local function UpdateCreateAllSoon() -- after the window has drawn the change; never breaking the window
