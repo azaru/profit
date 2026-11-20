@@ -2108,9 +2108,13 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       add("  |cffff4040Price from %s|r: none listed in Auctionator's scans since, so search for it before crafting",
         age == 1 and "yesterday" or age .. " days ago")
     end
+    -- The other way to sell it, whichever Sell counts, so the details read the same for every Sell.
     if sells and e.soldTo ~= "vendor" and e.soldTo ~= "nothing" then
       add("  Vendors pay %s%s", e.vendorValue and (FormatMoney(e.vendorValue / ns.Yield(r)) .. " each") or "nothing",
         e.belowVendor and sellTo ~= "highest" and sellTo ~= "safe" and "  |cffff4040(vendor it instead)|r" or "")
+    elseif sells and e.ahRevenue then
+      add("  On the auction house: %s each after the cut%s", FormatMoney(e.ahRevenue / ns.Yield(r)),
+        e.ahRevenue > (e.vendorValue or 0) and "  |cff40c040(more than vendors pay)|r" or "")
     end
     -- What Sell: Safe counted, and why not the auction house when it didn't.
     if sells and sellTo == "safe" and e.soldTo ~= "auction" then
@@ -2122,7 +2126,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     add("Materials: %s", FormatMoney(batch.cost))
     -- What's left if it doesn't sell on the auction house: vendor it, and the deposit is lost.
     -- For the duration "Post for" recommends below, so both lines name one deposit.
-    local postPace = sellTo ~= "vendor" and ns.Pace(r.m[1], ns.Yield(r) * crafts)
+    local postPace = ns.Pace(r.m[1], ns.Yield(r) * crafts)
     local postHours = postPace and ns.PostHours(RealmHour(), ns.PaceTier(postPace.days))
     if on("unsold") and e.soldTo == "auction" and batch.cost then
       local deposit, hours = Deposit(r.m[1], ns.Yield(r) * crafts, postHours)
@@ -2171,20 +2175,19 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       table.insert(lines, adviceAt + (confidence and 1 or 0), text)
     end
 
-    -- Whether it sells: AHledger's pace and usual price, and your own sales (Journalator). Not when sold to vendors.
-    local auction = sellTo ~= "vendor"
-    local pace, mine = auction and ns.Pace(r.m[1], ns.Yield(r) * crafts), auction and ns.YourAuctions(r.m[1])
-    local usual, ah, days
-    if auction then usual, ah, days = ns.UsualPrice(r.m[1]) end
-    local suggest = auction and ns.SuggestedPrice(r.m[1])
+    -- Whether it sells on the auction house: AHledger's pace and usual price, and your own sales (Journalator), for
+    -- every Sell, so the details read the same; when Sell counts the vendor, it's for listing it anyway.
+    local pace, mine = ns.Pace(r.m[1], ns.Yield(r) * crafts), ns.YourAuctions(r.m[1])
+    local usual, ah, days = ns.UsualPrice(r.m[1])
+    local suggest = ns.SuggestedPrice(r.m[1])
     if pace or usual or suggest or (mine and (mine.sold or mine.returned)) then header("sell", "Will it sell?")
     else skip = true end -- nothing to say
     if not on("suggested") then
     elseif suggest and suggest.vendor then
       add("|cffff4040Suggested: vendor it.|r Listed at %s each, you'd get less than vendors pay", FormatMoney(suggest.price))
     elseif suggest then
-      -- Safe counted no auction sale (said under Sells): what follows is for listing it anyway.
-      if sellTo == "safe" and e.soldTo ~= "auction" then add("|cffa0a0a0Sell: Safe doesn't list it. To list it anyway:|r") end
+      -- Sell counted no auction sale (said under Sells): what follows is for listing it anyway.
+      if e.soldTo ~= "auction" then add("|cffa0a0a0Sell counts no auction sale. To list it anyway:|r") end
       add("Suggested price: list at |cff40c040%s|r each, you get %s after the cut", FormatMoney(suggest.price),
         FormatMoney(suggest.price * (1 - AH_CUT)))
       add("  |cffa0a0a0%s%s|r", suggest.under and ("1c under the cheapest auction, " .. FormatMoney(suggest.under))

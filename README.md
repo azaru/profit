@@ -84,6 +84,9 @@ In game, after an Auctionator scan:
   batch keep their choice), and any part of a recipe's details: Confidence, Cost per
   craft, the Profit, Will it sell?, Materials, Disenchant and Learn sections, and lines within them
   (`ProfitDB.hideDetails`). A list sorted by a hidden column sorts by Profit instead.
+  The details read the same whatever Sell counts: under Sells, the other way to sell it (what vendors pay, or
+  what the auction house gives after the cut), and Will it sell? for the auction house, saying when Sell counts
+  no auction sale that it's for listing it anyway.
   **Other addons** in `/prof config`: AHledger, Journalator, SkillUp Forever and Forever Leveling BiS are all
   optional (`ns.Integrations`; code checks `ns.Uses(key)`), and each can be switched off while installed
   (`ProfitDB.off[key]`), leaving out what it adds. `/prof debug` says which are switched off.
