@@ -1475,7 +1475,7 @@ local function UpdateCreateAll()
   local form = page and page.SchematicForm
   if not (form and form.GetRecipeInfo) then return end
   if not createAllText then
-    createAllText = form:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    createAllText = form:CreateFontString(nil, "OVERLAY", "GameFontNormal") -- the game's yellow
     createAllText:SetPoint("BOTTOMLEFT", form, "BOTTOMLEFT", 20, 40)
   end
   local info = form:GetRecipeInfo()
