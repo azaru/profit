@@ -78,6 +78,17 @@ for _, c in ipairs(COLUMNS) do
   if c[1] ~= "name" then table.insert(ns.WindowColumns, { c[1], COLUMN_LABELS[c[1]] or c[2] }) end
 end
 function ns.ColumnShown(key) return not (ProfitDB and ProfitDB.hideColumns and ProfitDB.hideColumns[key]) end
+-- The window's controls the player can hide in Options (ProfitDB.hideControls), by tab: { key, label }. A hidden
+-- filter goes back to its default, so nothing filters the list unseen; Sell and the batch keep their choice.
+ns.WindowControls = {
+  { "Crafts tab", { { "filter", "Filter (Known only, ...)" }, { "profession", "Profession" }, { "sell", "Sell to" },
+    { "batch", "Batch (crafts or gold)" }, { "search", "Search (both tabs)" }, { "scan", "Scan materials" },
+    { "profitable", "Profitable only" }, { "skillUps", "Skill-ups only" }, { "confident", "Confident only" } } },
+  { "Upgrades tab", { { "upChar", "Character" }, { "upSlot", "Slot" }, { "upMaxGold", "Max gold" },
+    { "upAvailable", "Known / Known + available" }, { "upBest", "Best per slot" }, { "upCheapest", "Cheapest way" },
+    { "upAnyArmor", "Any armor type" } } },
+}
+function ns.ControlShown(key) return not (ProfitDB and ProfitDB.hideControls and ProfitDB.hideControls[key]) end
 -- Tabs below the window; Upgrades only while Forever Leveling BiS is installed (ns.UpgradesAvailable).
 local TABS = { { "crafts", "Crafts" }, { "upgrades", "Upgrades" } }
 -- The Upgrades tab's columns (ns.Upgrades): COLUMNS key -> { title, text(e) }, or the row's own field; the other
@@ -506,6 +517,26 @@ local function SelectTab(key)
   Update()
 end
 
+-- Lays a bar's shown controls out left to right from `anchor`, `GAP` apart. A dropdown's frame is wider than what
+-- it draws (inset), an input box draws its border outside its frame, and a checkbox ends at its label.
+local GAP = 6
+local function Flow(anchor, controls)
+  local prev
+  for _, c in ipairs(controls) do
+    if c:IsShown() then
+      local left = c.inset and -c.inset or c.GetText and c.SetAutoFocus and 8 or 0
+      c:ClearAllPoints()
+      if prev then
+        local right = prev.inset and -prev.inset or prev.label and 2 or prev.SetAutoFocus and 4 or 0
+        c:SetPoint("LEFT", prev.label or prev, "RIGHT", GAP + right + left, 0)
+      else
+        c:SetPoint("LEFT", anchor, "LEFT", left, 0)
+      end
+      prev = c
+    end
+  end
+end
+
 function Update()
   if not window then return end
   local upgrades = #window.tabs > 0 and ns.UpgradesAvailable()
@@ -524,6 +555,17 @@ function Update()
     local profit = ns.ColumnShown("profit")
     state.sortKey, state.ascending = profit and "profit" or "name", not profit
   end
+  -- A filter hidden in Options goes back to its default (ns.WindowControls).
+  local Shown = ns.ControlShown
+  if not Shown("filter") then state.filter = DEFAULT_FILTER end
+  if not Shown("profession") then state.profession = nil end
+  if not Shown("search") and state.search ~= "" then state.search = "" window.search:SetText("") end
+  for _, key in ipairs({ "profitable", "skillUps", "confident", "upChar", "upSlot", "upAvailable", "upBest",
+    "upAnyArmor" }) do
+    if not Shown(key) then state[key] = false end
+  end
+  if not Shown("upMaxGold") and state.upMaxGold then state.upMaxGold = nil window.maxGold:SetText("") end
+  if not Shown("upCheapest") then state.upCheapest = true end
   SaveState()
   local filter = FILTERS[state.filter]
   window.filterDropdown:Refresh(filter[2])
@@ -532,10 +574,6 @@ function Update()
   window.charDropdown:SetShown(UpgradesTab())
   window.sourceDropdown:Refresh(state.upAvailable and "Known + available" or "Known by my characters")
   window.sourceDropdown:SetShown(UpgradesTab())
-  -- The search goes after the last filter: Upgrades' row is longer than Crafts'.
-  local last = UpgradesTab() and window.sourceDropdown or window.sellDropdown
-  window.search:ClearAllPoints()
-  window.search:SetPoint("LEFT", last, "RIGHT", 14 - last.inset, 0)
   window.bestDropdown:Refresh(BEST_LABELS[state.upBest or "all"])
   window.bestDropdown:SetShown(UpgradesTab())
   window.cheapest:SetShown(UpgradesTab())
@@ -565,6 +603,14 @@ function Update()
   window.confident:SetChecked(state.confident)
   window.scanButton:SetEnabled(searched ~= nil or ns.CanScanMaterials())
   window.scanButton:SetText(searched and string.format("Stop (%d/%d)", searched, total) or "Scan materials")
+  -- Controls hidden in Options, and the two bars laid out again without them.
+  for key, frames in pairs(window.controls) do
+    if not Shown(key) then for _, control in ipairs(frames) do control:Hide() end end
+  end
+  Flow(window.topBar, { window.filterDropdown, window.charDropdown, window.professionDropdown, window.slotDropdown,
+    window.maxGold, window.sourceDropdown, window.sellDropdown, window.search, window.batchDropdown, window.crafts })
+  Flow(window.bottomBar, { window.scanButton, window.optionsButton, window.bestDropdown, window.profitable,
+    window.skillUps, window.confident, window.cheapest, window.anyArmor })
   for _, header in ipairs(window.headers) do header:SetText(HeaderText(header.col)) end
 
   local list, tooHigh, hidden
@@ -1174,6 +1220,7 @@ local function CreateWindow()
   local profitableLabel = profitable:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   profitableLabel:SetPoint("LEFT", profitable, "RIGHT", 0, 1)
   profitableLabel:SetText("Profitable only")
+  profitable.label = profitableLabel -- where it ends, for Flow
   profitable:SetScript("OnClick", function(self)
     state.profitable, state.offset = self:GetChecked() and true or false, 0
     Update()
@@ -1188,6 +1235,7 @@ local function CreateWindow()
   local skillUpsLabel = skillUps:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   skillUpsLabel:SetPoint("LEFT", skillUps, "RIGHT", 0, 1)
   skillUpsLabel:SetText("Skill-ups only")
+  skillUps.label = skillUpsLabel
   skillUps:SetScript("OnClick", function(self)
     state.skillUps, state.offset = self:GetChecked() and true or false, 0
     Update()
@@ -1202,6 +1250,7 @@ local function CreateWindow()
   local confidentLabel = confident:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   confidentLabel:SetPoint("LEFT", confident, "RIGHT", 0, 1)
   confidentLabel:SetText("Confident only")
+  confident.label = confidentLabel
   confident:SetScript("OnClick", function(self)
     state.confident, state.offset = self:GetChecked() and true or false, 0
     Update()
@@ -1215,6 +1264,20 @@ local function CreateWindow()
   options:SetPoint("BOTTOMLEFT", 14 + 140 + 4, 36)
   options:SetText("Options")
   options:SetScript("OnClick", function() ns.OpenOptions() end)
+  f.optionsButton = options
+  -- Where the two bars of controls start (Flow lays them out in Update), and the frames of each control that
+  -- Options can hide (ns.WindowControls).
+  f.topBar = CreateFrame("Frame", nil, f)
+  f.topBar:SetSize(1, f.filterDropdown:GetHeight() > 0 and f.filterDropdown:GetHeight() or 26)
+  f.topBar:SetPoint("TOPLEFT", 12, -30)
+  f.bottomBar = CreateFrame("Frame", nil, f)
+  f.bottomBar:SetSize(1, 22)
+  f.bottomBar:SetPoint("BOTTOMLEFT", 14, 36)
+  f.controls = { filter = { f.filterDropdown }, profession = { f.professionDropdown }, sell = { f.sellDropdown },
+    batch = { f.batchDropdown, f.crafts }, search = { f.search }, scan = { f.scanButton },
+    profitable = { f.profitable }, skillUps = { f.skillUps }, confident = { f.confident }, upChar = { f.charDropdown },
+    upSlot = { f.slotDropdown }, upMaxGold = { f.maxGold }, upAvailable = { f.sourceDropdown },
+    upBest = { f.bestDropdown }, upCheapest = { f.cheapest }, upAnyArmor = { f.anyArmor } }
   Tip(options, "Profit's options: how materials you can make are handled, time per recipe, disenchanting, " ..
     "the minimap button. Also /prof config.")
 

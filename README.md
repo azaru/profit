@@ -78,8 +78,10 @@ In game, after an Auctionator scan:
   from Journalator when that's under 7 days old (unless you sold at that price since); "vendor it" when that
   gets less than vendors pay. It never prices above the cheapest auction: AHledger's sales a day count relisted
   auctions, so they can't say how many cheaper ones would sell first.
-  **Columns & details**, the second page of `/prof config`, hides any column of the Crafts tab but the recipe's
-  name (its room goes to the name; `ProfitDB.hideColumns`) and any part of a recipe's details: Confidence, Cost per
+  **Window layout**, the second page of `/prof config`, hides any column of the Crafts tab but the recipe's
+  name (its room goes to the name; `ProfitDB.hideColumns`), any of the window's controls (`ProfitDB.hideControls`:
+  the bars close up; a hidden filter goes back to its default so nothing filters the list unseen, while Sell and the
+  batch keep their choice), and any part of a recipe's details: Confidence, Cost per
   craft, the Profit, Will it sell?, Materials, Disenchant and Learn sections, and lines within them
   (`ProfitDB.hideDetails`). A list sorted by a hidden column sorts by Profit instead.
   **Other addons** in `/prof config`: AHledger, Journalator, SkillUp Forever and Forever Leveling BiS are all

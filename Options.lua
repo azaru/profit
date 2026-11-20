@@ -56,7 +56,7 @@ local function Create()
   window:SetClampedToScreen(true)
   window:Hide()
   table.insert(UISpecialFrames, "ProfitOptionsPanel")
-  -- Two pages, switched by the tabs under the window: General (p) and Columns & details (layout).
+  -- Two pages, switched by the tabs under the window: General (p) and Window layout (layout).
   local p = CreateFrame("Frame", nil, window)
   p:SetAllPoints()
 
@@ -332,8 +332,9 @@ local function Create()
     x = x + 146
   end
 
-  -- Columns & details: which columns the Crafts tab shows (ns.WindowColumns, ProfitDB.hideColumns) and which parts
-  -- of a recipe's details (ns.DetailParts, ProfitDB.hideDetails), all shown at first. A part of a section that's
+  -- Window layout: which columns the Crafts tab shows (ns.WindowColumns, ProfitDB.hideColumns), which of the
+  -- window's controls (ns.WindowControls, ProfitDB.hideControls) and which parts of a recipe's details
+  -- (ns.DetailParts, ProfitDB.hideDetails), all shown at first. A part of a section that's
   -- off is greyed out: it goes with its section.
   local layout = CreateFrame("Frame", nil, window)
   layout:SetAllPoints()
@@ -378,6 +379,22 @@ local function Create()
     Toggle(LEFT, top, c[2], function() return ns.ColumnShown(key) end, function(on) Set("hideColumns", key, on) end)
     top = top - STEP
   end
+  -- The window's controls, under the columns: a column for each tab.
+  top = top - 20
+  Heading("Controls", "A hidden filter goes back to showing everything; Sell and the batch keep their choice.", LEFT, top)
+  local controlsTop = top - 40
+  for i, group in ipairs(ns.WindowControls) do
+    local x, y2 = LEFT + (i - 1) * 200, controlsTop
+    local s2 = layout:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    s2:SetPoint("TOPLEFT", x + 4, y2)
+    s2:SetText(group[1])
+    y2 = y2 - 18
+    for _, c in ipairs(group[2]) do
+      local key = c[1]
+      Toggle(x, y2, c[2], function() return ns.ControlShown(key) end, function(on) Set("hideControls", key, on) end)
+      y2 = y2 - STEP
+    end
+  end
   Heading("Recipe details", "The name and skill lines always show.", RIGHT, TOP)
   top = TOP - 40
   for _, d in ipairs(ns.DetailParts) do
@@ -396,7 +413,7 @@ local function Create()
   showAll:SetPoint("BOTTOMLEFT", LEFT, 16)
   showAll:SetText("Show everything")
   showAll:SetScript("OnClick", function()
-    ProfitDB.hideColumns, ProfitDB.hideDetails = nil, nil
+    ProfitDB.hideColumns, ProfitDB.hideDetails, ProfitDB.hideControls = nil, nil, nil
     for _, refresh in ipairs(refreshers) do refresh() end
     ns.Refresh()
   end)
@@ -405,7 +422,7 @@ local function Create()
   local template = C_XMLUtil and C_XMLUtil.GetTemplateInfo and C_XMLUtil.GetTemplateInfo("PanelTabButtonTemplate")
     and "PanelTabButtonTemplate" or "CharacterFrameTabButtonTemplate"
   local pages, tabs = { p, layout }, {}
-  for i, name in ipairs({ "General", "Columns & details" }) do
+  for i, name in ipairs({ "General", "Window layout" }) do
     local ok, tab = pcall(CreateFrame, "Button", "ProfitOptionsPanelTab" .. i, window, template)
     if not ok then break end
     tab:SetID(i)
