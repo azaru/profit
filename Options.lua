@@ -44,18 +44,21 @@ local function RegisterLink()
 end
 
 local function Create()
-  local p = CreateFrame("Frame", "ProfitOptionsPanel", UIParent, "BasicFrameTemplateWithInset")
-  p:SetSize(850, 796)
-  p:SetPoint("CENTER")
-  p:SetFrameStrata("DIALOG")
-  p:SetMovable(true)
-  p:EnableMouse(true)
-  p:RegisterForDrag("LeftButton")
-  p:SetScript("OnDragStart", p.StartMoving)
-  p:SetScript("OnDragStop", p.StopMovingOrSizing)
-  p:SetClampedToScreen(true)
-  p:Hide()
+  local window = CreateFrame("Frame", "ProfitOptionsPanel", UIParent, "BasicFrameTemplateWithInset")
+  window:SetSize(850, 796)
+  window:SetPoint("CENTER")
+  window:SetFrameStrata("DIALOG")
+  window:SetMovable(true)
+  window:EnableMouse(true)
+  window:RegisterForDrag("LeftButton")
+  window:SetScript("OnDragStart", window.StartMoving)
+  window:SetScript("OnDragStop", window.StopMovingOrSizing)
+  window:SetClampedToScreen(true)
+  window:Hide()
   table.insert(UISpecialFrames, "ProfitOptionsPanel")
+  -- Two pages, switched by the tabs under the window: General (p) and Columns & details (layout).
+  local p = CreateFrame("Frame", nil, window)
+  p:SetAllPoints()
 
   local y, col = -32, 0 -- col: the x where the column being laid out starts
   local function Text(parent, font, text, x, dy)
@@ -329,8 +332,103 @@ local function Create()
     x = x + 146
   end
 
-  p:SetScript("OnShow", function() for _, refresh in ipairs(refreshers) do refresh() end end)
-  panel = p
+  -- Columns & details: which columns the Crafts tab shows (ns.WindowColumns, ProfitDB.hideColumns) and which parts
+  -- of a recipe's details (ns.DetailParts, ProfitDB.hideDetails), all shown at first. A part of a section that's
+  -- off is greyed out: it goes with its section.
+  local layout = CreateFrame("Frame", nil, window)
+  layout:SetAllPoints()
+  layout:Hide()
+  local function Heading(text, note, x, top)
+    local s = layout:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    s:SetPoint("TOPLEFT", x, top)
+    s:SetText(text)
+    local n = layout:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    n:SetPoint("TOPLEFT", s, "BOTTOMLEFT", 0, -4)
+    n:SetText(note)
+  end
+  local function Toggle(x, top, label, shown, set, parentShown)
+    local c = CreateFrame("CheckButton", nil, layout, "UICheckButtonTemplate")
+    c:SetSize(24, 24)
+    c:SetPoint("TOPLEFT", x, top)
+    local text = c:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    text:SetPoint("LEFT", c, "RIGHT", 2, 1)
+    text:SetText(label)
+    c:SetScript("OnClick", function(self)
+      set(self:GetChecked() and true or false)
+      for _, refresh in ipairs(refreshers) do refresh() end
+      ns.Refresh()
+    end)
+    table.insert(refreshers, function()
+      local enabled = not parentShown or parentShown()
+      c:SetChecked(shown())
+      c:SetEnabled(enabled)
+      text:SetFontObject(enabled and "GameFontHighlight" or "GameFontDisable")
+    end)
+  end
+  local function Set(field, key, on)
+    ProfitDB[field] = ProfitDB[field] or {}
+    ProfitDB[field][key] = not on or nil
+  end
+
+  local LEFT, RIGHT, TOP, STEP = 18, 430, -40, 26
+  Heading("Columns in the Crafts tab", "The recipe's name always shows; a hidden column's room goes to it.", LEFT, TOP)
+  local top = TOP - 40
+  for _, c in ipairs(ns.WindowColumns) do
+    local key = c[1]
+    Toggle(LEFT, top, c[2], function() return ns.ColumnShown(key) end, function(on) Set("hideColumns", key, on) end)
+    top = top - STEP
+  end
+  Heading("Recipe details", "The name and skill lines always show.", RIGHT, TOP)
+  top = TOP - 40
+  for _, d in ipairs(ns.DetailParts) do
+    local key = d[1]
+    Toggle(RIGHT, top, d[2], function() return ns.DetailShown(key) end, function(on) Set("hideDetails", key, on) end)
+    top = top - STEP
+    for _, part in ipairs(d[3] or {}) do
+      local partKey = part[1]
+      Toggle(RIGHT + 24, top, part[2], function() return ns.DetailShown(partKey) end,
+        function(on) Set("hideDetails", partKey, on) end, function() return ns.DetailShown(key) end)
+      top = top - STEP
+    end
+  end
+  local showAll = CreateFrame("Button", nil, layout, "UIPanelButtonTemplate")
+  showAll:SetSize(140, 22)
+  showAll:SetPoint("BOTTOMLEFT", LEFT, 16)
+  showAll:SetText("Show everything")
+  showAll:SetScript("OnClick", function()
+    ProfitDB.hideColumns, ProfitDB.hideDetails = nil, nil
+    for _, refresh in ipairs(refreshers) do refresh() end
+    ns.Refresh()
+  end)
+
+  -- The tabs, as the Profit window's: PanelTabButtonTemplate where the client has it, else the Classic one.
+  local template = C_XMLUtil and C_XMLUtil.GetTemplateInfo and C_XMLUtil.GetTemplateInfo("PanelTabButtonTemplate")
+    and "PanelTabButtonTemplate" or "CharacterFrameTabButtonTemplate"
+  local pages, tabs = { p, layout }, {}
+  for i, name in ipairs({ "General", "Columns & details" }) do
+    local ok, tab = pcall(CreateFrame, "Button", "ProfitOptionsPanelTab" .. i, window, template)
+    if not ok then break end
+    tab:SetID(i)
+    tab:SetText(name)
+    if i == 1 then
+      tab:SetPoint("TOPLEFT", window, "BOTTOMLEFT", 11, 2)
+    else
+      tab:SetPoint("LEFT", tabs[i - 1], "RIGHT", template == "PanelTabButtonTemplate" and 3 or -15, 0)
+    end
+    if PanelTemplates_TabResize then pcall(PanelTemplates_TabResize, tab, 0) end
+    tab:SetScript("OnClick", function()
+      for k, page in ipairs(pages) do page:SetShown(k == i) end
+      if PanelTemplates_SetTab then PanelTemplates_SetTab(window, i) end
+    end)
+    tabs[i] = tab
+  end
+  if #tabs == 2 and PanelTemplates_SetNumTabs then
+    PanelTemplates_SetNumTabs(window, 2)
+    PanelTemplates_SetTab(window, 1)
+  end
+
+  window:SetScript("OnShow", function() for _, refresh in ipairs(refreshers) do refresh() end end)
+  panel = window
   RegisterLink()
 end
 

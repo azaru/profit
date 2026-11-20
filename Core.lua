@@ -2018,13 +2018,35 @@ local function AuctionWhere(itemID)
   return "auction " .. FormatMoney(price) .. (#notes > 0 and " (" .. table.concat(notes, "; ") .. ")" or "")
 end
 
+-- The parts of a recipe's details the player can hide in Options (ProfitDB.hideDetails): { key, label, parts }, a
+-- section's parts going with it. The name and skill lines always show.
+ns.DetailParts = {
+  { "confidence", "Confidence" },
+  { "cost", "Cost per craft, now and at what you paid" },
+  { "profit", "Profit", { { "goldh", "Gold per hour" }, { "sells", "What it sells for" },
+    { "unsold", "If it doesn't sell" } } },
+  { "sell", "Will it sell?", { { "suggested", "Suggested price" }, { "pace", "Stock: how fast it sells" },
+    { "post", "How long to post for" }, { "usual", "Usual price" }, { "yours", "Your last sale and return" } } },
+  { "materials", "Materials", { { "madeFrom", "What made materials take" },
+    { "paid", "What you paid and the usual price" }, { "notes", "Notes: auctions seen, what you hold" } } },
+  { "disenchant", "Disenchant" },
+  { "learn", "Learn" },
+}
+function ns.DetailShown(key) return not (ProfitDB and ProfitDB.hideDetails and ProfitDB.hideDetails[key]) end
+
 function ns.BreakdownLines(spellID, sellTo, crafts)
   crafts = crafts or 1
   local e = ns.Evaluate(spellID, sellTo, crafts)
   local r = e.recipe
   local lines, credited = {}, false -- credited: AHledger's credit line is in
-  local function add(fmt, ...) table.insert(lines, string.format(fmt, ...)) end
-  local function header(fmt, ...) add(" "); add("|cffffd100" .. fmt .. "|r", ...) end
+  local skip = false -- in a section hidden in Options (ns.DetailShown)
+  local function add(fmt, ...) if not skip then table.insert(lines, string.format(fmt, ...)) end end
+  local function header(key, fmt, ...)
+    skip = not ns.DetailShown(key)
+    add(" ")
+    add("|cffffd100" .. fmt .. "|r", ...)
+  end
+  local function on(key) return not skip and ns.DetailShown(key) end -- a part of the section shown
   local function signed(copper)
     return copper and ((copper < 0 and "|cffff4040" or "|cff40c040") .. FormatMoney(copper) .. "|r") or FormatMoney(copper)
   end
@@ -2052,33 +2074,37 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     -- What the batch makes: the same numbers as the recipe's row.
     local revenue = e.revenue and e.revenue * crafts
     local profit = revenue and batch.cost and revenue - batch.cost
-    header("Profit, %d craft%s", crafts, crafts == 1 and "" or "s")
+    header("profit", "Profit, %d craft%s", crafts, crafts == 1 and "" or "s")
     add("Profit: %s%s", signed(profit), profit and batch.cost and batch.cost > 0
       and string.format(" (%d%% of the cost)", math.floor(profit / batch.cost * 100 + 0.5)) or "")
-    add("Gold per hour: %s%s", perHour and FormatMoney(perHour) or batch.seconds and "no price"
-      or "unknown (the game gave no cast time)", batch.seconds and string.format(" (%dm %02ds crafting)",
-      math.floor(batch.seconds / 60), math.floor(batch.seconds % 60)) or "")
-    if e.soldTo == "nothing" then
+    if on("goldh") then
+      add("Gold per hour: %s%s", perHour and FormatMoney(perHour) or batch.seconds and "no price"
+        or "unknown (the game gave no cast time)", batch.seconds and string.format(" (%dm %02ds crafting)",
+        math.floor(batch.seconds / 60), math.floor(batch.seconds % 60)) or "")
+    end
+    local sells = on("sells")
+    if not sells then
+    elseif e.soldTo == "nothing" then
       add("|cffff4040Sells for nothing|r: vendors don't buy it")
     else
       add("Sells %s: %s (%s each%s)", e.soldTo == "vendor" and "to vendors" or "on the auction house",
         FormatMoney(revenue), FormatMoney(e.revenue and e.revenue / ns.Yield(r)), e.soldTo == "vendor" and "" or ", after the cut")
     end
-    if r.p == "Cooking" and ns.MasterChefRanks() > 0 then
+    if sells and r.p == "Cooking" and ns.MasterChefRanks() > 0 then
       add("  Master Chef %d: %.1f made per craft on average (set in Options)", ns.MasterChefRanks(), ns.Yield(r))
     end
     -- Auctionator keeps an item's last price after the listings are gone, so an old one may no longer be there.
-    local age = e.soldTo == "auction" and AuctionAge(r.m[1])
+    local age = sells and e.soldTo == "auction" and AuctionAge(r.m[1])
     if age and age > 0 then
       add("  |cffff4040Price from %s|r: none listed in Auctionator's scans since, so search for it before crafting",
         age == 1 and "yesterday" or age .. " days ago")
     end
-    if e.soldTo ~= "vendor" and e.soldTo ~= "nothing" then
+    if sells and e.soldTo ~= "vendor" and e.soldTo ~= "nothing" then
       add("  Vendors pay %s%s", e.vendorValue and (FormatMoney(e.vendorValue / ns.Yield(r)) .. " each") or "nothing",
         e.belowVendor and sellTo ~= "highest" and sellTo ~= "safe" and "  |cffff4040(vendor it instead)|r" or "")
     end
     -- What Sell: Safe counted, and why not the auction house when it didn't.
-    if sellTo == "safe" and e.soldTo ~= "auction" then
+    if sells and sellTo == "safe" and e.soldTo ~= "auction" then
       local pace = ns.Pace(r.m[1], ns.Yield(r) * crafts)
       add("  |cffa0a0a0Sell: Safe counts no auction sale: %s|r", not AuctionPrice(r.m[1]) and "it has no auction price"
         or not (pace and ns.UsualPrice(r.m[1])) and "AHledger has no sales for it"
@@ -2089,7 +2115,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     -- For the duration "Post for" recommends below, so both lines name one deposit.
     local postPace = sellTo ~= "vendor" and ns.Pace(r.m[1], ns.Yield(r) * crafts)
     local postHours = postPace and ns.PostHours(RealmHour(), ns.PaceTier(postPace.days))
-    if e.soldTo == "auction" and batch.cost then
+    if on("unsold") and e.soldTo == "auction" and batch.cost then
       local deposit, hours = Deposit(r.m[1], ns.Yield(r) * crafts, postHours)
       add("If it doesn't sell: %s%s, profit %s%s", e.vendorValue and ("vendor it for " .. FormatMoney(e.vendorValue * crafts))
         or "it can't be vendored", deposit and deposit > 0 and string.format(", lose the %s deposit (%d h)",
@@ -2098,6 +2124,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     end
 
     local confidence, why, chance, needed = ns.Confidence(spellID, e, crafts, sellTo)
+    if not ns.DetailShown("confidence") then confidence = nil end
     if confidence then
       table.insert(lines, adviceAt, string.format("|cff%sConfidence: %d/10|r  |cffa0a0a0%s%s|r",
         ns.ConfidenceColors[confidence + 1], confidence, chance and string.format("sells ~%d%%, needs %d%%: ",
@@ -2124,7 +2151,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       if reagent.node and reagent.node.spellID then Walk(reagent.node, crafts)
       else Leaf(reagent.itemID, reagent.count, reagent.price, reagent.craftedBy and "crafted" or reagent.priceSource) end
     end
-    if e.cost then
+    if e.cost and ns.DetailShown("cost") then
       local text = "Cost per craft: " .. FormatMoney(e.cost) .. " now"
       if paid and #bought > 0 then
         local pct = math.floor((paid - e.cost) / e.cost * 100 + 0.5)
@@ -2141,8 +2168,10 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     local usual, ah, days
     if auction then usual, ah, days = ns.UsualPrice(r.m[1]) end
     local suggest = auction and ns.SuggestedPrice(r.m[1])
-    if pace or usual or suggest or (mine and (mine.sold or mine.returned)) then header("Will it sell?") end
-    if suggest and suggest.vendor then
+    if pace or usual or suggest or (mine and (mine.sold or mine.returned)) then header("sell", "Will it sell?")
+    else skip = true end -- nothing to say
+    if not on("suggested") then
+    elseif suggest and suggest.vendor then
       add("|cffff4040Suggested: vendor it.|r Listed at %s each, you'd get less than vendors pay", FormatMoney(suggest.price))
     elseif suggest then
       -- Safe counted no auction sale (said under Sells): what follows is for listing it anyway.
@@ -2153,16 +2182,16 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         or suggest.capBy == "return" and "1c under your last return" or "capped at " .. select(2, ns.SafePriceMode())[3],
         sellTo == "safe" and e.soldTo == "auction" and "; Sell: Safe counts it" or "")
     end
-    if pace then
+    if pace and (on("pace") or on("post")) then
       local tier = ns.PaceTier(pace.days)
-      add("Stock: %s%s|r with your %d, %s%s (%d listed, ~%s sold a day)", ns.PaceColors[tier], pace.days == math.huge
+      if on("pace") then add("Stock: %s%s|r with your %d, %s%s (%d listed, ~%s sold a day)", ns.PaceColors[tier], pace.days == math.huge
         and "never sells" or string.format("%.1f days", pace.days), pace.yours, ns.PaceNames[tier],
         e.overUsual and " at its usual price" or "", pace.listed, pace.perDay >= 10
-        and string.format("%d", pace.perDay) or string.format("%.1f", pace.perDay))
+        and string.format("%d", pace.perDay) or string.format("%.1f", pace.perDay)) end
       -- How long to post for, so the deposit pays for hours with buyers. Not when vendors pay more.
       local count, now = ns.Yield(r) * crafts, RealmHour()
       local dayDeposit = Deposit(r.m[1], count, 24)
-      if dayDeposit and not (suggest and suggest.vendor) then
+      if on("post") and dayDeposit and not (suggest and suggest.vendor) then
         if dayDeposit == 0 then
           add("Post for 24 h: no deposit to lose, vendors don't buy it")
         elseif postHours then
@@ -2181,7 +2210,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         end
       end
     end
-    if usual then
+    if usual and on("usual") then
       add("Usual price: %s (median over %d days)%s", FormatMoney(usual), days,
         ah.low30d and ah.high30d and string.format(", 30 days %s to %s", FormatMoney(ah.low30d),
         FormatMoney(ah.high30d)) or "")
@@ -2190,26 +2219,27 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
           FormatMoney(AuctionPrice(r.m[1])), math.floor((e.overUsual - 1) * 100 + 0.5))
       end
     end
-    if mine and mine.sold then
+    if on("yours") and mine and mine.sold then
       add("Your last sale: %s each, %s ago", FormatMoney(mine.sold.price), Ago(time() - mine.sold.time))
     end
-    if mine and mine.returned then
+    if on("yours") and mine and mine.returned then
       add("Your last return: %s, %s %s ago", mine.returned.price and (FormatMoney(mine.returned.price) .. " each")
         or "price unknown", mine.returned.how or "returned", Ago(time() - mine.returned.time))
     end
-    if pace or usual then
+    if pace and (on("pace") or on("post")) or usual and on("usual") then
       add("|cffa0a0a0%s|r", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)")
       credited = true
     end
   end
 
   -- What it's made from, per craft, down the chain of materials you make.
-  header("Materials, per craft: %s", FormatMoney(e.cost))
+  header("materials", "Materials, per craft: %s", FormatMoney(e.cost))
   -- Under a material bought on the auction house: what you paid for it (Journalator) and what it usually sells for
   -- (AHledger), so you can tell a cheap moment from a dear one, e.g. "you paid 1s 20c on average (40, the latest
   -- 1s 30c 3 days ago); usually 1s 10c, now 12% below".
   local usualShown = false
   local function AddPaid(itemID, depth)
+    if not on("paid") then return end
     local mine, usual, now = ns.YourAuctions(itemID), ns.UsualPrice(itemID), AuctionPrice(itemID)
     local bought, parts = mine and mine.bought, {}
     if bought then
@@ -2228,6 +2258,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   -- and prices as the cost, e.g. "    from 9x Wool Cloth: 1s 80c (20c each)". `visiting` as in
   -- ReagentPrice: the materials being made further up.
   local function AddMadeFrom(itemID, count, spellID, depth, visiting)
+    if not on("madeFrom") then return end
     local sub = ns.Recipes[spellID]
     visiting[itemID] = true
     for i = 1, #sub.r, 2 do
@@ -2245,6 +2276,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   -- The same from the batch's tree (Plan's nodes), per craft of the batch. AddMadeFrom stays for
   -- materials not priced from a batch (recipes that make no item, or a batch missing a price).
   local function AddNode(node, depth)
+    if not on("madeFrom") then return end
     for _, child in ipairs(node.children) do
       local each = child.cost and child.cost / child.count
       local source = child.spellID and "crafted" or select(2, BuyPrice(child.itemID))
@@ -2276,7 +2308,8 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     local rungs = Ladder(m.itemID)
     if rungs then table.insert(seen, rungs.t or 0) else table.insert(unseen, ItemName(m.itemID)) end
   end
-  if #seen > 0 then
+  local notes = on("notes")
+  if notes and #seen > 0 then
     add("|cffa0a0a0Auction materials bought cheapest first from the auctions seen %d min ago or later.|r",
       math.floor((time() - math.min(unpack(seen))) / 60))
   end
@@ -2291,14 +2324,14 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       end
     end
   end
-  if #have > 0 then add("You have: %s. The shopping list leaves them out.", table.concat(have, ", ")) end
-  if #unseen > 0 then
+  if notes and #have > 0 then add("You have: %s. The shopping list leaves them out.", table.concat(have, ", ")) end
+  if notes and #unseen > 0 then
     add("|cffa0a0a0Only the lowest price known for %s: select it in Auctionator's search results, or do a " ..
       "full scan with \"alternate slower scan mode\" on, to price every auction.|r", table.concat(unseen, ", "))
   end
 
   if e.disenchant and ns.ShowDisenchant() then
-    header("Disenchant%s", r.m[2] > 1 and string.format(", each of %d", r.m[2]) or "")
+    header("disenchant", "Disenchant%s", r.m[2] > 1 and string.format(", each of %d", r.m[2]) or "")
     for _, o in ipairs(e.disenchant) do
       add("  %s%% %s%s: %s each", o.chance, o.min == o.max and o.min or (o.min .. "-" .. o.max),
         "x " .. ItemName(o.itemID), FormatMoney(o.price))
@@ -2309,7 +2342,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   end
 
   -- Where to learn it only matters if this character doesn't know it yet.
-  if #sources > 0 then header("Learn") end
+  if #sources > 0 then header("learn", "Learn") end
   for _, source in ipairs(sources) do
     if source == "trainer" then
       local trainer = TrainerSkill(spellID)

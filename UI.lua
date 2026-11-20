@@ -69,6 +69,15 @@ local COLUMNS = {
 }
 local LIST_WIDTH = 0
 for _, c in ipairs(COLUMNS) do LIST_WIDTH = LIST_WIDTH + c[3] end
+-- The Crafts tab's columns the player can hide in Options (ProfitDB.hideColumns), all but the recipe's name:
+-- { key, label }.
+local COLUMN_LABELS = { favorite = "Favorite star", confidence = "Conf (how sure the profit is)", margin = "% (margin)",
+  seconds = "Time", gives = "Gives (Disenchant from AH)", yellow = "Skill", cost = "Cost" }
+ns.WindowColumns = {}
+for _, c in ipairs(COLUMNS) do
+  if c[1] ~= "name" then table.insert(ns.WindowColumns, { c[1], COLUMN_LABELS[c[1]] or c[2] }) end
+end
+function ns.ColumnShown(key) return not (ProfitDB and ProfitDB.hideColumns and ProfitDB.hideColumns[key]) end
 -- Tabs below the window; Upgrades only while Forever Leveling BiS is installed (ns.UpgradesAvailable).
 local TABS = { { "crafts", "Crafts" }, { "upgrades", "Upgrades" } }
 -- The Upgrades tab's columns (ns.Upgrades): COLUMNS key -> { title, text(e) }, or the row's own field; the other
@@ -135,6 +144,8 @@ function Money(copper, colorSign)
 end
 
 local function UpgradesTab() return state.tab == "upgrades" end
+-- Whether a column is hidden in the list shown: only the Crafts tab's, in Options.
+local function Hidden(col) return state.tab == "crafts" and not ns.ColumnShown(col[1]) end
 -- The column titles and texts of the tab shown, when it isn't Crafts (UPGRADE_COLUMNS).
 local function TabColumns() return UpgradesTab() and UPGRADE_COLUMNS or nil end
 -- Upgrades' Best per slot choices (state.upBest; "all" for false).
@@ -170,6 +181,7 @@ end
 -- A column's title: "Profit x20" for 20 crafts, "Profit total" when each row has its own crafts,
 -- "Profit each" per craft.
 local function HeaderText(col)
+  if Hidden(col) then return "" end
   local tab = TabColumns()
   if tab then return tab[col[1]] and tab[col[1]][1] or "" end
   if DisenchantMode() then return col[5] end
@@ -390,7 +402,9 @@ local function ColumnWidths(list)
   local widths, spare = {}, 0
   for _, col in ipairs(COLUMNS) do
     widths[col[1]] = col[3]
-    if col.fit then
+    if Hidden(col) then -- its room goes to the name
+      widths[col[1]], spare = 0, spare + col[3]
+    elseif col.fit then
       local measure = window.measure
       measure:SetText(HeaderText(col))
       local widest = measure:GetStringWidth()
@@ -427,7 +441,7 @@ local function UpdateStar(row)
   local e = row.e
   local recipe = e and not e.itemID
   local favorite = recipe and ns.IsFavorite(e.spellID)
-  row.star:SetShown(recipe and (favorite or row:IsMouseOver()) or false)
+  row.star:SetShown(recipe and (favorite or row:IsMouseOver()) and ns.ColumnShown("favorite") or false)
   row.star:SetAlpha(favorite and 1 or 0.4)
 end
 
@@ -458,6 +472,10 @@ local function SetRow(row, e)
     for _, col in ipairs(COLUMNS) do
       if col.text then row.cells[col[1]]:SetText(col.text(e)) end
     end
+  end
+  -- A hidden column's cell is 0 wide, which a font string takes as no limit: empty it.
+  for _, col in ipairs(COLUMNS) do
+    if Hidden(col) then row.cells[col[1]]:SetText("") end
   end
 end
 
@@ -501,6 +519,11 @@ function Update()
     if state.sortKey == "deProfit" then state.sortKey, state.ascending = "profit", false end
   end
   if state.sellTo == "safe" and not ns.Uses("AHledger") then state.sellTo = "auction" end -- AHledger is off
+  -- Sorted by a column hidden in Options: by Profit instead, or by name when that's hidden too.
+  if state.tab == "crafts" and state.sortKey ~= "name" and not ns.ColumnShown(state.sortKey) then
+    local profit = ns.ColumnShown("profit")
+    state.sortKey, state.ascending = profit and "profit" or "name", not profit
+  end
   SaveState()
   local filter = FILTERS[state.filter]
   window.filterDropdown:Refresh(filter[2])
