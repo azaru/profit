@@ -56,7 +56,7 @@ local function Create()
   window:SetClampedToScreen(true)
   window:Hide()
   table.insert(UISpecialFrames, "ProfitOptionsPanel")
-  -- Two pages, switched by the tabs under the window: General (p) and Window layout (layout).
+  -- Three pages, switched by the tabs under the window: General (p), Columns & details (layout) and Filters.
   local p = CreateFrame("Frame", nil, window)
   p:SetAllPoints()
 
@@ -281,12 +281,7 @@ local function Create()
   table.insert(refreshers, function() barter:Refresh(BarterLabel()) end)
   y = y - 44
 
-  Section("Disenchanting", "all characters")
-  Check("Show disenchanting", "The Disenchant column, Disenchant from AH (for enchanters) and what crafted gear " ..
-    "disenchants into in recipe details.", ns.ShowDisenchant, function(on)
-      if on then ProfitDB.showDisenchant = nil else ProfitDB.showDisenchant = false end
-      ns.Refresh()
-    end)
+  Section("Tooltips", "all characters")
   Check("Disenchant value in item tooltips", "Hold Shift for each material with its chance and price.",
     function() return ProfitDB.tooltip ~= false end, function(on)
       if on ~= (ProfitDB.tooltip ~= false) then ns.ToggleTooltip(true) end
@@ -297,9 +292,7 @@ local function Create()
   Check("Minimap button", "On all your characters.", ns.MinimapButtonShown, function(on)
     if on ~= ns.MinimapButtonShown() then ns.ToggleMinimapButton(true) end
   end)
-  Text(p, "GameFontDisableSmall", "The filter, profession, where you sell, the sort, the batch box and per craft columns are " ..
-    "remembered for each character.", 22):SetWidth(560)
-  y = y - 36
+  y = y - 8
 
   -- Other addons, in a column on the right: each can be switched off while installed (ns.Uses).
   local bottom = y
@@ -333,23 +326,22 @@ local function Create()
     x = x + 146
   end
 
-  -- Window layout: which columns the Crafts tab shows (ns.WindowColumns, ProfitDB.hideColumns), which of the
-  -- window's controls (ns.WindowControls, ProfitDB.hideControls) and which parts of a recipe's details
-  -- (ns.DetailParts, ProfitDB.hideDetails), all shown at first. A part of a section that's
+  -- Columns & details: which columns the Crafts tab shows (ns.WindowColumns, ProfitDB.hideColumns) and which parts
+  -- of a recipe's details (ns.DetailParts, ProfitDB.hideDetails), all shown at first. A part of a section that's
   -- off is greyed out: it goes with its section.
   local layout = CreateFrame("Frame", nil, window)
   layout:SetAllPoints()
   layout:Hide()
-  local function Heading(text, note, x, top)
-    local s = layout:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  local function Heading(text, note, x, top, page)
+    local s = (page or layout):CreateFontString(nil, "OVERLAY", "GameFontNormal")
     s:SetPoint("TOPLEFT", x, top)
     s:SetText(text)
-    local n = layout:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local n = (page or layout):CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     n:SetPoint("TOPLEFT", s, "BOTTOMLEFT", 0, -4)
     n:SetText(note)
   end
-  local function Toggle(x, top, label, shown, set, parentShown)
-    local c = CreateFrame("CheckButton", nil, layout, "UICheckButtonTemplate")
+  local function Toggle(x, top, label, shown, set, parentShown, page)
+    local c = CreateFrame("CheckButton", nil, page or layout, "UICheckButtonTemplate")
     c:SetSize(24, 24)
     c:SetPoint("TOPLEFT", x, top)
     local text = c:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -380,22 +372,10 @@ local function Create()
     Toggle(LEFT, top, c[2], function() return ns.ColumnShown(key) end, function(on) Set("hideColumns", key, on) end)
     top = top - STEP
   end
-  -- The window's controls, under the columns: a column for each tab.
-  top = top - 20
-  Heading("Controls", "A hidden filter goes back to showing everything; Sell and the batch keep their choice.", LEFT, top)
-  local controlsTop = top - 40
-  for i, group in ipairs(ns.WindowControls) do
-    local x, y2 = LEFT + (i - 1) * 200, controlsTop
-    local s2 = layout:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    s2:SetPoint("TOPLEFT", x + 4, y2)
-    s2:SetText(group[1])
-    y2 = y2 - 18
-    for _, c in ipairs(group[2]) do
-      local key = c[1]
-      Toggle(x, y2, c[2], function() return ns.ControlShown(key) end, function(on) Set("hideControls", key, on) end)
-      y2 = y2 - STEP
-    end
-  end
+  -- Disenchanting as a whole, under the columns: also Disenchant from AH and the details' Disenchant.
+  top = top - 12
+  Toggle(LEFT, top, "Disenchanting: the column, Disenchant from AH and the details' section", ns.ShowDisenchant,
+    function(on) if on then ProfitDB.showDisenchant = nil else ProfitDB.showDisenchant = false end end)
   Heading("Recipe details", "The name and skill lines always show.", RIGHT, TOP)
   top = TOP - 40
   for _, d in ipairs(ns.DetailParts) do
@@ -414,7 +394,59 @@ local function Create()
   showAll:SetPoint("BOTTOMLEFT", LEFT, 16)
   showAll:SetText("Show everything")
   showAll:SetScript("OnClick", function()
-    ProfitDB.hideColumns, ProfitDB.hideDetails, ProfitDB.hideControls = nil, nil, nil
+    ProfitDB.hideColumns, ProfitDB.hideDetails = nil, nil
+    for _, refresh in ipairs(refreshers) do refresh() end
+    ns.Refresh()
+  end)
+
+  -- Filters: each of the window's controls (ns.WindowControls) with its choice, set here too, and whether the window
+  -- shows it (ProfitDB.hideControls). A hidden one keeps its choice; a hidden search empties.
+  local filters = CreateFrame("Frame", nil, window)
+  filters:SetAllPoints()
+  filters:Hide()
+  local ROW = 34
+  for i, group in ipairs(ns.WindowControls) do
+    local x = i == 1 and LEFT or RIGHT
+    Heading(group[1], i == 1 and "Your choices are kept for each character." or "", x, TOP, filters)
+    local rowTop = TOP - 40
+    for _, c in ipairs(group[2]) do
+      local key = c.key
+      Toggle(x, rowTop, c.label, function() return ns.ControlShown(key) end, function(on) Set("hideControls", key, on) end,
+        nil, filters)
+      local wx = x + 200
+      if c.kind == "dropdown" or c.kind == "batch" then
+        local d = ns.CreateDropdown(filters, "ProfitOptionsControl_" .. key, c.kind == "batch" and 130 or 170, c.choices,
+          function() return ns.ControlGet(key) end, function(value) ns.ControlSet(key, value) end)
+        d:SetPoint("LEFT", filters, "TOPLEFT", wx - d.inset, rowTop - 12)
+        table.insert(refreshers, function() d:Refresh(ns.ControlText(key)) end)
+        wx = wx + 130 - 2 * d.inset + 14
+      elseif c.kind == "check" then
+        local box = CreateFrame("CheckButton", nil, filters, "UICheckButtonTemplate")
+        box:SetSize(24, 24)
+        box:SetPoint("LEFT", filters, "TOPLEFT", wx, rowTop - 12)
+        box:SetScript("OnClick", function(self) ns.ControlSet(key, self:GetChecked() and true or false) end)
+        table.insert(refreshers, function() box:SetChecked(ns.ControlGet(key) and true or false) end)
+      end
+      if c.kind == "box" or c.kind == "batch" then
+        local edit = CreateFrame("EditBox", nil, filters, "InputBoxTemplate")
+        edit:SetSize(c.kind == "batch" and 50 or 60, 20)
+        edit:SetPoint("LEFT", filters, "TOPLEFT", wx + 6, rowTop - 12)
+        edit:SetAutoFocus(false)
+        edit:SetMaxLetters(7)
+        edit:SetScript("OnEnterPressed", edit.ClearFocus)
+        edit:SetScript("OnEscapePressed", edit.ClearFocus)
+        edit:SetScript("OnEditFocusLost", function(self) ns.ControlSetBox(key, self:GetText()) end)
+        table.insert(refreshers, function() if not edit:HasFocus() then edit:SetText(ns.ControlBoxText(key)) end end)
+      end
+      rowTop = rowTop - ROW
+    end
+  end
+  local showControls = CreateFrame("Button", nil, filters, "UIPanelButtonTemplate")
+  showControls:SetSize(140, 22)
+  showControls:SetPoint("BOTTOMLEFT", LEFT, 16)
+  showControls:SetText("Show them all")
+  showControls:SetScript("OnClick", function()
+    ProfitDB.hideControls = nil
     for _, refresh in ipairs(refreshers) do refresh() end
     ns.Refresh()
   end)
@@ -422,8 +454,8 @@ local function Create()
   -- The tabs, as the Profit window's: PanelTabButtonTemplate where the client has it, else the Classic one.
   local template = C_XMLUtil and C_XMLUtil.GetTemplateInfo and C_XMLUtil.GetTemplateInfo("PanelTabButtonTemplate")
     and "PanelTabButtonTemplate" or "CharacterFrameTabButtonTemplate"
-  local pages, tabs = { p, layout }, {}
-  for i, name in ipairs({ "General", "Window layout" }) do
+  local pages, tabs = { p, layout, filters }, {}
+  for i, name in ipairs({ "General", "Columns & details", "Filters" }) do
     local ok, tab = pcall(CreateFrame, "Button", "ProfitOptionsPanelTab" .. i, window, template)
     if not ok then break end
     tab:SetID(i)
@@ -440,14 +472,19 @@ local function Create()
     end)
     tabs[i] = tab
   end
-  if #tabs == 2 and PanelTemplates_SetNumTabs then
-    PanelTemplates_SetNumTabs(window, 2)
+  if #tabs == 3 and PanelTemplates_SetNumTabs then
+    PanelTemplates_SetNumTabs(window, 3)
     PanelTemplates_SetTab(window, 1)
   end
 
   window:SetScript("OnShow", function() for _, refresh in ipairs(refreshers) do refresh() end end)
   panel = window
   RegisterLink()
+end
+
+-- The window's controls changed: the Filters page shows their choices.
+function ns.RefreshOptions()
+  if panel and panel:IsShown() then for _, refresh in ipairs(refreshers) do refresh() end end
 end
 
 function ns.OpenOptions()

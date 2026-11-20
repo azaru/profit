@@ -78,12 +78,14 @@ In game, after an Auctionator scan:
   from Journalator when that's under 7 days old (unless you sold at that price since); "vendor it" when that
   gets less than vendors pay. It never prices above the cheapest auction: AHledger's sales a day count relisted
   auctions, so they can't say how many cheaper ones would sell first.
-  **Window layout**, the second page of `/prof config`, hides any column of the Crafts tab but the recipe's
-  name (its room goes to the name; `ProfitDB.hideColumns`), any of the window's controls (`ProfitDB.hideControls`:
-  the bars close up; a hidden filter goes back to its default so nothing filters the list unseen, while Sell and the
-  batch keep their choice), and any part of a recipe's details: Confidence, Cost per
+  **Columns & details**, the second page of `/prof config`, hides any column of the Crafts tab but the recipe's
+  name (its room goes to the name; `ProfitDB.hideColumns`), disenchanting as a whole, and any part of a recipe's
+  details: Confidence, Cost per
   craft, the Profit, Will it sell?, Materials, Disenchant and Learn sections, and lines within them
-  (`ProfitDB.hideDetails`). A list sorted by a hidden column sorts by Profit instead.
+  (`ProfitDB.hideDetails`). A list sorted by a hidden column sorts by Profit instead. **Filters**, the third
+  page, lists each of the window's dropdowns, boxes and checkboxes (`ns.WindowControls`, shared with the window)
+  with its choice, which it sets too, and whether the window shows it (`ProfitDB.hideControls`; the bars close up).
+  A hidden control keeps its choice, so you set it there; a hidden search empties.
   The details read the same whatever Sell counts: under Sells, the other way to sell it (what vendors pay, or
   what the auction house gives after the cut), and Will it sell? for the auction house, saying when Sell counts
   no auction sale that it's for listing it anyway.

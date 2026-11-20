@@ -31,9 +31,10 @@ the data pipeline and the recording workflow.
   `Libs/`, which isn't committed: the packager fetches them (`externals` in `.pkgmeta`).
 - `CURSEFORGE.md`: the CurseForge project description, pasted into CurseForge by hand (not packaged).
   Update it when adding player-facing features.
-- `Options.lua`: Profit's options window (`/prof config`; a General page and a Window layout page, which hides
-  the Crafts tab's columns, `ns.WindowColumns`, the window's controls, `ns.WindowControls`, and parts of a recipe's
-  details, `ns.DetailParts`), plus a page in
+- `Options.lua`: Profit's options window (`/prof config`; pages General; Columns & details, which hides the
+  Crafts tab's columns, `ns.WindowColumns`, and parts of a recipe's details, `ns.DetailParts`; and Filters, each of
+  the window's controls, `ns.WindowControls` in UI.lua, with its choice, set there through `ns.ControlSet`, and
+  whether the window shows it), plus a page in
   the game's options that opens it
   (opening those closes every other window). Settings live in `ProfitDB`; the window's filters and batch in `ProfitCharDB.window`.
 - `Tooltip.lua`: disenchant value in item tooltips (`/prof tooltip` toggles it).

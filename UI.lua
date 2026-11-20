@@ -78,16 +78,7 @@ for _, c in ipairs(COLUMNS) do
   if c[1] ~= "name" then table.insert(ns.WindowColumns, { c[1], COLUMN_LABELS[c[1]] or c[2] }) end
 end
 function ns.ColumnShown(key) return not (ProfitDB and ProfitDB.hideColumns and ProfitDB.hideColumns[key]) end
--- The window's controls the player can hide in Options (ProfitDB.hideControls), by tab: { key, label }. A hidden
--- filter goes back to its default, so nothing filters the list unseen; Sell and the batch keep their choice.
-ns.WindowControls = {
-  { "Crafts tab", { { "filter", "Filter (Known only, ...)" }, { "profession", "Profession" }, { "sell", "Sell to" },
-    { "batch", "Batch (crafts or gold)" }, { "search", "Search (both tabs)" }, { "scan", "Scan materials" },
-    { "profitable", "Profitable only" }, { "skillUps", "Skill-ups only" }, { "confident", "Confident only" } } },
-  { "Upgrades tab", { { "upChar", "Character" }, { "upSlot", "Slot" }, { "upMaxGold", "Max gold" },
-    { "upAvailable", "Known / Known + available" }, { "upBest", "Best per slot" }, { "upCheapest", "Cheapest way" },
-    { "upAnyArmor", "Any armor type" } } },
-}
+-- Whether one of the window's controls (CONTROLS, below) shows: hidden in Options with ProfitDB.hideControls.
 function ns.ControlShown(key) return not (ProfitDB and ProfitDB.hideControls and ProfitDB.hideControls[key]) end
 -- Tabs below the window; Upgrades only while Forever Leveling BiS is installed (ns.UpgradesAvailable).
 local TABS = { { "crafts", "Crafts" }, { "upgrades", "Upgrades" } }
@@ -146,6 +137,10 @@ local function LoadState()
   if state.upBest == true then state.upBest = "gain" end -- it was a checkbox
 end
 local rows, window, Update = {}
+local stateLoaded = false -- LoadState once, by the window or Options, whichever comes first
+local function EnsureState()
+  if not stateLoaded then LoadState() stateLoaded = true end
+end
 
 function Money(copper, colorSign)
   if not copper then return "|cff808080-|r" end
@@ -313,6 +308,117 @@ local function ProfessionLabel()
   if state.profession == "main" then return "Main professions" end
   return state.profession or "All professions"
 end
+
+-- The window's controls, shared by the window and Options' Filters page, which sets them too and hides them
+-- (ProfitDB.hideControls; a hidden one keeps its choice, but the search empties). By tab, each:
+-- { key, label, kind ("dropdown", "check", "box": a number, "batch": a dropdown and a box, or "none"), choices()
+-- as CreateDropdown's, get(), set(value) (state only: Apply redraws), text() for a dropdown's or box's label }.
+local function FilterChoices()
+  local choices = {}
+  for i, filter in ipairs(FILTERS) do
+    if filter[1] ~= "disenchant" or ns.ShowDisenchant() and ns.SkillLevel("Enchanting") or i == state.filter then
+      table.insert(choices, { i, filter[2] })
+    end
+  end
+  return choices
+end
+local function CharChoices()
+  local names = {}
+  for name, entry in pairs(ns.AllCharacters()) do
+    if entry.gearGains or entry.craftedGains then table.insert(names, name) end
+  end
+  table.sort(names)
+  local choices = { { false, "All characters" } }
+  for _, name in ipairs(names) do table.insert(choices, { name, name:match("^(%S+)") or name }) end
+  return choices
+end
+local function SlotChoices()
+  local slots, seen = {}, {}
+  for _, e in ipairs(ns.Upgrades("", UpgradeOptions())) do
+    if not seen[e.slot] then seen[e.slot] = true table.insert(slots, e.slot) end
+  end
+  table.sort(slots)
+  local choices = { { false, "All slots" } }
+  for _, slot in ipairs(slots) do table.insert(choices, { slot, slot }) end
+  return choices
+end
+local SOURCE_CHOICES = { { false, "Known by my characters" }, { true, "Known + available" } }
+local BEST_CHOICES = { { false, BEST_LABELS.all }, { "gain", BEST_LABELS.gain }, { "value", BEST_LABELS.value } }
+local function Label(choices, value)
+  for _, c in ipairs(choices) do if c[1] == value then return c[2] end end
+end
+-- The batch box: crafts (whole, 1 to 999) or gold (decimals, "2.5" or "2,5"). Returns whether it changed.
+local function BatchText() return state.batchMode == "crafts" and tostring(state.crafts) or string.format("%g", state.amount) end
+local function SetBatchText(text)
+  local value = tonumber(((text or ""):gsub(",", ".")))
+  if state.batchMode == "crafts" then
+    value = math.max(1, math.min(999, math.floor(value or state.crafts)))
+    local changed = value ~= state.crafts
+    state.crafts = value
+    return changed
+  end
+  if not value or value <= 0 then value = state.amount end
+  local changed = value ~= state.amount
+  state.amount = value
+  return changed
+end
+-- Max gold: empty (or 0) for no limit.
+local function MaxGoldText() return state.upMaxGold and string.format("%g", state.upMaxGold) or "" end
+local function SetMaxGoldText(text)
+  local value = tonumber(((text or ""):gsub(",", ".")))
+  value = value and value > 0 and value or nil
+  local changed = value ~= state.upMaxGold
+  state.upMaxGold = value
+  return changed
+end
+local function Field(key) -- get and set for a state field, the list back at its top
+  return function() return state[key] end, function(value) state[key], state.offset = value, 0 end
+end
+local CONTROLS = {
+  { "Crafts tab", {
+    { key = "filter", label = "Filter", kind = "dropdown", choices = FilterChoices,
+      get = function() return state.filter end, text = function() return FILTERS[state.filter][2] end,
+      set = function(value)
+        -- Recipes and items are different rows: keep the selection only within one kind.
+        if (FILTERS[value][1] == "disenchant") ~= DisenchantMode() then state.selected = nil end
+        state.filter, state.offset = value, 0
+      end },
+    { key = "profession", label = "Profession", kind = "dropdown", choices = ProfessionChoices,
+      get = function() return state.profession or false end, text = ProfessionLabel,
+      set = function(value) state.profession, state.offset = value, 0 end },
+    { key = "sell", label = "Sell", kind = "dropdown", choices = SellChoices, get = function() return state.sellTo end,
+      text = SellLabel, set = function(value) state.sellTo = value end },
+    { key = "batch", label = "Batch", kind = "batch", choices = function() return BATCH_MODES end,
+      get = function() return state.batchMode end, text = function() return Label(BATCH_MODES, state.batchMode) end,
+      set = function(value) state.batchMode, state.offset = value, 0 end, boxText = BatchText, setBox = SetBatchText },
+    { key = "search", label = "Search (both tabs; empties when hidden)", kind = "none" },
+    { key = "scan", label = "Scan materials button", kind = "none" },
+    { key = "profitable", label = "Profitable only", kind = "check" },
+    { key = "skillUps", label = "Skill-ups only", kind = "check" },
+    { key = "confident", label = "Confident only", kind = "check" },
+  } },
+  { "Upgrades tab", {
+    { key = "upChar", label = "Character", kind = "dropdown", choices = CharChoices,
+      text = function() return state.upChar and (state.upChar:match("^(%S+)") or state.upChar) or "All characters" end },
+    { key = "upSlot", label = "Slot", kind = "dropdown", choices = SlotChoices,
+      text = function() return state.upSlot or "All slots" end },
+    { key = "upMaxGold", label = "Max gold", kind = "box", boxText = MaxGoldText, setBox = SetMaxGoldText },
+    { key = "upAvailable", label = "Recipes", kind = "dropdown", choices = function() return SOURCE_CHOICES end,
+      text = function() return Label(SOURCE_CHOICES, state.upAvailable) end },
+    { key = "upBest", label = "Best per slot", kind = "dropdown", choices = function() return BEST_CHOICES end,
+      text = function() return BEST_LABELS[state.upBest or "all"] end },
+    { key = "upCheapest", label = "Cheapest way", kind = "check" },
+    { key = "upAnyArmor", label = "Any armor type", kind = "check" },
+  } },
+}
+local CONTROL = {}
+for _, group in ipairs(CONTROLS) do
+  for _, c in ipairs(group[2]) do
+    if not c.get then c.get, c.set = Field(c.key) end
+    CONTROL[c.key] = c
+  end
+end
+ns.WindowControls = CONTROLS
 
 -- Where an unknown recipe is learned: "trainer 40", "pattern 15", "trainer/pattern 15". A pattern says where it
 -- comes from when Zockify or SkillUp Forever does (ns.PatternWhere): "vendor 15", "drop/world 15".
@@ -556,17 +662,9 @@ function Update()
     local profit = ns.ColumnShown("profit")
     state.sortKey, state.ascending = profit and "profit" or "name", not profit
   end
-  -- A filter hidden in Options goes back to its default (ns.WindowControls).
+  -- A control hidden in Options keeps its choice, which Options shows and sets; a hidden search empties.
   local Shown = ns.ControlShown
-  if not Shown("filter") then state.filter = DEFAULT_FILTER end
-  if not Shown("profession") then state.profession = nil end
   if not Shown("search") and state.search ~= "" then state.search = "" window.search:SetText("") end
-  for _, key in ipairs({ "profitable", "skillUps", "confident", "upChar", "upSlot", "upAvailable", "upBest",
-    "upAnyArmor" }) do
-    if not Shown(key) then state[key] = false end
-  end
-  if not Shown("upMaxGold") and state.upMaxGold then state.upMaxGold = nil window.maxGold:SetText("") end
-  if not Shown("upCheapest") then state.upCheapest = true end
   SaveState()
   local filter = FILTERS[state.filter]
   window.filterDropdown:Refresh(filter[2])
@@ -760,6 +858,7 @@ function Update()
       .. " (log in on one to add it). " .. window.status:GetText())
   end
   if state.selected then ShowDetail(state.selected) end
+  if ns.RefreshOptions then ns.RefreshOptions() end -- its Filters page shows the choices
 end
 
 -- A dropdown of choices, each { value, label }. Uses the menu system where the client has it
@@ -799,8 +898,23 @@ local function CreateDropdown(parent, name, width, choices, selected, onSelect)
 end
 ns.CreateDropdown = CreateDropdown -- for Options
 
+-- After a control's choice changed (CONTROLS, from the window or Options): redraw the window, or just save it.
+local function Apply()
+  if not window then SaveState() return end
+  window.crafts:SetText(BatchText())
+  window.maxGold:SetText(MaxGoldText())
+  ShowDetail(state.selected)
+  Update()
+end
+-- For Options' Filters page: a control's choice, and setting it.
+function ns.ControlGet(key) EnsureState() return CONTROL[key].get() end
+function ns.ControlText(key) EnsureState() local c = CONTROL[key] return c.text and c.text() or c.boxText and c.boxText() end
+function ns.ControlSet(key, value) EnsureState() CONTROL[key].set(value) Apply() end
+function ns.ControlBoxText(key) EnsureState() return CONTROL[key].boxText() end
+function ns.ControlSetBox(key, text) EnsureState() if CONTROL[key].setBox(text) then state.offset = 0 end Apply() end
+
 local function CreateWindow()
-  LoadState()
+  EnsureState()
   local f = CreateFrame("Frame", "ProfitWindow", UIParent, "BasicFrameTemplateWithInset")
   f:SetSize(LIST_WIDTH + 330, 470)
   f:SetPoint("CENTER")
@@ -817,21 +931,12 @@ local function CreateWindow()
   f.title:SetText("Profit")
 
   -- Top bar: filter, profession, search.
-  f.filterDropdown = CreateDropdown(f, "ProfitFilterDropdown", 140, function()
-    local choices = {}
-    for i, filter in ipairs(FILTERS) do
-      if filter[1] ~= "disenchant" or ns.ShowDisenchant() and ns.SkillLevel("Enchanting") or i == state.filter then
-        table.insert(choices, { i, filter[2] })
-      end
-    end
-    return choices
-  end, function() return state.filter end, function(value)
-    -- Recipes and items are different rows: keep the selection only within one kind.
-    if (FILTERS[value][1] == "disenchant") ~= DisenchantMode() then state.selected = nil end
-    state.filter, state.offset = value, 0
-    ShowDetail(state.selected)
-    Update()
-  end)
+  -- A dropdown for one of CONTROLS.
+  local function ControlDropdown(key, name, width)
+    local c = CONTROL[key]
+    return CreateDropdown(f, name, width, c.choices, c.get, function(value) c.set(value) Apply() end)
+  end
+  f.filterDropdown = ControlDropdown("filter", "ProfitFilterDropdown", 140)
   f.filterDropdown:SetPoint("TOPLEFT", 12 - f.filterDropdown.inset, -30)
 
   local function Tip(frame, text)
@@ -845,70 +950,31 @@ local function CreateWindow()
 
   -- Upgrades' filters, in the filter's place: whose upgrades, a slot (those in the list), the most to pay, and which
   -- recipes; below the list, the best per slot, the cheapest way and the armor type.
-  f.charDropdown = CreateDropdown(f, "ProfitCharDropdown", 120, function()
-    local names = {}
-    for name, entry in pairs(ns.AllCharacters()) do
-      if entry.gearGains or entry.craftedGains then table.insert(names, name) end
-    end
-    table.sort(names)
-    local choices = { { false, "All characters" } }
-    for _, name in ipairs(names) do table.insert(choices, { name, name:match("^(%S+)") or name }) end
-    return choices
-  end, function() return state.upChar end, function(value)
-    state.upChar, state.offset = value, 0
-    Update()
-  end)
+  f.charDropdown = ControlDropdown("upChar", "ProfitCharDropdown", 120)
   f.charDropdown:SetPoint("TOPLEFT", 12 - f.charDropdown.inset, -30)
-  f.slotDropdown = CreateDropdown(f, "ProfitSlotDropdown", 120, function()
-    local slots, seen = {}, {}
-    for _, e in ipairs(ns.Upgrades("", UpgradeOptions())) do
-      if not seen[e.slot] then seen[e.slot] = true table.insert(slots, e.slot) end
-    end
-    table.sort(slots)
-    local choices = { { false, "All slots" } }
-    for _, slot in ipairs(slots) do table.insert(choices, { slot, slot }) end
-    return choices
-  end, function() return state.upSlot end, function(value)
-    state.upSlot, state.offset = value, 0
-    Update()
-  end)
+  f.slotDropdown = ControlDropdown("upSlot", "ProfitSlotDropdown", 120)
   f.slotDropdown:SetPoint("LEFT", f.charDropdown, "RIGHT", 6 - 2 * f.charDropdown.inset, 0)
   local maxGold = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
   maxGold:SetSize(60, 20)
   maxGold:SetPoint("LEFT", f.slotDropdown, "RIGHT", 14 - f.slotDropdown.inset, 0)
   maxGold:SetAutoFocus(false)
   maxGold:SetMaxLetters(7)
-  maxGold:SetText(state.upMaxGold and string.format("%g", state.upMaxGold) or "")
+  maxGold:SetText(MaxGoldText())
   local maxGoldLabel = maxGold:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   maxGoldLabel:SetPoint("BOTTOMLEFT", maxGold, "TOPLEFT", 0, 1)
   maxGoldLabel:SetText("Max gold")
   -- Empty (or 0) for no limit; "2.5" or "2,5" for 2g 50s.
   maxGold:SetScript("OnEditFocusLost", function(self)
-    local value = tonumber(((self:GetText() or ""):gsub(",", ".")))
-    value = value and value > 0 and value or nil
-    self:SetText(value and string.format("%g", value) or "")
-    if value ~= state.upMaxGold then
-      state.upMaxGold, state.offset = value, 0
-      Update()
-    end
+    if SetMaxGoldText(self:GetText()) then state.offset = 0 Apply() end
+    self:SetText(MaxGoldText())
   end)
   maxGold:SetScript("OnEnterPressed", maxGold.ClearFocus)
   maxGold:SetScript("OnEscapePressed", maxGold.ClearFocus)
   f.maxGold = maxGold
-  f.sourceDropdown = CreateDropdown(f, "ProfitSourceDropdown", 170, function()
-    return { { false, "Known by my characters" }, { true, "Known + available" } }
-  end, function() return state.upAvailable end, function(value)
-    state.upAvailable, state.offset = value, 0
-    Update()
-  end)
+  f.sourceDropdown = ControlDropdown("upAvailable", "ProfitSourceDropdown", 170)
   f.sourceDropdown:SetPoint("LEFT", maxGold, "RIGHT", 8 - f.sourceDropdown.inset, 0)
 
-  f.bestDropdown = CreateDropdown(f, "ProfitBestDropdown", 170, function()
-    return { { false, BEST_LABELS.all }, { "gain", BEST_LABELS.gain }, { "value", BEST_LABELS.value } }
-  end, function() return state.upBest end, function(value)
-    state.upBest, state.offset = value, 0
-    Update()
-  end)
+  f.bestDropdown = ControlDropdown("upBest", "ProfitBestDropdown", 170)
   -- after the Options button (14 + 140 + 4, 80 wide), where Crafts' checkboxes start
   f.bestDropdown:SetPoint("BOTTOMLEFT", 14 + 140 + 4 + 80 + 8 - f.bestDropdown.inset, 34)
   local function Check(anchor, label, tip, key)
@@ -931,18 +997,10 @@ local function CreateWindow()
     "or leather for a paladin), whatever Forever Leveling BiS's Armor type is set to. Characters scored before " ..
     "this existed count only what BiS's setting let through: log in on them once.", "upAnyArmor")
 
-  f.professionDropdown = CreateDropdown(f, "ProfitProfessionDropdown", 140, ProfessionChoices,
-    function() return state.profession or false end, function(value)
-      state.profession, state.offset = value, 0
-      Update()
-    end)
+  f.professionDropdown = ControlDropdown("profession", "ProfitProfessionDropdown", 140)
   f.professionDropdown:SetPoint("LEFT", f.filterDropdown, "RIGHT", 6 - 2 * f.filterDropdown.inset, 0)
 
-  f.sellDropdown = CreateDropdown(f, "ProfitSellDropdown", 120, SellChoices,
-    function() return state.sellTo end, function(value)
-      state.sellTo = value
-      Update()
-    end)
+  f.sellDropdown = ControlDropdown("sell", "ProfitSellDropdown", 120)
   f.sellDropdown:SetPoint("LEFT", f.professionDropdown, "RIGHT", 6 - 2 * f.professionDropdown.inset, 0)
 
   local search = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
@@ -1148,34 +1206,18 @@ local function CreateWindow()
   -- The batch, in the top bar since it sets the whole list (batch columns, Gold/h, Time): a number of
   -- crafts, or gold to spend or earn (BATCH_MODES).
   local crafts = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
-  local function BoxText()
-    return state.batchMode == "crafts" and tostring(state.crafts) or string.format("%g", state.amount)
-  end
-  f.batchDropdown = CreateDropdown(f, "ProfitBatchDropdown", 130, function() return BATCH_MODES end,
-    function() return state.batchMode end, function(value)
-      state.batchMode, state.offset = value, 0
-      crafts:SetText(BoxText())
-      Update()
-    end)
+  f.crafts = crafts -- Apply sets its text
+  f.batchDropdown = ControlDropdown("batch", "ProfitBatchDropdown", 130)
   f.batchDropdown:SetPoint("LEFT", search, "RIGHT", 12 - f.batchDropdown.inset, 0)
   crafts:SetSize(50, 20)
   crafts:SetPoint("LEFT", f.batchDropdown, "RIGHT", 10 - f.batchDropdown.inset, 0)
   crafts:SetAutoFocus(false)
   crafts:SetMaxLetters(6)
-  crafts:SetText(BoxText())
-  -- A new number changes every row, so it redraws the list. Crafts are whole, 1 to 999; gold may
-  -- have decimals ("2.5" or "2,5").
+  crafts:SetText(BatchText())
+  -- A new number changes every row, so it redraws the list (SetBatchText).
   local function Commit()
-    local value = tonumber(((crafts:GetText() or ""):gsub(",", ".")))
-    local changed
-    if state.batchMode == "crafts" then
-      value = math.max(1, math.min(999, math.floor(value or state.crafts)))
-      changed, state.crafts = value ~= state.crafts, value
-    else
-      if not value or value <= 0 then value = state.amount end
-      changed, state.amount = value ~= state.amount, value
-    end
-    crafts:SetText(BoxText())
+    local changed = SetBatchText(crafts:GetText())
+    crafts:SetText(BatchText())
     if changed then Update() end
   end
   crafts:SetScript("OnEnterPressed", crafts.ClearFocus)
