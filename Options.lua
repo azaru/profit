@@ -358,7 +358,7 @@ local function Create()
   end
 
   local LEFT, RIGHT, TOP, STEP = 18, 430, -40, 26
-  Heading("Columns in the Crafts tab", "The recipe's name always shows; a hidden column's room goes to it.", LEFT, TOP)
+  Heading("Columns in Crafts and Disenchant", "The recipe's name always shows; a hidden column's room goes to it.", LEFT, TOP)
   local top = TOP - 40
   for _, c in ipairs(ns.WindowColumns) do
     local key = c[1]

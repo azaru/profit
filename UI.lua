@@ -17,6 +17,7 @@ local FILTERS = {
 local DEFAULT_FILTER = 2 -- Known only (saved by key, so the order can change)
 -- Where crafted items are sold, for revenue and profit (see ns.Evaluate).
 -- Safe needs AHledger's sales and usual prices (ns.Evaluate), so it's listed only while Profit uses AHledger.
+-- The Disenchant tab sells by disenchanting instead (SellFor).
 local SELL_TO = { { "auction", "Sell: AH" }, { "vendor", "Sell: Vendor" }, { "highest", "Sell: Highest" },
   { "safe", "Sell: Safe" } }
 local function SellChoices()
@@ -87,7 +88,9 @@ function ns.ControlShown(key)
   return not hidden
 end
 -- Tabs below the window; Upgrades only while Forever Leveling BiS is installed (ns.UpgradesAvailable).
-local TABS = { { "crafts", "Crafts" }, { "upgrades", "Upgrades" } }
+-- Disenchant is Crafts with each craft disenchanted and its materials sold (Sell: Disenchant in ns.Evaluate), while
+-- disenchanting is shown (Options).
+local TABS = { { "crafts", "Crafts" }, { "disenchant", "Disenchant" }, { "upgrades", "Upgrades" } }
 -- The Upgrades tab's columns (ns.Upgrades): COLUMNS key -> { title, text(e) }, or the row's own field; the other
 -- columns are empty there.
 local UPGRADE_COLUMNS = {
@@ -156,8 +159,13 @@ function Money(copper, colorSign)
 end
 
 local function UpgradesTab() return state.tab == "upgrades" end
+-- The tabs that list recipes: Crafts, and Disenchant, which sells them by disenchanting.
+local function RecipeTab() return state.tab == "crafts" or state.tab == "disenchant" end
+local function SellFor() return state.tab == "disenchant" and "disenchant" or state.sellTo end
 -- Whether a column is hidden in the list shown: only the Crafts tab's, in Options.
-local function Hidden(col) return state.tab == "crafts" and not ns.ColumnShown(col[1]) end
+local function Hidden(col) -- the Disenchant column is the Profit column there
+  return RecipeTab() and (not ns.ColumnShown(col[1]) or state.tab == "disenchant" and col[1] == "deProfit")
+end
 -- The column titles and texts of the tab shown, when it isn't Crafts (UPGRADE_COLUMNS).
 local function TabColumns() return UpgradesTab() and UPGRADE_COLUMNS or nil end
 -- Upgrades' Best per slot choices (state.upBest; "all" for false).
@@ -168,9 +176,9 @@ local function UpgradeOptions()
 end
 -- Skill colors that can still give a skill point (ns.Color).
 local SKILL_UP = { orange = true, yellow = true, green = true }
-local function DisenchantMode() return state.tab == "crafts" and FILTERS[state.filter][1] == "disenchant" end
+local function DisenchantMode() return RecipeTab() and FILTERS[state.filter][1] == "disenchant" end
 -- Whether the list is auction house items (one each) instead of recipes.
-local function ItemList() return state.tab ~= "crafts" or DisenchantMode() end
+local function ItemList() return not RecipeTab() or DisenchantMode() end
 
 -- Whether a batch column shows money per craft instead of for the whole batch, in this batch mode:
 -- state.perCraft[mode][key] when the player right-clicked its title, else the default. With gold to
@@ -245,7 +253,7 @@ local function SelectedCrafts()
     if e.key == state.selected then return e.crafts end
   end
   local spec = BatchSpec()
-  return state.selected and ns.CraftsFor(state.selected, state.sellTo, spec.mode, spec.amount)
+  return state.selected and ns.CraftsFor(state.selected, SellFor(), spec.mode, spec.amount)
 end
 
 -- "Sells for": "v" marks an auction price below vendor value; with Sell: Highest, "(vendor)" marks
@@ -253,11 +261,12 @@ end
 -- far above AHledger's usual one (ns.UsualPrice), except with Safe, which counts the usual one.
 function RevenueText(e)
   if e.soldTo == "nothing" then return "|cffa0a0a0none|r" end
-  if (state.sellTo == "highest" or state.sellTo == "safe") and e.soldTo == "vendor" then
+  if e.soldTo == "disenchant" then return Money(Total(e, e.revenue, "revenue")) .. " |cffa0a0a0(DE)|r" end
+  if (SellFor() == "highest" or SellFor() == "safe") and e.soldTo == "vendor" then
     return Money(Total(e, e.revenue, "revenue")) .. " |cffa0a0a0(vendor)|r"
   end
-  return Money(Total(e, e.revenue, "revenue")) .. (state.sellTo == "auction" and e.belowVendor and " |cffff4040v|r" or "")
-    .. (e.soldTo == "auction" and e.overUsual and state.sellTo ~= "safe" and " |cffff4040^|r" or "")
+  return Money(Total(e, e.revenue, "revenue")) .. (SellFor() == "auction" and e.belowVendor and " |cffff4040v|r" or "")
+    .. (e.soldTo == "auction" and e.overUsual and SellFor() ~= "safe" and " |cffff4040^|r" or "")
 end
 
 -- "0.3d", colored by ns.PaceTier: green, white, yellow, grey. Red when the auction price is far above the
@@ -267,7 +276,7 @@ local PACE_COLORS = ns.PaceColors
 function StockText(e)
   local days = e.stock
   if not days then return "" end
-  return (e.overUsual and e.soldTo == "auction" and state.sellTo ~= "safe" and "|cffff4040" or PACE_COLORS[ns.PaceTier(days)]) .. (days >= 100 and ">99d" or days < 10 and string.format("%.1fd", days)
+  return (e.overUsual and e.soldTo == "auction" and SellFor() ~= "safe" and "|cffff4040" or PACE_COLORS[ns.PaceTier(days)]) .. (days >= 100 and ">99d" or days < 10 and string.format("%.1fd", days)
     or string.format("%dd", math.floor(days))) .. "|r"
 end
 
@@ -498,7 +507,7 @@ local function ShowDetail(key)
   local row
   for _, e in ipairs(UpgradesTab() and state.list or {}) do if e.key == key then row = e end end
   local lines = row and ns.UpgradeLines(row) or itemID and not UpgradesTab() and ns.DisenchantLines(itemID) or
-    key and not itemID and ns.BreakdownLines(key, state.sellTo, crafts or 1)
+    key and not itemID and ns.BreakdownLines(key, SellFor(), crafts or 1)
   -- Without a batch, say why; the details are then for 1 craft (for a set number of crafts, for them).
   if lines and not itemID then
     for _, e in ipairs(state.list or {}) do
@@ -663,10 +672,21 @@ end
 function Update()
   if not window then return end
   ns.SetEarning(state.batchMode == "earn") -- materials made when cheaper (ns.CraftMode)
-  local upgrades = #window.tabs > 0 and ns.UpgradesAvailable()
-  if not upgrades and UpgradesTab() then SelectTab("crafts") return end -- Forever Leveling BiS was disabled
+  -- Tabs: Disenchant while disenchanting is shown, Upgrades with Forever Leveling BiS; Crafts alone shows none.
+  local shownTab = { crafts = true, disenchant = ns.ShowDisenchant(), upgrades = ns.UpgradesAvailable() }
+  if #window.tabs == 0 or not shownTab[state.tab] then
+    if state.tab ~= "crafts" then SelectTab("crafts") return end
+  end
+  local prev, count = nil, 0
+  for i, tab in ipairs(window.tabs) do if shownTab[TABS[i][1]] then count = count + 1 end end
   for i, tab in ipairs(window.tabs) do
-    tab:SetShown(upgrades)
+    local show = count > 1 and shownTab[TABS[i][1]]
+    tab:SetShown(show)
+    if show then
+      tab:ClearAllPoints()
+      if prev then tab:SetPoint("LEFT", prev, "RIGHT", window.tabGap, 0) else tab:SetPoint("TOPLEFT", window, "BOTTOMLEFT", 11, 2) end
+      prev = tab
+    end
     if TABS[i][1] == state.tab and PanelTemplates_SetTab then PanelTemplates_SetTab(window, i) end
   end
   if not ns.ShowDisenchant() then -- turned off in Options
@@ -675,7 +695,8 @@ function Update()
   end
   if state.sellTo == "safe" and not ns.Uses("AHledger") then state.sellTo = "auction" end -- AHledger is off
   -- Sorted by a column hidden in Options: by Profit instead, or by name when that's hidden too.
-  if state.tab == "crafts" and state.sortKey ~= "name" and not ns.ColumnShown(state.sortKey) then
+  if RecipeTab() and state.sortKey ~= "name" and (not ns.ColumnShown(state.sortKey)
+    or state.tab == "disenchant" and state.sortKey == "deProfit") then
     local profit = ns.ColumnShown("profit")
     state.sortKey, state.ascending = profit and "profit" or "name", not profit
   end
@@ -685,7 +706,7 @@ function Update()
   SaveState()
   local filter = FILTERS[state.filter]
   window.filterDropdown:Refresh(filter[2])
-  window.filterDropdown:SetShown(state.tab == "crafts")
+  window.filterDropdown:SetShown(RecipeTab())
   window.charDropdown:Refresh(state.upChar and (state.upChar:match("^(%S+)") or state.upChar) or "All characters")
   window.charDropdown:SetShown(UpgradesTab())
   window.sourceDropdown:Refresh(state.upAvailable and "Known + available" or "Known by my characters")
@@ -703,7 +724,7 @@ function Update()
   local deMode, items = DisenchantMode(), ItemList()
   window.professionDropdown:SetShown(not items)
   window.sellDropdown:Refresh(SellLabel())
-  window.sellDropdown:SetShown(not items)
+  window.sellDropdown:SetShown(not items and state.tab == "crafts") -- Disenchant sells by disenchanting
   window.craftDropdown:Refresh(CONTROL.craftMode.text())
   window.craftDropdown:SetShown(not items)
   window.crafts:SetShown(not items) -- the batch only applies to recipes
@@ -780,7 +801,7 @@ function Update()
   else
     local profession = state.profession or nil
     if profession == "main" then profession = ns.MainProfessions(filter[1] == "characters") end
-    list = ns.Rank(filter[1], profession, state.search, state.sellTo, BatchSpec())
+    list = ns.Rank(filter[1], profession, state.search, SellFor(), BatchSpec())
     for _, e in ipairs(list) do e.yellow = e.recipe.y end
     -- Profitable only: recipes with a batch (one the listed materials can make) that makes a profit. Skill-ups
     -- only: orange, yellow or green for whoever crafts it (you, or the character named in Skill). Confident only:
@@ -864,8 +885,10 @@ function Update()
     window.status:SetText(string.format("%d recipes, %d fully priced%s%s. Colors show your skill-up chance%s. " ..
       "Data build %s.%s", #list, priced, without > 0 and string.format(", %d without the materials listed for %d crafts",
       without, state.crafts) or "", hidden and string.format(" (%d more hidden by the checks)", hidden) or "",
-      state.sellTo == "auction" and "; \"v\" = sells for less than vendor value"
-      or state.sellTo == "safe" and "; Safe counts the AH only for items that sell fast, at no more than the usual price"
+      SellFor() == "auction" and "; \"v\" = sells for less than vendor value"
+      or SellFor() == "safe" and "; Safe counts the AH only for items that sell fast, at no more than the usual price"
+      or SellFor() == "disenchant" and "; each craft disenchanted, its materials sold on the AH, for items one of " ..
+        "your characters can disenchant (Stock and Conf: its main material)"
       or "", ns.DataBuild or "?", craftLabel))
   end
   -- Other characters are saved when they log in (their own saved variables can't be read from here), so say
@@ -1140,14 +1163,14 @@ local function CreateWindow()
     -- In Upgrades, the item's tooltip, where Forever Leveling BiS compares it with what you wear.
     row:SetScript("OnEnter", function(self)
       UpdateStar(self)
-      if not (state.tab ~= "crafts" and self.e) then return end
+      if not (not RecipeTab() and self.e) then return end
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       GameTooltip:SetHyperlink("item:" .. self.e.itemID)
       GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function(self)
       UpdateStar(self)
-      if state.tab ~= "crafts" then GameTooltip:Hide() end
+      if not RecipeTab() then GameTooltip:Hide() end
     end)
     -- Click shows the breakdown, and opens the game's profession window at recipes you know, or
     -- searches the auction house (through Auctionator, when it's open) for an item to disenchant.
@@ -1358,14 +1381,15 @@ local function CreateWindow()
   f.measure = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall") -- for ColumnWidths
   f.measure:SetAlpha(0) -- invisible but laid out, so its width can be measured
 
-  -- Tabs (TABS) under the window, only with Forever Leveling BiS (Crafts alone needs none); Update shows
-  -- them. PanelTabButtonTemplate where the client has it, else the Classic character frame's. If neither
-  -- works the window goes without tabs, and Upgrades with them.
+  -- Tabs (TABS) under the window; Update shows those that apply and lays them out. PanelTabButtonTemplate where
+  -- the client has it, else the Classic character frame's. If neither works the window goes without tabs, and
+  -- Disenchant and Upgrades with them.
   f.tabs = {}
-  if ns.Installed("ForeverLevelingBiS") then -- shown while it's switched on (Update)
+  do
     local ok, err = pcall(function()
       local template = C_XMLUtil and C_XMLUtil.GetTemplateInfo and C_XMLUtil.GetTemplateInfo("PanelTabButtonTemplate")
         and "PanelTabButtonTemplate" or "CharacterFrameTabButtonTemplate"
+      f.tabGap = template == "PanelTabButtonTemplate" and 3 or -15
       for i, t in ipairs(TABS) do
         local tab = CreateFrame("Button", "ProfitWindowTab" .. i, f, template)
         tab:Hide()
@@ -1384,8 +1408,8 @@ local function CreateWindow()
     if not ok then
       for _, tab in ipairs(f.tabs) do tab:Hide() end
       f.tabs = {}
-      print("|cffffd100Profit:|r couldn't create the window's tabs, so Upgrades is off: " .. tostring(err))
-    elseif ForeverLevelingBiS_API.OnChanged then
+      print("|cffffd100Profit:|r couldn't create the window's tabs, so Disenchant and Upgrades are off: " .. tostring(err))
+    elseif ns.Installed("ForeverLevelingBiS") and ForeverLevelingBiS_API.OnChanged then
       ForeverLevelingBiS_API.OnChanged(function() -- gear, level, spec or weights changed: rescored (ns.ScanUpgrades)
         if UpgradesTab() then ns.Refresh() end
       end)

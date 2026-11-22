@@ -633,6 +633,56 @@ function ns.DisenchantValue(itemID)
   return #missing == 0 and value or nil, outcomes, missing
 end
 
+-- Sell: Disenchant. Whether one of your characters can disenchant an item: the Enchanting it needs, and who has it
+-- (the best skill among your characters; only the crafter, the character logged in, when it binds on pickup and so
+-- can't be passed on). Returns can, need, who (name, or nil), bop. Binding is read once the game has the item.
+local DISENCHANT_SPELL = 13262
+function ns.WhoDisenchants(itemID)
+  local need = ns.DisenchantSkill(itemID)
+  if not need then return false end
+  local bop
+  local cached = C_Item and C_Item.IsItemDataCachedByID
+  if not cached or cached(itemID) then
+    local ok, bind = pcall(function() return select(14, GetItemInfo(itemID)) end)
+    bop = ok and bind == 1
+  end
+  local who, best
+  for name, entry in pairs(ns.AllCharacters()) do
+    local skill = entry.skills and entry.skills.Enchanting
+    if skill and (not bop or name == ns.MyName()) and (not best or skill > best) then who, best = name, skill end
+  end
+  if not ns.MyName() then best = ns.SkillLevel("Enchanting") end -- before login: this character's
+  return best ~= nil and best >= need, need, who, bop
+end
+
+-- The material disenchanting an item is worth most for, and how many of it a disenchant gives on average.
+function ns.DisenchantMain(itemID)
+  local _, outcomes = ns.DisenchantValue(itemID)
+  local main, best, count
+  for _, o in ipairs(outcomes or {}) do
+    local each = o.chance / 100 * (o.min + o.max) / 2
+    local worth = each * (o.price or 0)
+    if not best or worth > best then main, best, count = o.itemID, worth, each end
+  end
+  return main, count
+end
+
+-- The seconds disenchanting a batch's items adds with Sell: Disenchant, from the game's cast time (3 s without it).
+function ns.SellSeconds(e, crafts)
+  if e.soldTo ~= "disenchant" then return 0 end
+  return (CastSeconds(DISENCHANT_SPELL) or 3) * ns.Yield(e.recipe) * crafts
+end
+
+-- What a batch's sale depends on selling: the crafted item, or with Sell: Disenchant its main material. itemID, count.
+function ns.SaleItem(e, crafts)
+  local r = e.recipe
+  if e.soldTo == "disenchant" then
+    local main, each = ns.DisenchantMain(r.m[1])
+    return main, each and each * ns.Yield(r) * crafts
+  end
+  return r.m[1], ns.Yield(r) * crafts
+end
+
 -- What one craft of a batch of `crafts` sells for with `sellTo` (see ns.Evaluate), and to whom: "auction", "vendor", or
 -- "nothing" (0) when Sell: Safe counts neither; nil when it has no price. With Safe it depends on the batch: the
 -- auction house counts only while the batch sells fast.
@@ -640,6 +690,10 @@ local function Sale(spellID, sellTo, crafts)
   local r = ns.Recipes[spellID]
   if not r.m then return nil end
   local itemID, count = r.m[1], ns.Yield(r)
+  if sellTo == "disenchant" then -- its materials on the auction house, after the cut; nil when nobody can
+    local value = ns.WhoDisenchants(itemID) and ns.DisenchantValue(itemID) or nil
+    return value and value * count, value and "disenchant"
+  end
   local price = AuctionPrice(itemID)
   local sell = ns.SellValue(itemID)
   local vendor = sell > 0 and sell * count or nil -- items with no sell price can't be vendored
@@ -1158,10 +1212,10 @@ end
 
 -- Profit per hour of crafting for a batch of `crafts` (see ns.Batch), given what one craft sells
 -- for. nil when the revenue, a price or a cast time is missing. `batch` reuses one already built.
-function ns.PerHour(spellID, crafts, revenue, batch)
+function ns.PerHour(spellID, crafts, revenue, batch, extra) -- extra: seconds selling takes (ns.SellSeconds)
   batch = batch or ns.Batch(spellID, crafts)
   if not (revenue and batch.cost and batch.seconds and batch.seconds > 0) then return nil, batch end
-  return (revenue * crafts - batch.cost) * 3600 / batch.seconds, batch
+  return (revenue * crafts - batch.cost) * 3600 / (batch.seconds + (extra or 0)), batch
 end
 
 -- What to buy for `crafts` crafts of a recipe: the auction house and vendor lists of ns.Batch.
@@ -1461,12 +1515,13 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
       end
       e.key, e.name, e.crafts, e.noBatch, e.mostCrafts = spellID, recipe.n, n, why, most
       e.confidence = recipe.m and ns.Confidence(spellID, e, n or 1, sellTo)
-      local pace = recipe.m and ns.Pace(recipe.m[1], ns.Yield(recipe) * (n or 1))
+      local saleItem, saleCount = recipe.m and ns.SaleItem(e, n or 1)
+      local pace = saleItem and ns.Pace(saleItem, saleCount)
       e.stock = pace and pace.days
       if n then
         local batch
-        e.perHour, batch = ns.PerHour(spellID, n, e.revenue, e.batch)
-        e.short, e.seconds = #batch.short > 0, batch.seconds
+        e.perHour, batch = ns.PerHour(spellID, n, e.revenue, e.batch, ns.SellSeconds(e, n))
+        e.short, e.seconds = #batch.short > 0, batch.seconds and batch.seconds + ns.SellSeconds(e, n)
         if e.short then -- a set number of crafts (ns.CraftsFor's batches never run short)
           e.crafts, e.noBatch, e.perHour, e.mostCrafts = nil, "listed", nil, n
           for _, s in ipairs(batch.short) do e.mostCrafts = math.min(e.mostCrafts, math.floor(s.listed * n / s.count)) end
@@ -1973,7 +2028,7 @@ function ns.Confidence(spellID, e, crafts, sellTo)
   if not profit then return nil, { "no price" } end
   if profit <= 0 then return 0, { "no profit at these prices" } end
   if e.soldTo == "vendor" then return 10, { "a vendor buys it" } end
-  local itemID, count = r.m[1], ns.Yield(r) * crafts
+  local itemID, count = ns.SaleItem(e, crafts) -- with Sell: Disenchant, its main material
   local why = {}
   local pace = ns.Pace(itemID, count)
   local tier = pace and ns.PaceTier(pace.days)
@@ -1984,7 +2039,7 @@ function ns.Confidence(spellID, e, crafts, sellTo)
     chance = chance * (age == 1 and 0.7 or 0.5)
     table.insert(why, string.format("price from %s", age == 1 and "yesterday" or age .. " days ago"))
   end
-  if e.overUsual and sellTo ~= "safe" then
+  if e.overUsual and sellTo ~= "safe" and e.soldTo == "auction" then
     chance = chance * 0.5
     table.insert(why, string.format("price %d%% over the usual", math.floor((e.overUsual - 1) * 100 + 0.5)))
   end
@@ -2000,7 +2055,9 @@ function ns.Confidence(spellID, e, crafts, sellTo)
     table.insert(why, "your last one came back")
   end
   local hours = pace and ns.PostHours(RealmHour(), tier)
-  local loss = e.batch.cost + (Deposit(itemID, count, hours) or 0) - (e.vendorValue or 0) * crafts
+  -- Unsold, the item goes to a vendor; disenchanted, there's no item left to.
+  local back = e.soldTo == "disenchant" and 0 or (e.vendorValue or 0) * crafts
+  local loss = e.batch.cost + (Deposit(itemID, count, hours) or 0) - back
   local needed = loss > 0 and loss / (loss + profit) or 0
   local learn = LearnCost(spellID)
   if learn and learn > profit then
@@ -2079,7 +2136,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
 
   local perHour, batch
   if r.m then
-    perHour, batch = ns.PerHour(spellID, crafts, e.revenue, e.batch)
+    perHour, batch = ns.PerHour(spellID, crafts, e.revenue, e.batch, ns.SellSeconds(e, crafts))
     -- What the batch makes: the same numbers as the recipe's row.
     local revenue = e.revenue and e.revenue * crafts
     local profit = revenue and batch.cost and revenue - batch.cost
@@ -2087,14 +2144,23 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     add("Profit: %s%s", signed(profit), profit and batch.cost and batch.cost > 0
       and string.format(" (%d%% of the cost)", math.floor(profit / batch.cost * 100 + 0.5)) or "")
     if on("goldh") then
-      add("Gold per hour: %s%s", perHour and FormatMoney(perHour) or batch.seconds and "no price"
-        or "unknown (the game gave no cast time)", batch.seconds and string.format(" (%dm %02ds crafting)",
-        math.floor(batch.seconds / 60), math.floor(batch.seconds % 60)) or "")
+      local seconds = batch.seconds and batch.seconds + ns.SellSeconds(e, crafts)
+      add("Gold per hour: %s%s", perHour and FormatMoney(perHour) or seconds and "no price"
+        or "unknown (the game gave no cast time)", seconds and string.format(" (%dm %02ds crafting%s)",
+        math.floor(seconds / 60), math.floor(seconds % 60), e.soldTo == "disenchant" and " and disenchanting" or "")
+        or "")
     end
     local sells = on("sells")
     if not sells then
     elseif e.soldTo == "nothing" then
       add("|cffff4040Sells for nothing|r: vendors don't buy it")
+    elseif e.soldTo == "disenchant" then
+      add("Disenchanted: %s (%s each, its materials on the auction house after the cut)", FormatMoney(revenue),
+        FormatMoney(e.revenue and e.revenue / ns.Yield(r)))
+    elseif sellTo == "disenchant" then
+      local _, need = ns.WhoDisenchants(r.m[1])
+      add("|cffff4040Not priced|r: %s", need and string.format("none of your characters can disenchant it (Enchanting %d)",
+        need) or "it doesn't disenchant, or a material it gives has no price")
     else
       add("Sells %s: %s (%s each%s)", e.soldTo == "vendor" and "to vendors" or "on the auction house",
         FormatMoney(revenue), FormatMoney(e.revenue and e.revenue / ns.Yield(r)), e.soldTo == "vendor" and "" or ", after the cut")
@@ -2349,6 +2415,13 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         "x " .. ItemName(o.itemID), FormatMoney(o.price))
     end
     add("Disenchant value (after cut): %s", FormatMoney(e.deValue))
+    -- Who can: one of your characters with the Enchanting it needs; only the crafter for an item bound on pickup.
+    local can, need, who, bop = ns.WhoDisenchants(r.m[1])
+    if need then
+      add("Needs Enchanting %d%s: %s", need, bop and ", and it binds on pickup, so the crafter disenchants it" or "",
+        can and string.format("|cff40c040%s can|r", (who or "you"):match("^(%S+)")) or
+        string.format("|cffff4040%s|r", bop and "you can't" or "none of your characters can"))
+    end
     add("Disenchant profit: %s%s", FormatMoney(e.deProfit),
       e.deProfit and e.profit and e.deProfit > e.profit and "  |cff40c040(better than selling)|r" or "")
   end
