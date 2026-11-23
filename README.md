@@ -103,9 +103,10 @@ In game, after an Auctionator scan:
   The **Disenchant** tab (while disenchanting is shown in Options) is Crafts with each craft disenchanted and its
   materials sold on the auction house after the cut (Sell: Disenchant, `ns.Evaluate`): Profit, Gold/h (with the
   disenchanting's cast time, `ns.SellSeconds`), the batches, Profitable only, Stock and Confidence (from the main
-  material, `ns.SaleItem`) all work as on Crafts. An item counts only when one of your characters has the
-  Enchanting it needs (`ns.WhoDisenchants`; only the crafter, logged in, for an item that binds on pickup), and
-  its details say who. Its own Sell picks how the materials sell: **AH**, at their lowest auction, or **Safe**
+  material, `ns.SaleItem`) all work as on Crafts. Every item is priced, whoever can disenchant it: the
+  **Enchanting** column says what it needs and whether it binds on pickup or on equip, green when one of your
+  characters can (`ns.WhoDisenchants`; for an item that binds on pickup, one who knows the recipe, since the
+  crafter disenchants it), and its details say who. Its own Sell picks how the materials sell: **AH**, at their lowest auction, or **Safe**
   (with AHledger; `"desafe"`, `ns.DisenchantValue(itemID, true, count)`), each on the auction house only while
   what the batch gives sells fast, at no more than its usual price, and to vendors otherwise.
   With Forever Leveling BiS installed, tabs

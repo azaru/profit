@@ -62,6 +62,12 @@ local COLUMNS = {
   { "name", "Recipe", 220, "LEFT", "Item" },
   -- what an item disenchants into (Disenchant from AH only), green what SkillUp Forever's Enchanting route still needs
   { "gives", "", 0, "LEFT", "Gives", fit = true, text = function(e) return e.gives or "" end },
+  -- the Disenchant tab's: the Enchanting it needs, BoP or BoE, green when one of your characters can (ns.WhoDisenchants)
+  { "enchanting", "", 0, "LEFT", "", fit = true, text = function(e)
+    if not e.enchanting then return "" end
+    return string.format("%s%d %s|r", e.deCan and "|cff40c040" or "|cffff4040", e.enchanting,
+      e.deBop and "BoP" or e.deBop == false and "BoE" or "?")
+  end },
   { "yellow", "Skill", 110, "LEFT", "Skill" },
   { "cost", "Cost", 110, "RIGHT", "Buy for", fit = true, batch = true,
     text = function(e) return Money(Total(e, e.cost, "cost")) end },
@@ -73,7 +79,7 @@ for _, c in ipairs(COLUMNS) do LIST_WIDTH = LIST_WIDTH + c[3] end
 -- The Crafts tab's columns the player can hide in Options (ProfitDB.hideColumns), all but the recipe's name:
 -- { key, label }.
 local COLUMN_LABELS = { favorite = "Favorite star", confidence = "Conf (how sure the profit is)", margin = "% (margin)",
-  seconds = "Time", gives = "Gives (Disenchant from AH)", yellow = "Skill", cost = "Cost" }
+  seconds = "Time", gives = "Gives (Disenchant from AH)", enchanting = "Enchanting (Disenchant tab)", yellow = "Skill", cost = "Cost" }
 ns.WindowColumns = {}
 for _, c in ipairs(COLUMNS) do
   if c[1] ~= "name" then table.insert(ns.WindowColumns, { c[1], COLUMN_LABELS[c[1]] or c[2] }) end
@@ -206,6 +212,7 @@ local function HeaderText(col)
   if tab then return tab[col[1]] and tab[col[1]][1] or "" end
   if DisenchantMode() then return col[5] end
   if col[1] == "crafts" then return state.batchMode == "crafts" and "" or col[2] end
+  if col[1] == "enchanting" then return state.tab == "disenchant" and "Enchanting" or "" end
   if col[1] == "stock" and not ns.Uses("AHledger") then return "" end
   if not col.batch then return col[2] end
   if state.batchMode == "crafts" and state.crafts == 1 then return col[2] end
@@ -600,6 +607,7 @@ local function SetRow(row, e)
   elseif DisenchantMode() then
     row.cells.name:SetText(e.name)
     row.cells.gives:SetText(e.gives)
+    row.cells.enchanting:SetText("")
     row.cells.yellow:SetText(e.skill or "?")
     row.cells.cost:SetText(Money(e.cost))
     row.cells.revenue:SetText(Money(e.deValue))
@@ -892,7 +900,7 @@ function Update()
       or SellFor() == "safe" and "; Safe counts the AH only for items that sell fast, at no more than the usual price"
       or (SellFor() == "disenchant" or SellFor() == "desafe") and "; each craft disenchanted, its materials sold " ..
         (SellFor() == "desafe" and "on the AH only when they sell fast, at no more than the usual price, else to vendors"
-        or "on the AH") .. ", for items one of your characters can disenchant (Stock and Conf: its main material)"
+        or "on the AH") .. "; Enchanting: the skill it needs, green when one of your characters can (Stock and Conf: its main material)"
       or "", ns.DataBuild or "?", craftLabel))
   end
   -- Other characters are saved when they log in (their own saved variables can't be read from here), so say

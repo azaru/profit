@@ -641,11 +641,11 @@ function ns.DisenchantValue(itemID, safe, count)
   return #missing == 0 and value or nil, outcomes, missing
 end
 
--- Sell: Disenchant. Whether one of your characters can disenchant an item: the Enchanting it needs, and who has it
--- (the best skill among your characters; only the crafter, the character logged in, when it binds on pickup and so
--- can't be passed on). Returns can, need, who (name, or nil), bop. Binding is read once the game has the item.
+-- Whether one of your characters can disenchant an item: the Enchanting it needs, and who has it (the best skill among
+-- your characters; when it binds on pickup and so can't be passed on, among those who know `spellID`, the recipe that
+-- makes it, Enchanting or not). Returns can, need, who (name, or nil), bop. Binding is read once the game has the item.
 local DISENCHANT_SPELL = 13262
-function ns.WhoDisenchants(itemID)
+function ns.WhoDisenchants(itemID, spellID)
   local need = ns.DisenchantSkill(itemID)
   if not need then return false end
   local bop
@@ -654,10 +654,15 @@ function ns.WhoDisenchants(itemID)
     local ok, bind = pcall(function() return select(14, GetItemInfo(itemID)) end)
     bop = ok and bind == 1
   end
+  local recipe = spellID and ns.Recipes[spellID]
   local who, best
   for name, entry in pairs(ns.AllCharacters()) do
     local skill = entry.skills and entry.skills.Enchanting
-    if skill and (not bop or name == ns.MyName()) and (not best or skill > best) then who, best = name, skill end
+    if bop then -- only a crafter
+      local known = recipe and entry.known and entry.known[recipe.p]
+      skill = known and known[spellID] and (skill or 0) or nil
+    end
+    if skill and (not best or skill > best) then who, best = name, skill end
   end
   if not ns.MyName() then best = ns.SkillLevel("Enchanting") end -- before login: this character's
   return best ~= nil and best >= need, need, who, bop
@@ -698,8 +703,8 @@ local function Sale(spellID, sellTo, crafts)
   local r = ns.Recipes[spellID]
   if not r.m then return nil end
   local itemID, count = r.m[1], ns.Yield(r)
-  if sellTo == "disenchant" or sellTo == "desafe" then -- its materials sold, after the cut; nil when nobody can
-    local value = ns.WhoDisenchants(itemID) and ns.DisenchantValue(itemID, sellTo == "desafe", count * crafts) or nil
+  if sellTo == "disenchant" or sellTo == "desafe" then -- its materials sold, after the cut, whoever can disenchant it
+    local value = ns.DisenchantValue(itemID, sellTo == "desafe", count * crafts)
     return value and value * count, value and "disenchant"
   end
   local price = AuctionPrice(itemID)
@@ -1524,6 +1529,9 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
         e.color = ns.Color(spellID, skill)
       end
       e.key, e.name, e.crafts, e.noBatch, e.mostCrafts = spellID, recipe.n, n, why, most
+      if sellTo == "disenchant" or sellTo == "desafe" then -- the Disenchant tab's Enchanting column
+        e.deCan, e.enchanting, e.deWho, e.deBop = ns.WhoDisenchants(recipe.m[1], spellID)
+      end
       e.confidence = recipe.m and ns.Confidence(spellID, e, n or 1, sellTo)
       local saleItem, saleCount = recipe.m and ns.SaleItem(e, n or 1)
       local pace = saleItem and ns.Pace(saleItem, saleCount)
@@ -2169,9 +2177,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         FormatMoney(e.revenue and e.revenue / ns.Yield(r)), sellTo == "desafe"
         and "as Sell: Safe counts them, under Disenchant" or "on the auction house after the cut")
     elseif sellTo == "disenchant" or sellTo == "desafe" then
-      local _, need = ns.WhoDisenchants(r.m[1])
-      add("|cffff4040Not priced|r: %s", need and string.format("none of your characters can disenchant it (Enchanting %d)",
-        need) or "it doesn't disenchant, or a material it gives has no price")
+      add("|cffff4040Not priced|r: a material it disenchants into has no price")
     else
       add("Sells %s: %s (%s each%s)", e.soldTo == "vendor" and "to vendors" or "on the auction house",
         FormatMoney(revenue), FormatMoney(e.revenue and e.revenue / ns.Yield(r)), e.soldTo == "vendor" and "" or ", after the cut")
@@ -2430,11 +2436,17 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     end
     add("Disenchant value (after cut): %s", FormatMoney(e.deValue))
     -- Who can: one of your characters with the Enchanting it needs; only the crafter for an item bound on pickup.
-    local can, need, who, bop = ns.WhoDisenchants(r.m[1])
+    local can, need, who, bop = ns.WhoDisenchants(r.m[1], spellID)
     if need then
-      add("Needs Enchanting %d%s: %s", need, bop and ", and it binds on pickup, so the crafter disenchants it" or "",
-        can and string.format("|cff40c040%s can|r", (who or "you"):match("^(%S+)")) or
-        string.format("|cffff4040%s|r", bop and "you can't" or "none of your characters can"))
+      local name = who and who:match("^(%S+)")
+      local skill = who and (ns.AllCharacters()[who].skills or {}).Enchanting or 0
+      add("Needs Enchanting %d, %s: %s", need, bop and "binds on pickup, so whoever crafts it disenchants it"
+        or bop == false and "binds on equip, so any of your characters can" or "binding not known yet",
+        can and string.format("|cff40c040%s can|r", name) or string.format("|cffff4040%s|r",
+        bop and (name and string.format("%s crafts it, with Enchanting %d", name, skill)
+          or "none of your characters knows the recipe")
+        or name and string.format("your best, %s, has Enchanting %d", name, skill)
+        or "none of your characters has Enchanting"))
     end
     add("Disenchant profit: %s%s", FormatMoney(e.deProfit),
       e.deProfit and e.profit and e.deProfit > e.profit and "  |cff40c040(better than selling)|r" or "")
