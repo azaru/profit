@@ -615,17 +615,25 @@ local FormatMoney = ns.FormatMoney
 -- Expected auction value (after the cut) of disenchanting one item. Returns value or nil if any
 -- result has no price, the results as { itemID, chance, min, max, price }, and the unpriced item IDs.
 -- Returns nil if the item can't be disenchanted.
-function ns.DisenchantValue(itemID)
+-- With `safe`, each material as Sell: Safe counts it, for `count` items disenchanted: the auction house only while
+-- what they give sells fast, at no more than its usual price (SafePrice), the vendor otherwise. Each outcome then
+-- has `safe`, the price counted, and `to`, "auction" or "vendor".
+function ns.DisenchantValue(itemID, safe, count)
   local bracket = FindBracket(itemID)
   if not bracket then return nil end
   local results = ns.Disenchant[bracket].r
   local value, outcomes, missing = 0, {}, {}
   for i = 1, #results, 4 do
     local matID, chance, low, high = results[i], results[i + 1], results[i + 2], results[i + 3]
-    local price = AuctionPrice(matID)
-    table.insert(outcomes, { itemID = matID, chance = chance, min = low, max = high, price = price })
-    if price then
-      value = value + chance / 100 * (low + high) / 2 * price * (1 - AH_CUT)
+    local price, each = AuctionPrice(matID), chance / 100 * (low + high) / 2
+    local o = { itemID = matID, chance = chance, min = low, max = high, price = price }
+    table.insert(outcomes, o)
+    if safe then
+      local ah = price and SafePrice(matID, price, each * (count or 1))
+      o.safe, o.to = ah or ns.SellValue(matID), ah and "auction" or "vendor"
+      value = value + each * (ah and ah * (1 - AH_CUT) or o.safe)
+    elseif price then
+      value = value + each * price * (1 - AH_CUT)
     else
       table.insert(missing, matID)
     end
@@ -690,8 +698,8 @@ local function Sale(spellID, sellTo, crafts)
   local r = ns.Recipes[spellID]
   if not r.m then return nil end
   local itemID, count = r.m[1], ns.Yield(r)
-  if sellTo == "disenchant" then -- its materials on the auction house, after the cut; nil when nobody can
-    local value = ns.WhoDisenchants(itemID) and ns.DisenchantValue(itemID) or nil
+  if sellTo == "disenchant" or sellTo == "desafe" then -- its materials sold, after the cut; nil when nobody can
+    local value = ns.WhoDisenchants(itemID) and ns.DisenchantValue(itemID, sellTo == "desafe", count * crafts) or nil
     return value and value * count, value and "disenchant"
   end
   local price = AuctionPrice(itemID)
@@ -769,7 +777,7 @@ function ns.Evaluate(spellID, sellTo, crafts)
       if result.cost > 0 then result.margin = result.profit / result.cost * 100 end
     end
     -- Crafting to disenchant: each made item is disenchanted separately.
-    local deValue, outcomes = ns.DisenchantValue(itemID)
+    local deValue, outcomes = ns.DisenchantValue(itemID, sellTo == "desafe", count * (crafts or 1))
     result.disenchant = outcomes
     if deValue then
       result.deValue = deValue * count
@@ -2155,9 +2163,10 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     elseif e.soldTo == "nothing" then
       add("|cffff4040Sells for nothing|r: vendors don't buy it")
     elseif e.soldTo == "disenchant" then
-      add("Disenchanted: %s (%s each, its materials on the auction house after the cut)", FormatMoney(revenue),
-        FormatMoney(e.revenue and e.revenue / ns.Yield(r)))
-    elseif sellTo == "disenchant" then
+      add("Disenchanted: %s (%s each, its materials %s)", FormatMoney(revenue),
+        FormatMoney(e.revenue and e.revenue / ns.Yield(r)), sellTo == "desafe"
+        and "as Sell: Safe counts them, under Disenchant" or "on the auction house after the cut")
+    elseif sellTo == "disenchant" or sellTo == "desafe" then
       local _, need = ns.WhoDisenchants(r.m[1])
       add("|cffff4040Not priced|r: %s", need and string.format("none of your characters can disenchant it (Enchanting %d)",
         need) or "it doesn't disenchant, or a material it gives has no price")
@@ -2411,8 +2420,11 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   if e.disenchant and ns.ShowDisenchant() then
     header("disenchant", "Disenchant%s", r.m[2] > 1 and string.format(", each of %d", r.m[2]) or "")
     for _, o in ipairs(e.disenchant) do
-      add("  %s%% %s%s: %s each", o.chance, o.min == o.max and o.min or (o.min .. "-" .. o.max),
-        "x " .. ItemName(o.itemID), FormatMoney(o.price))
+      add("  %s%% %s%s: %s each%s", o.chance, o.min == o.max and o.min or (o.min .. "-" .. o.max),
+        "x " .. ItemName(o.itemID), FormatMoney(o.price), o.to == "vendor"
+        and string.format("  |cffa0a0a0(Safe: the vendor's %s, it doesn't sell fast)|r", FormatMoney(o.safe))
+        or o.safe and o.price and o.safe < o.price and string.format("  |cffa0a0a0(Safe: %s)|r", FormatMoney(o.safe))
+        or "")
     end
     add("Disenchant value (after cut): %s", FormatMoney(e.deValue))
     -- Who can: one of your characters with the Enchanting it needs; only the crafter for an item bound on pickup.

@@ -24,6 +24,9 @@ local function SellChoices()
   if ns.Uses("AHledger") then return SELL_TO end
   return { SELL_TO[1], SELL_TO[2], SELL_TO[3] }
 end
+-- The Disenchant tab's: the materials at their lowest auction, or as Sell: Safe counts them (needs AHledger).
+local DE_SELL_TO = { { "disenchant", "Sell: AH" }, { "desafe", "Sell: Safe" } }
+local function DeSellChoices() return ns.Uses("AHledger") and DE_SELL_TO or { DE_SELL_TO[1] } end
 -- What the box next to it sets: a number of crafts for every recipe, or gold to spend or to earn,
 -- which gives each recipe its own number of crafts (ns.CraftsFor).
 local BATCH_MODES = { { "crafts", "Crafts" }, { "spend", "Gold to spend" }, { "earn", "Gold to earn" } }
@@ -110,7 +113,7 @@ local UPGRADE_COLUMNS = {
   cost = { "Price", function(e) return Money(e.cost) end }, -- the auction price, or what crafting it costs
 }
 
-local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", search = "", sortKey = "profit", ascending = false,
+local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", deSellTo = "disenchant", search = "", sortKey = "profit", ascending = false,
   offset = 0, crafts = 1, batchMode = "crafts", amount = 5, perCraft = {}, -- amount: gold
   tab = "crafts", sorts = {}, -- sorts: each tab's { sortKey, ascending } while another tab is shown
   upChar = false, upSlot = false, upMaxGold = nil, -- Upgrades' filters: whose (false: all), a slot's name (false:
@@ -123,7 +126,7 @@ local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", s
   skillUps = false, -- and only recipes that can still give a skill point to whoever crafts them
   confident = false } -- and only recipes whose Confidence is CONFIDENT or more
 -- Kept per character in ProfitCharDB.window, so the window opens as it was left; the filter by its key.
-local SAVED = { "profession", "sellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft",
+local SAVED = { "profession", "sellTo", "deSellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft",
   "tab", "sorts", "upChar", "upSlot", "upMaxGold", "upBest", "upAvailable", "upCheapest", "upAnyArmor", "profitable",
   "skillUps", "confident" }
 local CONFIDENT = 7 -- the lowest Confidence "Confident only" keeps: the greens
@@ -158,7 +161,7 @@ end
 local function UpgradesTab() return state.tab == "upgrades" end
 -- The tabs that list recipes: Crafts, and Disenchant, which sells them by disenchanting.
 local function RecipeTab() return state.tab == "crafts" or state.tab == "disenchant" end
-local function SellFor() return state.tab == "disenchant" and "disenchant" or state.sellTo end
+local function SellFor() return state.tab == "disenchant" and state.deSellTo or state.sellTo end
 -- Whether a column is hidden in the list shown: only the Crafts tab's, in Options.
 local function Hidden(col)
   return RecipeTab() and not ns.ColumnShown(col[1])
@@ -386,7 +389,7 @@ local function Field(key) -- get and set for a state field, the list back at its
   return function() return state[key] end, function(value) state[key], state.offset = value, 0 end
 end
 local CONTROLS = {
-  { "Crafts tab", {
+  { "Crafts and Disenchant tabs", {
     { key = "filter", label = "Filter", kind = "dropdown", choices = FilterChoices,
       get = function() return state.filter end, text = function() return FILTERS[state.filter][2] end,
       set = function(value)
@@ -397,8 +400,11 @@ local CONTROLS = {
     { key = "profession", label = "Profession", kind = "dropdown", choices = ProfessionChoices,
       get = function() return state.profession or false end, text = ProfessionLabel,
       set = function(value) state.profession, state.offset = value, 0 end },
-    { key = "sell", label = "Sell", kind = "dropdown", choices = SellChoices, get = function() return state.sellTo end,
+    { key = "sell", label = "Sell (Crafts tab)", kind = "dropdown", choices = SellChoices, get = function() return state.sellTo end,
       text = SellLabel, set = function(value) state.sellTo = value end },
+    { key = "deSell", label = "Sell (Disenchant tab)", kind = "dropdown", choices = DeSellChoices,
+      get = function() return state.deSellTo end, text = function() return Label(DE_SELL_TO, state.deSellTo) end,
+      set = function(value) state.deSellTo = value end },
     -- How the materials you can make are handled: Profit's Craft setting, the same on every character.
     { key = "craftMode", label = "Craft materials", kind = "dropdown", choices = function() return ns.CraftModes end,
       get = ns.CraftSetting, text = function() return Label(ns.CraftModes, ns.CraftSetting()) end,
@@ -688,6 +694,7 @@ function Update()
     if DisenchantMode() then state.filter, state.selected = DEFAULT_FILTER, nil end
   end
   if state.sellTo == "safe" and not ns.Uses("AHledger") then state.sellTo = "auction" end -- AHledger is off
+  if state.deSellTo == "desafe" and not ns.Uses("AHledger") then state.deSellTo = "disenchant" end
   -- Sorted by a column hidden in Options: by Profit instead, or by name when that's hidden too.
   if RecipeTab() and state.sortKey ~= "name" and (not ns.ColumnShown(state.sortKey)
     or state.sortKey == "deProfit") then -- the Disenchant column, removed: saved sorts by it
@@ -718,7 +725,9 @@ function Update()
   local deMode, items = DisenchantMode(), ItemList()
   window.professionDropdown:SetShown(not items)
   window.sellDropdown:Refresh(SellLabel())
-  window.sellDropdown:SetShown(not items and state.tab == "crafts") -- Disenchant sells by disenchanting
+  window.sellDropdown:SetShown(not items and state.tab == "crafts") -- Disenchant has its own
+  window.deSellDropdown:Refresh(CONTROL.deSell.text())
+  window.deSellDropdown:SetShown(not items and state.tab == "disenchant")
   window.craftDropdown:Refresh(CONTROL.craftMode.text())
   window.craftDropdown:SetShown(not items)
   window.crafts:SetShown(not items) -- the batch only applies to recipes
@@ -741,7 +750,7 @@ function Update()
     if not Shown(key) then for _, control in ipairs(frames) do control:Hide() end end
   end
   Flow(window.topBar, { window.filterDropdown, window.charDropdown, window.professionDropdown, window.slotDropdown,
-    window.maxGold, window.sourceDropdown, window.sellDropdown, window.craftDropdown, window.search, window.batchDropdown,
+    window.maxGold, window.sourceDropdown, window.sellDropdown, window.deSellDropdown, window.craftDropdown, window.search, window.batchDropdown,
     window.crafts })
   Flow(window.bottomBar, { window.scanButton, window.optionsButton, window.bestDropdown, window.profitable,
     window.skillUps, window.confident, window.cheapest, window.anyArmor })
@@ -881,8 +890,9 @@ function Update()
       without, state.crafts) or "", hidden and string.format(" (%d more hidden by the checks)", hidden) or "",
       SellFor() == "auction" and "; \"v\" = sells for less than vendor value"
       or SellFor() == "safe" and "; Safe counts the AH only for items that sell fast, at no more than the usual price"
-      or SellFor() == "disenchant" and "; each craft disenchanted, its materials sold on the AH, for items one of " ..
-        "your characters can disenchant (Stock and Conf: its main material)"
+      or (SellFor() == "disenchant" or SellFor() == "desafe") and "; each craft disenchanted, its materials sold " ..
+        (SellFor() == "desafe" and "on the AH only when they sell fast, at no more than the usual price, else to vendors"
+        or "on the AH") .. ", for items one of your characters can disenchant (Stock and Conf: its main material)"
       or "", ns.DataBuild or "?", craftLabel))
   end
   -- Other characters are saved when they log in (their own saved variables can't be read from here), so say
@@ -1038,6 +1048,7 @@ local function CreateWindow()
   f.professionDropdown:SetPoint("LEFT", f.filterDropdown, "RIGHT", 6 - 2 * f.filterDropdown.inset, 0)
 
   f.sellDropdown = ControlDropdown("sell", "ProfitSellDropdown", 120)
+  f.deSellDropdown = ControlDropdown("deSell", "ProfitDeSellDropdown", 120)
   f.craftDropdown = ControlDropdown("craftMode", "ProfitCraftDropdown", 130)
   f.craftDropdown:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -1363,7 +1374,7 @@ local function CreateWindow()
   f.bottomBar = CreateFrame("Frame", nil, f)
   f.bottomBar:SetSize(1, 22)
   f.bottomBar:SetPoint("BOTTOMLEFT", 14, 36)
-  f.controls = { filter = { f.filterDropdown }, profession = { f.professionDropdown }, sell = { f.sellDropdown },
+  f.controls = { filter = { f.filterDropdown }, profession = { f.professionDropdown }, sell = { f.sellDropdown }, deSell = { f.deSellDropdown },
     craftMode = { f.craftDropdown },
     batch = { f.batchDropdown, f.crafts }, search = { f.search }, scan = { f.scanButton },
     profitable = { f.profitable }, skillUps = { f.skillUps }, confident = { f.confident }, upChar = { f.charDropdown },
