@@ -529,7 +529,7 @@ local function ShowDetail(key)
     "Every way to upgrade your characters' gear: buying it on the auction house today, or crafting it (who crafts " ..
     "it, and with Known + available, recipes they can learn now). The gains are Forever Leveling BiS's, for each " ..
     "character's main spec over what it wore at its last login: log in on one to add or update it. Best per slot " ..
-    "shows the path: the biggest gain in each slot, or the most gain per gold. Cheapest way: for an item you can " ..
+    "shows the path: the biggest gain in each slot (the hands are one), or the most gain per gold. Cheapest way: for an item you can " ..
     "buy or craft, only the cheaper (crafting stays when it gives skill). Point at an item for its tooltip; click " ..
     "one to search for it on the auction house, or to open a recipe you know." or DisenchantMode() and
     "Gear on the auction house worth more disenchanted than its price, from your last Auctionator " ..
@@ -779,16 +779,22 @@ function Update()
       end
     end
     -- Best per slot: of what the other filters leave, the biggest gain (or the most per gold) in each character's
-    -- slots, two different items for rings and trinkets, which take two slots.
+    -- slots, two different items for rings and trinkets, which take two slots. The hands are one slot: a two-hander,
+    -- a one-hander and an off hand are each scored against what the hands hold, so they're alternatives.
     local best
     if state.upBest then
       best = {}
+      local hands = {}
+      for _, loc in ipairs({ "INVTYPE_2HWEAPON", "INVTYPE_WEAPON", "INVTYPE_WEAPONMAINHAND", "INVTYPE_WEAPONOFFHAND",
+        "INVTYPE_HOLDABLE", "INVTYPE_SHIELD" }) do
+        if _G[loc] then hands[_G[loc]] = true end
+      end
       local ranked, taken, items = {}, {}, {}
       for _, e in ipairs(shown) do table.insert(ranked, e) end
       local by = state.upBest == "value" and "perGold" or "gain"
       table.sort(ranked, function(a, b) return (a[by] or -1) > (b[by] or -1) end)
       for _, e in ipairs(ranked) do
-        local slot = e.wearer .. "|" .. e.slot
+        local slot = e.wearer .. "|" .. (hands[e.slot] and "hands" or e.slot)
         local room = (e.slot == INVTYPE_FINGER or e.slot == INVTYPE_TRINKET) and 2 or 1
         local item = slot .. "|" .. e.itemID
         if (taken[slot] or 0) < room and not items[item] and e[by] then

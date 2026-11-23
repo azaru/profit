@@ -122,7 +122,7 @@ In game, after an Auctionator scan:
   learn it; only the wearer for items that bind on pickup. Filters: the character, the slot, **Max gold**,
   **Known + available** (recipes a character can learn now: trainer or a pattern on sale, enough skill), **Best per
   slot** (the biggest gain, or the most per gold, in each character's slot; two different items for rings and
-  trinkets: the path to the best gear or the best value), **Cheapest way** (for an item you can buy or craft, only
+  trinkets; one for the hands, since a two-hander, a one-hander and an off hand are each scored against both hands: the path to the best gear or the best value), **Cheapest way** (for an item you can buy or craft, only
   the cheaper; crafting stays when it gives skill) and **Any armor type** (also armor lighter than the wearer's
   class: each item is scored with BiS's "Armor type: Class type" off and on, switching its saved setting,
   `ForeverLevelingBiSDB.classArmorOnly`, not part of its API, for the second call and putting it back, the
