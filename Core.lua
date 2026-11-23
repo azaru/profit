@@ -285,7 +285,11 @@ local function YourAuctions()
   if not ns.Uses("Journalator") then return nil end
   local getRange = Journalator.Archiving.GetRange
   if yours and time() - yoursTime < 60 then return yours end
-  local since, realm, faction, events = time() - 90 * 86400, GetRealmName(), UnitFactionGroup("player"), {}
+  -- The realm as Journalator logs it: its regional ruleset ("PvP") where the client has regional names, when
+  -- GetRealmName() is empty.
+  local source = Journalator.State.Source
+  local since, realm, faction, events = time() - 90 * 86400, source and source.realm or GetRealmName(),
+    UnitFactionGroup("player"), {}
   for _, section in ipairs({ "Posting", "Invoices", "Failures" }) do
     local ok, entries = pcall(getRange, since, section)
     for _, e in ipairs(ok and type(entries) == "table" and entries or {}) do
@@ -2331,11 +2335,12 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   header("materials", "Materials, per craft: %s", FormatMoney(e.cost))
   -- Under a material bought on the auction house: what you paid for it (Journalator) and what it usually sells for
   -- (AHledger), so you can tell a cheap moment from a dear one, e.g. "you paid 1s 20c on average (40, the latest
-  -- 1s 30c 3 days ago); usually 1s 10c, now 12% below".
+  -- 1s 30c 3 days ago); usually 1s 10c, now 12% below". "Now" is `each`, the price the cost counts, which buys
+  -- past the lowest auction when that one is short.
   local usualShown = false
-  local function AddPaid(itemID, depth)
+  local function AddPaid(itemID, depth, each)
     if not on("paid") then return end
-    local mine, usual, now = ns.YourAuctions(itemID), ns.UsualPrice(itemID), AuctionPrice(itemID)
+    local mine, usual, now = ns.YourAuctions(itemID), ns.UsualPrice(itemID), each
     local bought, parts = mine and mine.bought, {}
     if bought then
       table.insert(parts, string.format("you paid %s on average (%d, the latest %s %s ago)",
@@ -2364,7 +2369,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         price and string.format(" (%s each)", FormatMoney(price)) or "",
         source == "vendor" and " (vendor)" or source == "crafted" and " (crafted)" or "")
       if craftedBy then AddMadeFrom(subID, subCount, craftedBy, depth + 1, visiting)
-      elseif source == "auction" then AddPaid(subID, depth + 1) end
+      elseif source == "auction" then AddPaid(subID, depth + 1, price) end
     end
     visiting[itemID] = nil
   end
@@ -2379,7 +2384,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         child.cost and FormatMoney(child.cost / crafts) or "no price",
         each and string.format(" (%s each)", FormatMoney(each)) or "",
         source == "vendor" and " (vendor)" or source == "crafted" and " (crafted)" or "")
-      if child.spellID then AddNode(child, depth + 1) elseif source == "auction" then AddPaid(child.itemID, depth + 1) end
+      if child.spellID then AddNode(child, depth + 1) elseif source == "auction" then AddPaid(child.itemID, depth + 1, each) end
     end
   end
   for _, reagent in ipairs(e.reagents) do
@@ -2391,7 +2396,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     elseif reagent.craftedBy then
       AddMadeFrom(reagent.itemID, reagent.count, reagent.craftedBy, 1, {})
     elseif reagent.priceSource == "auction" then
-      AddPaid(reagent.itemID, 1)
+      AddPaid(reagent.itemID, 1, reagent.price)
     end
   end
   if usualShown and not credited then add("|cffa0a0a0%s|r", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)") end
