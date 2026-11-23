@@ -1496,6 +1496,8 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
     local include = recipe.m and not recipe.x
       and (not profession or recipe.p == profession or (type(profession) == "table" and profession[recipe.p]))
       and (not search or recipe.n:lower():find(search, 1, true))
+      -- the Disenchant tab lists only what disenchants
+      and (sellTo ~= "disenchant" and sellTo ~= "desafe" or ns.DisenchantSkill(recipe.m[1]) ~= nil)
     if include and filter ~= "all" then
       local known = ns.IsKnown(spellID)
       if filter == "known" then
