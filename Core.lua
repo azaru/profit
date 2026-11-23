@@ -1786,7 +1786,8 @@ local function GearGain(itemID)
   local okOther, other, otherLoading = pcall(ForeverLevelingBiS_API.GetGain, itemID)
   db.classArmorOnly = was
   if not (ok and okOther) then return nil, false, false end
-  local any, class = was and other or gain, was and gain or other
+  local any, class = gain, other -- not `was and gain or other`: a nil gain would fall through to the other
+  if was then any, class = other, gain end
   return any, any and class == nil, loading or otherLoading
 end
 
