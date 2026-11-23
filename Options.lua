@@ -367,7 +367,7 @@ local function Create()
   end
   -- Disenchanting as a whole, under the columns: also Disenchant from AH and the details' Disenchant.
   top = top - 12
-  Toggle(LEFT, top, "Disenchanting: the column, Disenchant from AH\nand the details' section", ns.ShowDisenchant,
+  Toggle(LEFT, top, "Disenchanting: the Disenchant tab, Disenchant from AH\nand the details' section", ns.ShowDisenchant,
     function(on) if on then ProfitDB.showDisenchant = nil else ProfitDB.showDisenchant = false end end)
   Heading("Recipe details", "The name and skill lines always show.", RIGHT, TOP)
   top = TOP - 40

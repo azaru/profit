@@ -56,7 +56,7 @@ local COLUMNS = {
   { "perHour", "Gold/h", 110, "RIGHT", "", fit = true, text = function(e) return PerHourText(e) end },
   -- how long the batch takes (ns.Batch's seconds)
   { "seconds", "Time", 60, "RIGHT", "", fit = true, text = function(e) return TimeText(e) end },
-  { "name", "Recipe", 120, "LEFT", "Item" },
+  { "name", "Recipe", 220, "LEFT", "Item" },
   -- what an item disenchants into (Disenchant from AH only), green what SkillUp Forever's Enchanting route still needs
   { "gives", "", 0, "LEFT", "Gives", fit = true, text = function(e) return e.gives or "" end },
   { "yellow", "Skill", 110, "LEFT", "Skill" },
@@ -64,9 +64,6 @@ local COLUMNS = {
     text = function(e) return Money(Total(e, e.cost, "cost")) end },
   { "revenue", "Sells for", 130, "RIGHT", "Disenchant", fit = true, batch = true,
     text = function(e) return RevenueText(e) end },
-  -- profit if disenchanted instead of sold
-  { "deProfit", "Disenchant", 100, "RIGHT", "", fit = true, batch = true,
-    text = function(e) return ns.ShowDisenchant() and Money(Total(e, e.deProfit, "deProfit"), true) or "" end },
 }
 local LIST_WIDTH = 0
 for _, c in ipairs(COLUMNS) do LIST_WIDTH = LIST_WIDTH + c[3] end
@@ -163,8 +160,8 @@ local function UpgradesTab() return state.tab == "upgrades" end
 local function RecipeTab() return state.tab == "crafts" or state.tab == "disenchant" end
 local function SellFor() return state.tab == "disenchant" and "disenchant" or state.sellTo end
 -- Whether a column is hidden in the list shown: only the Crafts tab's, in Options.
-local function Hidden(col) -- the Disenchant column is the Profit column there
-  return RecipeTab() and (not ns.ColumnShown(col[1]) or state.tab == "disenchant" and col[1] == "deProfit")
+local function Hidden(col)
+  return RecipeTab() and not ns.ColumnShown(col[1])
 end
 -- The column titles and texts of the tab shown, when it isn't Crafts (UPGRADE_COLUMNS).
 local function TabColumns() return UpgradesTab() and UPGRADE_COLUMNS or nil end
@@ -206,7 +203,6 @@ local function HeaderText(col)
   if tab then return tab[col[1]] and tab[col[1]][1] or "" end
   if DisenchantMode() then return col[5] end
   if col[1] == "crafts" then return state.batchMode == "crafts" and "" or col[2] end
-  if col[1] == "deProfit" and not ns.ShowDisenchant() then return "" end
   if col[1] == "stock" and not ns.Uses("AHledger") then return "" end
   if not col.batch then return col[2] end
   if state.batchMode == "crafts" and state.crafts == 1 then return col[2] end
@@ -601,7 +597,6 @@ local function SetRow(row, e)
     row.cells.yellow:SetText(e.skill or "?")
     row.cells.cost:SetText(Money(e.cost))
     row.cells.revenue:SetText(Money(e.deValue))
-    row.cells.deProfit:SetText("")
     row.cells.stock:SetText("")
     row.cells.perHour:SetText("")
     row.cells.margin:SetText("")
@@ -691,12 +686,11 @@ function Update()
   end
   if not ns.ShowDisenchant() then -- turned off in Options
     if DisenchantMode() then state.filter, state.selected = DEFAULT_FILTER, nil end
-    if state.sortKey == "deProfit" then state.sortKey, state.ascending = "profit", false end
   end
   if state.sellTo == "safe" and not ns.Uses("AHledger") then state.sellTo = "auction" end -- AHledger is off
   -- Sorted by a column hidden in Options: by Profit instead, or by name when that's hidden too.
   if RecipeTab() and state.sortKey ~= "name" and (not ns.ColumnShown(state.sortKey)
-    or state.tab == "disenchant" and state.sortKey == "deProfit") then
+    or state.sortKey == "deProfit") then -- the Disenchant column, removed: saved sorts by it
     local profit = ns.ColumnShown("profit")
     state.sortKey, state.ascending = profit and "profit" or "name", not profit
   end

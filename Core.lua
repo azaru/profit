@@ -421,7 +421,7 @@ function ns.CraftMaterials() return ns.CraftMode() ~= "buy" end
 -- The modes in menu order, with their labels (Options and the window's status line).
 ns.CraftModes = { { "cheapest", "Cheapest" }, { "goldh", "Best gold/h" }, { "buy", "Fastest" } }
 
--- Whether the window shows disenchanting: the Disenchant column, Disenchant from AH and the details'
+-- Whether the window shows disenchanting: the Disenchant tab, Disenchant from AH and the details'
 -- disenchant lines. ProfitDB.showDisenchant = false (Options) hides them; tooltips have their own setting.
 function ns.ShowDisenchant() return not (ProfitDB and ProfitDB.showDisenchant == false) end
 

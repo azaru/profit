@@ -93,8 +93,7 @@ In game, after an Auctionator scan:
   optional (`ns.Integrations`; code checks `ns.Uses(key)`), and each can be switched off while installed
   (`ProfitDB.off[key]`), leaving out what it adds. `/prof debug` says which are switched off.
   Recipe names are colored by skill-up chance at your skill; grey recipes are listed too,
-  since they can still be profitable. The Disenchant column is the profit from disenchanting
-  the crafted item instead of selling it, using the expected value of its materials.
+  since they can still be profitable.
   Enchanters also get **Disenchant from AH**: gear Auctionator saw today (it keeps the prices of
   items no longer listed) that's worth more
   disenchanted than it costs, leaving out items above your Enchanting skill. **Gives** lists what
@@ -193,7 +192,7 @@ In game, after an Auctionator scan:
 - `/prof config`: Profit's options window (also the **Options** button in the window, a right-click on the minimap
   button, and a link in Options > AddOns > Profit; it's a window of its own because the game's options close the
   auction house, bags and other windows): how materials you can make are handled, seconds to switch recipe, **Forget saved auctions**
-  (empties `ProfitDB.market` for this realm and faction), **Show disenchanting** (the Disenchant column,
+  (empties `ProfitDB.market` for this realm and faction), **Show disenchanting** (the Disenchant tab,
   Disenchant from AH and the details' disenchant lines; `ProfitDB.showDisenchant`), disenchant values in
   tooltips, the minimap button, and What's new, Export and Debug buttons. The window's filter, profession,
   where you sell, sort and batch box are kept per character (`ProfitCharDB.window`).
