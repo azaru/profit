@@ -214,6 +214,9 @@ In game, after an Auctionator scan:
 - `/prof minimap`: show or hide the minimap button (click it to open the window, right-click for the options, drag to move it)
 - `/prof tooltip`: show or hide the estimated disenchant value in item tooltips (on by default;
   hold Shift for the materials and their chances)
+- `/prof rested`: each character's rested XP on this realm and faction, and the days until it's full (a level and a
+  half). Saved at login and logout (`rested` in `ProfitDB.characters`); other characters' is worked out since they
+  logged out, at 5% of a level per 8 hours if they logged out resting (an inn or a city) and a quarter of that if not
 
 In the game's Professions window, at the bottom of the recipe's details: how many crafts Create All makes (what your bags hold the materials
 for) and about how long they take at the recipe's cast time. It counts down as you craft.

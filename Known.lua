@@ -246,6 +246,52 @@ end
 function ns.AllCharacters() return ProfitDB and myName and Characters() or {} end
 function ns.MyName() return myName end
 
+-- Rested XP, saved at login and logout so other characters' can be worked out: entry.rested = { xp, bar (the
+-- level's XP), level, resting, at (time()) }, or { max = true } at the top level. It caps at a level and a half and
+-- grows 5% of a level per 8 hours resting (an inn or a city), a quarter of that elsewhere.
+local RESTED_CAP, RESTED_PER_HOUR = 1.5, 0.05 / 8
+local function ScanRested()
+  local me = Me()
+  if not (me and GetXPExhaustion and UnitXPMax and IsResting) then return end
+  if GetMaxPlayerLevel and UnitLevel("player") >= GetMaxPlayerLevel() then me.rested = { max = true } return end
+  me.rested = { xp = GetXPExhaustion() or 0, bar = UnitXPMax("player"), level = UnitLevel("player"),
+    resting = IsResting() and true or false, at = time() }
+end
+
+-- A line per character on this realm and faction: rested XP now (others' worked out since they logged out) and the
+-- days until it's full.
+function ns.RestedLines()
+  ScanRested()
+  local names, lines = {}, {}
+  for name in pairs(ns.AllCharacters()) do names[#names + 1] = name end
+  table.sort(names)
+  for _, name in ipairs(names) do
+    local r, line = ns.AllCharacters()[name].rested, nil
+    if not r then
+      line = "no data yet: log in on it once"
+    elseif r.max then
+      line = "top level, no rested XP"
+    else
+      local cap, rate = r.bar * RESTED_CAP, r.bar * RESTED_PER_HOUR
+      local xp = math.min(cap, r.xp + (time() - r.at) / 3600 * rate * (r.resting and 1 or 0.25))
+      local days = (cap - xp) / rate / 24
+      local where = name == myName and (r.resting and "resting" or "not resting")
+        or (r.resting and "logged out resting" or "logged out away from an inn")
+      line = string.format("level %d, %d / %d rested (%.0f%%, %.1f levels), ", r.level, math.floor(xp), math.floor(cap), xp / cap * 100,
+        xp / r.bar)
+      if xp >= cap then
+        line = line .. "full"
+      elseif r.resting then
+        line = line .. string.format("full in %.1f days (%s)", days, where)
+      else
+        line = line .. string.format("full in %.1f days (%s; %.1f in an inn)", days * 4, where, days)
+      end
+    end
+    lines[#lines + 1] = name .. ": " .. line
+  end
+  return lines
+end
+
 -- The other character who knows a recipe this one doesn't, and their skill in its profession; nil if none
 -- (the highest skill when several do).
 function ns.KnownByOther(spellID)
@@ -347,8 +393,10 @@ frame:SetScript("OnEvent", function(_, event, arg1)
     me.skills, me.known = ProfitCharDB.skills, ProfitCharDB.known
     ScanSkills()
     ScanItems()
+    ScanRested()
   elseif event == "PLAYER_LOGOUT" then
     ScanItems() -- the bags as you leave, for your other characters
+    ScanRested()
   elseif event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED" then -- closing: after what you moved
     ScanItems(true)
   elseif event == "SKILL_LINES_CHANGED" then

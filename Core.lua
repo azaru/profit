@@ -2558,6 +2558,7 @@ local API_FEATURES = {
     "GetTrainerServiceSkillReq" } },
   { "Trainer filters", { "trainer filters", "GetTrainerServiceTypeFilter", "SetTrainerServiceTypeFilter" },
     optional = true },
+  { "Rested XP", { "rested XP", "GetXPExhaustion", "UnitXPMax", "IsResting" }, optional = true },
   { "Merchant recording", { "C_MerchantFrame", "C_MerchantFrame.GetItemInfo", "GetMerchantNumItems", "GetMerchantItemID" },
     { "Classic merchant", "GetMerchantItemInfo", "GetMerchantNumItems", "GetMerchantItemID" } },
   { "Disenchant (items not in data)", { "C_Item", "C_Item.GetItemInfo" }, { "GetItemInfo", "GetItemInfo" } },
@@ -2692,6 +2693,7 @@ SlashCmdList.PROFIT = function(msg)
     print("/prof export - copy your trainer and merchant recordings to share")
     print("/prof minimap - show or hide the minimap button")
     print("/prof tooltip - show or hide disenchant values in item tooltips")
+    print("/prof rested - your characters' rested XP and when it's full")
     print("/prof debug - which game APIs Profit uses on this client")
     print("/prof testdisenchant - show the \"didn't expect\" popup after your next disenchant")
     print("/prof changelog - what's new in each update")
@@ -2722,6 +2724,9 @@ SlashCmdList.PROFIT = function(msg)
     if ns.ToggleMinimapButton then ns.ToggleMinimapButton() end
   elseif cmd == "tooltip" then
     if ns.ToggleTooltip then ns.ToggleTooltip() end
+  elseif cmd == "rested" then
+    print("Profit: rested XP")
+    for _, line in ipairs(ns.RestedLines()) do print("  " .. line) end
   else
     local spellID = FindRecipe(msg)
     if not spellID then print("No recipe matching \"" .. msg .. "\"") return end
