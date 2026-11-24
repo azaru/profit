@@ -45,7 +45,7 @@ In the window you can filter to recipes you know, recipes your characters know, 
 *   `/prof <recipe>`: breakdown of one recipe
 *   `/prof minimap`: show or hide the minimap button
 *   `/prof tooltip`: show or hide disenchant values in item tooltips
-*   `/prof rested`: every character's rested XP and how many days until it's full, worked out for the ones logged out
+*   `/prof rested`: every character's rested XP and how many days until it's full, worked out for the ones logged out; `/prof rested <0-5>` counts a character's Well Rested Legacy rank
 *   `/prof export`: share what you've recorded (see below)
 *   `/prof changelog`: what's new in each update
 *   `/prof debug`: details to include in a bug report

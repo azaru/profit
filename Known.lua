@@ -248,8 +248,9 @@ function ns.MyName() return myName end
 
 -- Rested XP, saved while you play (at logout the game no longer says: no XP bar) so other characters' can be worked
 -- out: entry.rested = { xp, bar (the level's XP), level, resting, at (time()) }, or { max = true } at the top level. It caps at a level and a half and
--- grows 5% of a level per 8 hours resting (an inn or a city), a quarter of that elsewhere.
-local RESTED_CAP, RESTED_PER_HOUR = 1.5, 0.05 / 8
+-- grows 5% of a level per 8 hours resting (an inn or a city), a quarter of that elsewhere. The Legacy perk Well Rested
+-- adds 4% to both per rank (up to 5); the game doesn't tell addons the rank, so it's set by hand: entry.wellRested.
+local RESTED_CAP, RESTED_PER_HOUR, WELL_RESTED, WELL_RESTED_RANKS = 1.5, 0.05 / 8, 0.04, 5
 local function ScanRested()
   local me = Me()
   if not (me and GetXPExhaustion and UnitXPMax and IsResting) then return end
@@ -260,6 +261,14 @@ local function ScanRested()
     resting = IsResting() and true or false, at = time() }
 end
 
+-- Sets this character's Well Rested rank (0 to 5); false when it isn't one.
+function ns.SetWellRested(rank)
+  local me = Me()
+  if not (me and rank and rank >= 0 and rank <= WELL_RESTED_RANKS and rank % 1 == 0) then return false end
+  me.wellRested = rank > 0 and rank or nil
+  return true
+end
+
 -- A line per character on this realm and faction: rested XP now (others' worked out since they logged out) and the
 -- days until it's full.
 function ns.RestedLines()
@@ -268,13 +277,15 @@ function ns.RestedLines()
   for name in pairs(ns.AllCharacters()) do names[#names + 1] = name end
   table.sort(names)
   for _, name in ipairs(names) do
-    local r, line = ns.AllCharacters()[name].rested, nil
+    local entry, line = ns.AllCharacters()[name], nil
+    local r, well = entry.rested, entry.wellRested or 0
     if not r or not r.max and not (r.bar and r.bar > 0) then
       line = "no data yet: log in on it once"
     elseif r.max then
       line = "top level, no rested XP"
     else
-      local cap, rate = r.bar * RESTED_CAP, r.bar * RESTED_PER_HOUR
+      local bonus = 1 + well * WELL_RESTED
+      local cap, rate = r.bar * RESTED_CAP * bonus, r.bar * RESTED_PER_HOUR * bonus
       local xp = math.min(cap, r.xp + (time() - r.at) / 3600 * rate * (r.resting and 1 or 0.25))
       local days = (cap - xp) / rate / 24
       local where = name == myName and (r.resting and "resting" or "not resting")
@@ -289,7 +300,7 @@ function ns.RestedLines()
         line = line .. string.format("full in %.1f days (%s; %.1f in an inn)", days * 4, where, days)
       end
     end
-    lines[#lines + 1] = name .. ": " .. line
+    lines[#lines + 1] = name .. (well > 0 and " (Well Rested " .. well .. ")" or "") .. ": " .. line
   end
   return lines
 end
