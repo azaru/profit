@@ -126,7 +126,7 @@ In game, after an Auctionator scan:
   the cheaper; crafting stays when it gives skill) and **Any armor type** (also armor lighter than the wearer's
   class: each item is scored with BiS's "Armor type: Class type" off and on, switching its saved setting,
   `ForeverLevelingBiSDB.classArmorOnly`, not part of its API, for the second call and putting it back, the
-  player's setting first since BiS keeps the gear it compares with under it; hidden if that setting is gone). BiS scores items with random suffixes ("(random)") without one, so the suffix adds to the
+  player's setting first since BiS keeps the gear it compares with under it; hidden if that setting is gone). Hand items that only another of BiS's weapon setups holds (a two-hander, shield, held item or off-hand weapon) are left out for the setup the character has chosen in BiS (`GetSpec`): BiS judges those against what you wear, so a two-hander could show as a gain for a Protection warrior. BiS scores items with random suffixes ("(random)") without one, so the suffix adds to the
   gain. Point at an item for its tooltip; click it to search for it on the auction house, or to open a recipe you
   know. Filters are saved per character, like the rest of the window. Each tab keeps its own sort.
   The box at the top sets the batch for the whole list. With **Crafts**, every recipe gets that many

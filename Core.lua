@@ -1805,9 +1805,14 @@ end
 local scan = { waiting = {}, scored = {} }
 local notGear = {}
 
+-- The hand items only one of BiS's weapon setups holds. BiS judges one that the chosen setup doesn't hold against what
+-- you wear (a two-hander for a Protection warrior), so it can be a gain; Upgrades leaves those out.
+local SETUP_ONLY = { INVTYPE_2HWEAPON = "twohand", INVTYPE_SHIELD = "shield", INVTYPE_HOLDABLE = "held",
+  INVTYPE_WEAPONOFFHAND = "dualwield" }
+
 local function ScoreGear(itemID)
   if notGear[itemID] then return end
-  local okInstant, _, _, _, _, _, class = pcall(GetItemInfoInstant, itemID)
+  local okInstant, _, _, _, equipLoc, _, class = pcall(GetItemInfoInstant, itemID)
   if okInstant and class and class ~= ITEM_CLASS_WEAPON and class ~= ITEM_CLASS_ARMOR then
     notGear[itemID] = true
     return
@@ -1815,6 +1820,12 @@ local function ScoreGear(itemID)
   local me = ns.AllCharacters()[ns.MyName()]
   local gains = scan.next or me and me.gearGains
   if not gains then return end
+  local okSpec, _, setup = pcall(ForeverLevelingBiS_API.GetSpec)
+  local only = okInstant and SETUP_ONLY[equipLoc]
+  if only and okSpec and setup and only ~= setup then
+    scan.waiting[itemID], scan.scored[itemID], gains[itemID] = nil, scan.key, nil
+    return
+  end
   local gain, lighter, loading = GearGain(itemID)
   if loading then
     scan.waiting[itemID] = true
