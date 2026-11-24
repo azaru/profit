@@ -1696,8 +1696,8 @@ local SKILL_UP = { orange = true, yellow = true, green = true }
 
 -- The gain as a share of what the item replaces, as BiS's tooltip shows it ("+6.1 (+8%)"): what it
 -- replaces scores the item's score less the gain. nil for an empty slot (nothing to compare with).
-local function GainPercent(itemID, gain)
-  local ok, score = pcall(ForeverLevelingBiS_API.ScoreItem, itemID)
+local function GainPercent(item, gain) -- item: an item ID or link
+  local ok, score = pcall(ForeverLevelingBiS_API.ScoreItem, item)
   local base = ok and type(score) == "number" and gain and score - gain
   return base and base > 0 and gain / base * 100 or nil
 end
@@ -1718,6 +1718,69 @@ local function SuffixedItemIDs()
     end
   end
   return ids
+end
+
+-- Items with a random suffix are scored once per suffix seen on the auction house today, keyed "<itemID>:<label>"
+-- ("2578:of the Bear") in a character's gains, each priced at its own: Auctionator keeps a price per suffix,
+-- "gr:<itemID>:<label>". To score one, BiS needs a link with the suffix's bonus ID, which Auctionator's Forever suffix
+-- tables give for each label (not its API, so only while they're there): { [label] = { bonusID, ... } }, two for
+-- "of Intellect", "of Spirit" and "of Stamina".
+local suffixBonuses
+local function SuffixBonuses()
+  if suffixBonuses then return suffixBonuses end
+  local ok, ids, labels = pcall(function()
+    return Auctionator.Utilities.SuffixBonusIDs, Auctionator.Utilities.SuffixLabels
+  end)
+  suffixBonuses = {}
+  if ok and type(ids) == "table" and type(labels) == "table" then
+    for bonusID, index in pairs(ids) do
+      local label = labels[index]
+      if label then
+        suffixBonuses[label] = suffixBonuses[label] or {}
+        table.insert(suffixBonuses[label], bonusID)
+      end
+    end
+  end
+  return suffixBonuses
+end
+
+-- A gains key's item ID and suffix label (nil for an item without one).
+local function KeyItem(key)
+  if type(key) == "number" then return key end
+  local id, label = key:match("^(%d+):(.+)$")
+  return tonumber(id), label
+end
+
+-- The link BiS scores an item with a random suffix by: the game's, once it has loaded it, else the item string.
+local function SuffixLink(itemID, bonusID)
+  local itemString = string.format("item:%d::::::::::::1:%d", itemID, bonusID)
+  local ok, _, link = pcall(GetItemInfo, itemString)
+  return ok and link or itemString
+end
+
+-- Auctionator's price for an item with a suffix, and whether it saw it today.
+local function SuffixPrice(itemID, label)
+  local key = "gr:" .. itemID .. ":" .. label
+  local ok, price, age = pcall(function()
+    return Auctionator.Database:GetPrice(key), Auctionator.Database:GetPriceAge(key)
+  end)
+  return ok and price or nil, ok and age == 0
+end
+
+-- The suffixed items Auctionator saw today, as gains keys.
+local function SuffixKeysToday()
+  local keys = {}
+  if not next(SuffixBonuses()) then return keys end
+  local ok, db = pcall(function() return Auctionator.Database.db end)
+  if not (ok and type(db) == "table") then return keys end
+  for key in pairs(db) do
+    local id, label
+    if type(key) == "string" then id, label = key:match("^gr:(%d+):(.+)$") end
+    if id and SuffixBonuses()[label] and select(2, SuffixPrice(id, label)) then
+      table.insert(keys, id .. ":" .. label)
+    end
+  end
+  return keys
 end
 
 -- Whether a character at `skill` in the recipe's profession can learn it now: a trainer teaches it or its pattern is
@@ -1774,16 +1837,16 @@ end
 -- BiS's gain for an item with any armor type, whether only lighter armor makes it one, and whether it's loading:
 -- scored with "Class type" off and on, the player's setting put back right after. The player's setting goes first:
 -- BiS keeps the gear it compares with (the best in the bags, for some specs) under it.
-local function GearGain(itemID)
+local function GearGain(item) -- an item ID or link
   if not ns.UpgradeArmorSwitch() then
-    local ok, gain, loading = pcall(ForeverLevelingBiS_API.GetGain, itemID)
+    local ok, gain, loading = pcall(ForeverLevelingBiS_API.GetGain, item)
     return ok and gain, false, ok and loading
   end
   local db = ForeverLevelingBiSDB
   local was = db.classArmorOnly
-  local ok, gain, loading = pcall(ForeverLevelingBiS_API.GetGain, itemID)
+  local ok, gain, loading = pcall(ForeverLevelingBiS_API.GetGain, item)
   db.classArmorOnly = not was
-  local okOther, other, otherLoading = pcall(ForeverLevelingBiS_API.GetGain, itemID)
+  local okOther, other, otherLoading = pcall(ForeverLevelingBiS_API.GetGain, item)
   db.classArmorOnly = was
   if not (ok and okOther) then return nil, false, false end
   local any, class = gain, other -- not `was and gain or other`: a nil gain would fall through to the other
@@ -1810,7 +1873,8 @@ local notGear = {}
 local SETUP_ONLY = { INVTYPE_2HWEAPON = "twohand", INVTYPE_SHIELD = "shield", INVTYPE_HOLDABLE = "held",
   INVTYPE_WEAPONOFFHAND = "dualwield" }
 
-local function ScoreGear(itemID)
+local function ScoreGear(key)
+  local itemID, label = KeyItem(key)
   if notGear[itemID] then return end
   local okInstant, _, _, _, equipLoc, _, class = pcall(GetItemInfoInstant, itemID)
   if okInstant and class and class ~= ITEM_CLASS_WEAPON and class ~= ITEM_CLASS_ARMOR then
@@ -1823,24 +1887,36 @@ local function ScoreGear(itemID)
   local okSpec, _, setup = pcall(ForeverLevelingBiS_API.GetSpec)
   local only = okInstant and SETUP_ONLY[equipLoc]
   if only and okSpec and setup and only ~= setup then
-    scan.waiting[itemID], scan.scored[itemID], gains[itemID] = nil, scan.key, nil
+    scan.waiting[key], scan.scored[key], gains[key] = nil, scan.key, nil
     return
   end
-  local gain, lighter, loading = GearGain(itemID)
+  -- With a suffix that has two bonus IDs (Auctionator prices them as one), the lower gain.
+  local gain, lighter, loading, item = nil, nil, false, itemID
+  for _, bonusID in ipairs(label and SuffixBonuses()[label] or { false }) do
+    local link = bonusID and SuffixLink(itemID, bonusID) or itemID
+    local g, l, waiting = GearGain(link)
+    loading = loading or waiting
+    if g and (not gain or g < gain) then gain, lighter, item = g, l, link end
+  end
   if loading then
-    scan.waiting[itemID] = true
+    scan.waiting[key] = true
     if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemID) end
     return
   end
-  scan.waiting[itemID], scan.scored[itemID] = nil, scan.key
-  gains[itemID] = gain and gain >= MIN_GAIN and { gain, GainPercent(itemID, gain) or false, lighter or nil } or nil
+  scan.waiting[key], scan.scored[key] = nil, scan.key
+  gains[key] = gain and gain >= MIN_GAIN and { gain, GainPercent(item, gain) or false, lighter or nil } or nil
 end
 
 -- An item the scan waited for has loaded: score it.
 function ns.UpgradeItemLoaded(itemID)
-  if not scan.waiting[itemID] then return end
-  ScoreGear(itemID)
-  ns.Refresh()
+  local found = false
+  for key in pairs(scan.waiting) do
+    if KeyItem(key) == itemID then
+      found = true
+      ScoreGear(key)
+    end
+  end
+  if found then ns.Refresh() end
 end
 
 local function ScanStep()
@@ -1892,16 +1968,17 @@ function ns.ScanUpgrades(delay)
       end
     end
     local queue, seen = {}, {}
-    local function Add(itemID)
-      if not (seen[itemID] or notGear[itemID] or scan.waiting[itemID]) and (full or scan.scored[itemID] ~= key) then
-        seen[itemID] = true
-        table.insert(queue, itemID)
+    local function Add(item) -- a gains key
+      if not (seen[item] or notGear[item] or scan.waiting[item]) and (full or scan.scored[item] ~= key) then
+        seen[item] = true
+        table.insert(queue, item)
       end
     end
     for _, itemID in ipairs((PricedItemIDs())) do
       if SeenToday(itemID) then Add(itemID) end
     end
     for _, itemID in ipairs(scan.craftable) do Add(itemID) end
+    for _, key in ipairs(SuffixKeysToday()) do Add(key) end
     if full then
       scan.key, scan.queue, scan.next, scan.total = key, queue, {}, #queue
     elseif #queue == 0 or scan.running then -- a scan running gets to the rest next time
@@ -1921,8 +1998,10 @@ function ns.UpgradeScanProgress()
 end
 
 -- The ways to upgrade your characters' gear: a row for each item that's an upgrade for one of them, from the auction
--- house (on it today) and from a crafter (Crafter), so an item can have two. Each row: { key, itemID, name, slot,
--- wearer, gain, pct, lighter, suffix, cost (auction price or one craft's cost; nil when unknown), perGold (gain per
+-- house (on it today) and from a crafter (Crafter), so an item can have two; an item with random suffixes gets a
+-- row for each suffix on the auction house instead of its own (only when it's crafted, or when there are no suffix
+-- prices: then random, its gain without one). Each row: { key, itemID, name, slot, wearer, gain, pct, lighter,
+-- suffix (the label), random, cost (auction price or one craft's cost; nil when unknown), perGold (gain per
 -- gold of it), source ("auction" or "craft"), and for a craft spellID, crafter, known (false: learn it first),
 -- skill, color, bop, and price (the auction price, when it's on the auction house too) }.
 -- opts: available (recipes your characters can learn now too), anyArmor (lighter armor than the wearer's class too),
@@ -1930,24 +2009,31 @@ end
 function ns.Upgrades(search, opts)
   search = search and search ~= "" and search:lower() or nil
   opts = opts or {}
-  local rows, suffixed = {}, SuffixedItemIDs()
+  local rows, suffixed, perSuffix = {}, SuffixedItemIDs(), next(SuffixBonuses()) ~= nil
   for wearer, entry in pairs(ns.AllCharacters()) do
-    for itemID, scored in pairs(entry.gearGains or entry.craftedGains or {}) do
-      local name = ns.ItemDisplayName(itemID)
+    for gainsKey, scored in pairs(entry.gearGains or entry.craftedGains or {}) do
+      local itemID, label = KeyItem(gainsKey)
+      local name = ns.ItemDisplayName(itemID) .. (label and " " .. label or "")
       if (not search or name:lower():find(search, 1, true)) and (opts.anyArmor or not scored[3]) then
         local function Row(source, cost)
-          return { key = "item:" .. itemID .. ":" .. wearer .. ":" .. source, itemID = itemID, name = name,
+          return { key = "item:" .. gainsKey .. ":" .. wearer .. ":" .. source, itemID = itemID, name = name,
             slot = SlotName(itemID), wearer = wearer, gain = scored[1], pct = scored[2] or nil, lighter = scored[3],
-            suffix = suffixed[itemID], cost = cost, perGold = cost and cost > 0 and scored[1] / cost * 10000 or nil,
-            source = source }
+            suffix = label, random = not label and suffixed[itemID] or nil, cost = cost,
+            perGold = cost and cost > 0 and scored[1] / cost * 10000 or nil, source = source }
         end
-        local price = SeenToday(itemID) and AuctionPrice(itemID) or nil
+        local price
+        if label then
+          local suffixPrice, today = SuffixPrice(itemID, label)
+          price = today and suffixPrice or nil
+        elseif not (perSuffix and suffixed[itemID]) then
+          price = SeenToday(itemID) and AuctionPrice(itemID) or nil
+        end
         local buy = price and price > 0 and Row("auction", price) or nil
         local craft
         local ok, bind = pcall(function() return select(14, GetItemInfo(itemID)) end)
         if not (ok and bind) then RequestItem(itemID) end
         local bop, best = ok and bind == 1, nil
-        for _, spellID in ipairs(Makers()[itemID] or {}) do
+        for _, spellID in ipairs(not label and Makers()[itemID] or {}) do
           local c = Crafter(spellID, wearer, opts.available, bop)
           if c and (not best or Before(c.order, best.order)) then best, c.spellID = c, spellID end
         end
@@ -1993,10 +2079,14 @@ function ns.UpgradeLines(e)
   end
   if e.perGold then add("Gain per gold: %.2f", e.perGold) end
   if e.lighter then add("Lighter armor than %s's class wears.", e.wearer) end
-  if e.suffix and e.source == "auction" then
+  if e.suffix then
     add(" ")
-    add("It comes with random suffixes (\"of the Bear\"). The gain is without one, so the suffix adds to it; " ..
-      "the price is for any suffix, so check which one you buy.")
+    add("Its gain and price are for this random suffix; the item's other suffixes on the auction house have rows of " ..
+      "their own.")
+  elseif e.random then
+    add(" ")
+    add("It comes with random suffixes (\"of the Bear\"). The gain is without one, so the suffix adds to it%s.",
+      e.source == "auction" and "; the price is for any suffix, so check which one you buy" or "")
   end
   local entry = ns.AllCharacters()[e.wearer] or {}
   local scanned = entry.gearScanned or entry.craftedScanned

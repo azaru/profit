@@ -107,7 +107,7 @@ local UPGRADE_COLUMNS = {
   seconds = { "Slot" },
   -- "(random)": its gain leaves out the random suffix
   name = { "Item", function(e)
-    return e.suffix and e.source == "auction" and (e.name .. " |cffa0a0a0(random)|r") or e.name end },
+    return e.random and (e.name .. " |cffa0a0a0(random)|r") or e.name end },
   gives = { "For" }, -- the character it's an upgrade for
   -- "AH", or who crafts it in their skill color, "(learn)" when they have to learn the recipe first
   yellow = { "From", function(e)
@@ -1209,8 +1209,8 @@ local function CreateWindow()
       if self.e.source == "craft" then
         if self.e.known and self.e.crafter == ns.MyName() then ns.OpenRecipe(self.e.spellID) end
       elseif self.e.itemID then
-        -- An item with random suffixes is listed as "<name> of the Bear", which an exact search misses.
-        local search = self.e.suffix and Auctionator.API.v1.MultiSearch or Auctionator.API.v1.MultiSearchExact
+        -- An item with random suffixes is listed as "<name> of the Bear", which an exact search for its own name misses.
+        local search = self.e.random and Auctionator.API.v1.MultiSearch or Auctionator.API.v1.MultiSearchExact
         pcall(search, addonName, { self.e.name })
       elseif self.e.known then
         ns.OpenRecipe(self.e.spellID)
