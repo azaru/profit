@@ -128,7 +128,7 @@ In game, after an Auctionator scan:
   `ForeverLevelingBiSDB.classArmorOnly`, not part of its API, for the second call and putting it back, the
   player's setting first since BiS keeps the gear it compares with under it; hidden if that setting is gone). Hand items that only another of BiS's weapon setups holds (a two-hander, shield, held item or off-hand weapon) are left out for the setup the character has chosen in BiS (`GetSpec`): BiS judges those against what you wear, so a two-hander could show as a gain for a Protection warrior. Items with random suffixes get a row per suffix Auctionator saw today ("Item of the Bear"), each scored by BiS
   with that suffix (`GetGain` with a link carrying its bonus ID, from Auctionator's Forever suffix tables,
-  `Auctionator.Utilities.SuffixBonusIDs` and `SuffixLabels`, not its API; the lower gain where a label has two) and
+  `Auctionator.Utilities.SuffixBonusIDs` and `SuffixLabels`, not its API; where a label has two, the item's, the one with the higher gain; only for items the character can wear) and
   priced at its own (`gr:<itemID>:<label>`), kept as `"<itemID>:<label>"` in `gearGains`; crafting one, or without
   those tables, shows the item without a suffix ("(random)"), so the suffix adds to the gain. Point at an item for its tooltip; click it to search for it on the auction house, or to open a recipe you
   know. Filters are saved per character, like the rest of the window. Each tab keeps its own sort.

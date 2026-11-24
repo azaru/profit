@@ -1724,7 +1724,8 @@ end
 -- ("2578:of the Bear") in a character's gains, each priced at its own: Auctionator keeps a price per suffix,
 -- "gr:<itemID>:<label>". To score one, BiS needs a link with the suffix's bonus ID, which Auctionator's Forever suffix
 -- tables give for each label (not its API, so only while they're there): { [label] = { bonusID, ... } }, two for
--- "of Intellect", "of Spirit" and "of Stamina".
+-- "of Intellect", "of Spirit" and "of Stamina": an item takes only one of them, and BiS scores it with the other as
+-- if it had no suffix.
 local suffixBonuses
 local function SuffixBonuses()
   if suffixBonuses then return suffixBonuses end
@@ -1865,7 +1866,7 @@ end
 -- queue: items still to score; next: the gains a full scan builds (nil: scoring into the character's own); waiting:
 -- items scored once they load; total: queued; key: the GearKey scored for; scored[itemID]: the key it was scored
 -- for; craftable: the gear your characters make or can learn to, from the last full scan.
-local scan = { waiting = {}, scored = {} }
+local scan = { waiting = {}, waitingBy = {}, scored = {}, wearable = {} }
 local notGear = {}
 
 -- The hand items only one of BiS's weapon setups holds. BiS judges one that the chosen setup doesn't hold against what
@@ -1890,33 +1891,45 @@ local function ScoreGear(key)
     scan.waiting[key], scan.scored[key], gains[key] = nil, scan.key, nil
     return
   end
-  -- With a suffix that has two bonus IDs (Auctionator prices them as one), the lower gain.
+  local function Wait()
+    scan.waiting[key] = true
+    scan.waitingBy[itemID] = scan.waitingBy[itemID] or {}
+    scan.waitingBy[itemID][key] = true
+    if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemID) end
+  end
+  -- A suffix only for an item the character can wear at all (wearable: per item, for the gear scored for).
+  if label and scan.wearable[itemID] == nil then
+    local base, _, waiting = GearGain(itemID)
+    if waiting then return Wait() end
+    scan.wearable[itemID] = base ~= nil
+  end
+  if label and not scan.wearable[itemID] then
+    scan.waiting[key], scan.scored[key], gains[key] = nil, scan.key, nil
+    return
+  end
+  -- With a suffix that has two bonus IDs, the item's (the higher gain).
   local gain, lighter, loading, item = nil, nil, false, itemID
   for _, bonusID in ipairs(label and SuffixBonuses()[label] or { false }) do
     local link = bonusID and SuffixLink(itemID, bonusID) or itemID
     local g, l, waiting = GearGain(link)
     loading = loading or waiting
-    if g and (not gain or g < gain) then gain, lighter, item = g, l, link end
+    if g and (not gain or g > gain) then gain, lighter, item = g, l, link end
   end
-  if loading then
-    scan.waiting[key] = true
-    if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemID) end
-    return
-  end
+  if loading then return Wait() end
+  if not label then scan.wearable[itemID] = gain ~= nil end
   scan.waiting[key], scan.scored[key] = nil, scan.key
   gains[key] = gain and gain >= MIN_GAIN and { gain, GainPercent(item, gain) or false, lighter or nil } or nil
 end
 
 -- An item the scan waited for has loaded: score it.
 function ns.UpgradeItemLoaded(itemID)
-  local found = false
-  for key in pairs(scan.waiting) do
-    if KeyItem(key) == itemID then
-      found = true
-      ScoreGear(key)
-    end
+  local keys = scan.waitingBy[itemID]
+  if not keys then return end
+  scan.waitingBy[itemID] = nil
+  for key in pairs(keys) do
+    if scan.waiting[key] then ScoreGear(key) end
   end
-  if found then ns.Refresh() end
+  ns.Refresh()
 end
 
 local function ScanStep()
@@ -1980,7 +1993,7 @@ function ns.ScanUpgrades(delay)
     for _, itemID in ipairs(scan.craftable) do Add(itemID) end
     for _, key in ipairs(SuffixKeysToday()) do Add(key) end
     if full then
-      scan.key, scan.queue, scan.next, scan.total = key, queue, {}, #queue
+      scan.key, scan.queue, scan.next, scan.total, scan.wearable = key, queue, {}, #queue, {}
     elseif #queue == 0 or scan.running then -- a scan running gets to the rest next time
       return
     else
@@ -2660,6 +2673,9 @@ local API_FEATURES = {
   { "Trainer filters", { "trainer filters", "GetTrainerServiceTypeFilter", "SetTrainerServiceTypeFilter" },
     optional = true },
   { "Rested XP", { "rested XP", "GetXPExhaustion", "UnitXPMax", "IsResting" }, optional = true },
+  { "Upgrades per random suffix", { "Auctionator's Forever suffixes", "Auctionator.Utilities.SuffixBonusIDs",
+    "Auctionator.Utilities.SuffixLabels", "Auctionator.Database.GetPrice", "Auctionator.Database.GetPriceAge" },
+    optional = true },
   { "Merchant recording", { "C_MerchantFrame", "C_MerchantFrame.GetItemInfo", "GetMerchantNumItems", "GetMerchantItemID" },
     { "Classic merchant", "GetMerchantItemInfo", "GetMerchantNumItems", "GetMerchantItemID" } },
   { "Disenchant (items not in data)", { "C_Item", "C_Item.GetItemInfo" }, { "GetItemInfo", "GetItemInfo" } },
