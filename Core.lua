@@ -2847,7 +2847,7 @@ SlashCmdList.PROFIT = function(msg)
       print("Profit: /prof rested <0-5> sets your Well Rested rank (the Legacy perk) for every character")
       return
     end
-    print("Profit: rested XP")
+    print("|cffffd100Profit:|r rested XP")
     for _, line in ipairs(ns.RestedLines()) do print("  " .. line) end
   else
     local spellID = FindRecipe(msg)

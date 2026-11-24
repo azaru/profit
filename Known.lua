@@ -255,6 +255,7 @@ local RESTED_CAP, RESTED_PER_HOUR, WELL_RESTED, WELL_RESTED_RANKS = 1.5, 0.05 / 
 local function ScanRested()
   local me = Me()
   if not (me and GetXPExhaustion and UnitXPMax and IsResting) then return end
+  if UnitClass then me.class = select(2, UnitClass("player")) or me.class end -- for its color in /prof rested
   local bar = UnitXPMax("player")
   if not bar or bar <= 0 then return end -- not loaded yet, or logging out: keep the last reading
   if GetMaxPlayerLevel and UnitLevel("player") >= GetMaxPlayerLevel() then me.rested = { max = true } return end
@@ -269,39 +270,50 @@ function ns.SetWellRested(rank)
   return true
 end
 
--- A line per character on this realm and faction: rested XP now (others' worked out since they logged out) and the
--- days until it's full.
+-- A line per character on this realm and faction, in color: its name in its class color, a bar of how full its
+-- rested XP is now (others' worked out since they logged out), and the days until it's full.
+local GREY, GREEN, YELLOW, ORANGE, WHITE = "ffa0a0a0", "ff40c040", "ffffd100", "ffff8040", "ffffffff"
+local function Paint(color, text) return "|c" .. color .. text .. "|r" end
+local function Bar(share) -- ten marks, the full ones green
+  local full = math.floor(share * 10 + 0.5)
+  return Paint(GREY, "[") .. Paint(GREEN, string.rep("||", full)) .. Paint(GREY, string.rep("||", 10 - full) .. "]")
+end
 function ns.RestedLines()
   ScanRested()
   local names, lines = {}, {}
-  if (ProfitDB.wellRested or 0) > 0 then lines[1] = "With Well Rested rank " .. ProfitDB.wellRested .. " (set with /prof rested <0-5>)" end
+  if (ProfitDB.wellRested or 0) > 0 then
+    lines[1] = Paint(GREY, "With Well Rested rank " .. ProfitDB.wellRested .. " (set with /prof rested <0-5>)")
+  end
   for name in pairs(ns.AllCharacters()) do names[#names + 1] = name end
   table.sort(names)
   for _, name in ipairs(names) do
     local entry, line = ns.AllCharacters()[name], nil
     local r, well = entry.rested, ProfitDB.wellRested or 0
     if not r or not r.max and not (r.bar and r.bar > 0) then
-      line = "no data yet: log in on it once"
+      line = Paint(GREY, "no data yet: log in on it once")
     elseif r.max then
-      line = "top level, no rested XP"
+      line = Paint(GREY, "top level, no rested XP")
     else
       local bonus = 1 + well * WELL_RESTED
       local cap, rate = r.bar * RESTED_CAP * bonus, r.bar * RESTED_PER_HOUR * bonus
       local xp = math.min(cap, r.xp + (time() - r.at) / 3600 * rate * (r.resting and 1 or 0.25))
-      local days = (cap - xp) / rate / 24
+      local days, share = (cap - xp) / rate / 24, xp / cap
       local where = name == myName and (r.resting and "resting" or "not resting")
         or (r.resting and "logged out resting" or "logged out away from an inn")
-      line = string.format("level %d, %d / %d rested (%.0f%%, %.1f levels), ", r.level, math.floor(xp), math.floor(cap), xp / cap * 100,
-        xp / r.bar)
+      line = string.format("%s %s %s %s ", Paint(GREY, "level " .. r.level), Bar(share),
+        Paint(share >= 1 and GREEN or share >= 0.5 and YELLOW or WHITE, string.format("%.0f%%", share * 100)),
+        Paint(GREY, string.format("(%.1f levels, %d / %d)", xp / r.bar, math.floor(xp), math.floor(cap))))
       if xp >= cap then
-        line = line .. "full"
+        line = line .. Paint(GREEN, "full")
       elseif r.resting then
-        line = line .. string.format("full in %.1f days (%s)", days, where)
+        line = line .. string.format("full in %s %s", Paint(WHITE, string.format("%.1f days", days)), Paint(GREEN, where))
       else
-        line = line .. string.format("full in %.1f days (%s; %.1f in an inn)", days * 4, where, days)
+        line = line .. string.format("full in %s %s%s", Paint(WHITE, string.format("%.1f days", days * 4)),
+          Paint(ORANGE, where), Paint(GREY, string.format(" (%.1f in an inn)", days)))
       end
     end
-    lines[#lines + 1] = name .. ": " .. line
+    local color = entry.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[entry.class]
+    lines[#lines + 1] = (color and color.colorStr and Paint(color.colorStr, name) or name) .. ": " .. line
   end
   return lines
 end
