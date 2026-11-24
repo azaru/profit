@@ -246,15 +246,17 @@ end
 function ns.AllCharacters() return ProfitDB and myName and Characters() or {} end
 function ns.MyName() return myName end
 
--- Rested XP, saved at login and logout so other characters' can be worked out: entry.rested = { xp, bar (the
--- level's XP), level, resting, at (time()) }, or { max = true } at the top level. It caps at a level and a half and
+-- Rested XP, saved while you play (at logout the game no longer says: no XP bar) so other characters' can be worked
+-- out: entry.rested = { xp, bar (the level's XP), level, resting, at (time()) }, or { max = true } at the top level. It caps at a level and a half and
 -- grows 5% of a level per 8 hours resting (an inn or a city), a quarter of that elsewhere.
 local RESTED_CAP, RESTED_PER_HOUR = 1.5, 0.05 / 8
 local function ScanRested()
   local me = Me()
   if not (me and GetXPExhaustion and UnitXPMax and IsResting) then return end
+  local bar = UnitXPMax("player")
+  if not bar or bar <= 0 then return end -- not loaded yet, or logging out: keep the last reading
   if GetMaxPlayerLevel and UnitLevel("player") >= GetMaxPlayerLevel() then me.rested = { max = true } return end
-  me.rested = { xp = GetXPExhaustion() or 0, bar = UnitXPMax("player"), level = UnitLevel("player"),
+  me.rested = { xp = GetXPExhaustion() or 0, bar = bar, level = UnitLevel("player"),
     resting = IsResting() and true or false, at = time() }
 end
 
@@ -267,7 +269,7 @@ function ns.RestedLines()
   table.sort(names)
   for _, name in ipairs(names) do
     local r, line = ns.AllCharacters()[name].rested, nil
-    if not r then
+    if not r or not r.max and not (r.bar and r.bar > 0) then
       line = "no data yet: log in on it once"
     elseif r.max then
       line = "top level, no rested XP"
@@ -373,7 +375,8 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("SKILL_LINES_CHANGED")
 frame:RegisterEvent("PLAYER_LOGOUT")
 for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE",
-  "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }) do
+  "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYER_ENTERING_WORLD", "PLAYER_UPDATE_RESTING", "UPDATE_EXHAUSTION",
+  "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP" }) do
   pcall(frame.RegisterEvent, frame, event) -- not every client has every event
 end
 frame:SetScript("OnEvent", function(_, event, arg1)
@@ -396,6 +399,9 @@ frame:SetScript("OnEvent", function(_, event, arg1)
     ScanRested()
   elseif event == "PLAYER_LOGOUT" then
     ScanItems() -- the bags as you leave, for your other characters
+    ScanRested()
+  elseif event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_UPDATE_RESTING" or event == "UPDATE_EXHAUSTION"
+    or event == "PLAYER_XP_UPDATE" or event == "PLAYER_LEVEL_UP" then
     ScanRested()
   elseif event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED" then -- closing: after what you moved
     ScanItems(true)
