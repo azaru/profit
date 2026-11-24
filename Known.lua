@@ -249,7 +249,8 @@ function ns.MyName() return myName end
 -- Rested XP, saved while you play (at logout the game no longer says: no XP bar) so other characters' can be worked
 -- out: entry.rested = { xp, bar (the level's XP), level, resting, at (time()) }, or { max = true } at the top level. It caps at a level and a half and
 -- grows 5% of a level per 8 hours resting (an inn or a city), a quarter of that elsewhere. The Legacy perk Well Rested
--- adds 4% to both per rank (up to 5); the game doesn't tell addons the rank, so it's set by hand: entry.wellRested.
+-- adds 4% to both per rank (up to 5); the game doesn't tell addons the rank, so it's set by hand, once for every
+-- character: ProfitDB.wellRested.
 local RESTED_CAP, RESTED_PER_HOUR, WELL_RESTED, WELL_RESTED_RANKS = 1.5, 0.05 / 8, 0.04, 5
 local function ScanRested()
   local me = Me()
@@ -261,11 +262,10 @@ local function ScanRested()
     resting = IsResting() and true or false, at = time() }
 end
 
--- Sets this character's Well Rested rank (0 to 5); false when it isn't one.
+-- Sets the Well Rested rank (0 to 5) for every character; false when it isn't one.
 function ns.SetWellRested(rank)
-  local me = Me()
-  if not (me and rank and rank >= 0 and rank <= WELL_RESTED_RANKS and rank % 1 == 0) then return false end
-  me.wellRested = rank > 0 and rank or nil
+  if not (ProfitDB and rank and rank >= 0 and rank <= WELL_RESTED_RANKS and rank % 1 == 0) then return false end
+  ProfitDB.wellRested = rank > 0 and rank or nil
   return true
 end
 
@@ -274,11 +274,12 @@ end
 function ns.RestedLines()
   ScanRested()
   local names, lines = {}, {}
+  if (ProfitDB.wellRested or 0) > 0 then lines[1] = "With Well Rested rank " .. ProfitDB.wellRested .. " (set with /prof rested <0-5>)" end
   for name in pairs(ns.AllCharacters()) do names[#names + 1] = name end
   table.sort(names)
   for _, name in ipairs(names) do
     local entry, line = ns.AllCharacters()[name], nil
-    local r, well = entry.rested, entry.wellRested or 0
+    local r, well = entry.rested, ProfitDB.wellRested or 0
     if not r or not r.max and not (r.bar and r.bar > 0) then
       line = "no data yet: log in on it once"
     elseif r.max then
@@ -300,7 +301,7 @@ function ns.RestedLines()
         line = line .. string.format("full in %.1f days (%s; %.1f in an inn)", days * 4, where, days)
       end
     end
-    lines[#lines + 1] = name .. (well > 0 and " (Well Rested " .. well .. ")" or "") .. ": " .. line
+    lines[#lines + 1] = name .. ": " .. line
   end
   return lines
 end

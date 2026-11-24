@@ -220,8 +220,8 @@ In game, after an Auctionator scan:
 - `/prof rested`: each character's rested XP on this realm and faction, and the days until it's full (a level and a
   half). Saved while you play (`rested` in `ProfitDB.characters`); other characters' is worked out since they
   logged out, at 5% of a level per 8 hours if they logged out resting (an inn or a city) and a quarter of that if not.
-  `/prof rested <0-5>` sets the logged-in character's Well Rested rank (the Legacy perk: 4% more rate and cap per
-  rank), which the game doesn't tell addons (`wellRested` in its entry)
+  `/prof rested <0-5>` sets the Well Rested rank (the Legacy perk: 4% more rate and cap per rank) for every
+  character, which the game doesn't tell addons (`ProfitDB.wellRested`)
 
 In the game's Professions window, at the bottom of the recipe's details: how many crafts Create All makes (what your bags hold the materials
 for) and about how long they take at the recipe's cast time. It counts down as you craft.

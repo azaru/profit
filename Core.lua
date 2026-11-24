@@ -2811,7 +2811,7 @@ SlashCmdList.PROFIT = function(msg)
     print("/prof minimap - show or hide the minimap button")
     print("/prof tooltip - show or hide disenchant values in item tooltips")
     print("/prof rested - your characters' rested XP and when it's full")
-    print("/prof rested <0-5> - this character's Well Rested rank (Legacy), which the game doesn't tell addons")
+    print("/prof rested <0-5> - your Well Rested rank (Legacy) for every character, which the game doesn't tell addons")
     print("/prof debug - which game APIs Profit uses on this client")
     print("/prof testdisenchant - show the \"didn't expect\" popup after your next disenchant")
     print("/prof changelog - what's new in each update")
@@ -2844,7 +2844,7 @@ SlashCmdList.PROFIT = function(msg)
     if ns.ToggleTooltip then ns.ToggleTooltip() end
   elseif cmd == "rested" then
     if rest ~= "" and not ns.SetWellRested(tonumber(rest)) then
-      print("Profit: /prof rested <0-5> sets this character's Well Rested rank (the Legacy perk)")
+      print("Profit: /prof rested <0-5> sets your Well Rested rank (the Legacy perk) for every character")
       return
     end
     print("Profit: rested XP")
