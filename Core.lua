@@ -2472,6 +2472,27 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   -- 1s 30c 3 days ago); usually 1s 10c, now 12% below". "Now" is `each`, the price the cost counts, which buys
   -- past the lowest auction when that one is short.
   local usualShown = false
+  -- After an auction material's price, how today's compares with its usual price and with what you paid on
+  -- average, e.g. "  -12% usual, +5% paid": green below, red above, none within MARK_PCT. `resume`: the line's
+  -- color, back after each mark.
+  local MARK_PCT = 5
+  local function Pct(now, ref) return now and ref and ref > 0 and math.floor((now - ref) / ref * 100 + 0.5) or nil end
+  local function Colored(pct, text, resume)
+    if not pct or math.abs(pct) < MARK_PCT then return text end
+    return string.format("|cff%s%s|r%s", pct < 0 and "40c040" or "ff4040", text, resume)
+  end
+  local function Marks(itemID, each, resume)
+    if not on("paid") then return "" end
+    local mine = ns.YourAuctions(itemID)
+    local bought, marks = mine and mine.bought, {}
+    for _, m in ipairs({ { ns.UsualPrice(itemID), "usual" }, { bought and bought.spent / bought.count, "paid" } }) do
+      local pct = Pct(each, m[1])
+      if pct and math.abs(pct) >= MARK_PCT then
+        table.insert(marks, Colored(pct, string.format("%+d%%", pct), resume) .. " " .. m[2])
+      end
+    end
+    return #marks > 0 and "  " .. table.concat(marks, ", ") or ""
+  end
   local function AddPaid(itemID, depth, each)
     if not on("paid") then return end
     local mine, usual, now = ns.YourAuctions(itemID), ns.UsualPrice(itemID), each
@@ -2482,9 +2503,9 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     end
     if usual then
       usualShown = true
-      local pct = now and math.floor((now - usual) / usual * 100 + 0.5)
+      local pct = Pct(now, usual)
       table.insert(parts, "usually " .. FormatMoney(usual) .. (not pct and "" or pct == 0 and ", now the same"
-        or string.format(", now %d%% %s", math.abs(pct), pct < 0 and "below" or "above")))
+        or ", " .. Colored(pct, string.format("now %d%% %s", math.abs(pct), pct < 0 and "below" or "above"), "|cffa0a0a0")))
     end
     if #parts > 0 then add("|cffa0a0a0%s%s|r", string.rep("    ", depth), table.concat(parts, "; ")) end
   end
@@ -2498,10 +2519,11 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     for i = 1, #sub.r, 2 do
       local subID, subCount = sub.r[i], sub.r[i + 1] * count / ns.Yield(sub)
       local price, source, craftedBy = ReagentPrice(subID, visiting)
-      add("|cffa0a0a0%sfrom %gx %s: %s%s%s|r", string.rep("    ", depth), subCount, ItemName(subID),
+      add("|cffa0a0a0%sfrom %gx %s: %s%s%s%s|r", string.rep("    ", depth), subCount, ItemName(subID),
         price and FormatMoney(price * subCount) or "no price",
         price and string.format(" (%s each)", FormatMoney(price)) or "",
-        source == "vendor" and " (vendor)" or source == "crafted" and " (crafted)" or "")
+        source == "vendor" and " (vendor)" or source == "crafted" and " (crafted)" or "",
+        source == "auction" and not craftedBy and Marks(subID, price, "|cffa0a0a0") or "")
       if craftedBy then AddMadeFrom(subID, subCount, craftedBy, depth + 1, visiting)
       elseif source == "auction" then AddPaid(subID, depth + 1, price) end
     end
@@ -2514,17 +2536,20 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     for _, child in ipairs(node.children) do
       local each = child.cost and child.cost / child.count
       local source = child.spellID and "crafted" or select(2, BuyPrice(child.itemID))
-      add("|cffa0a0a0%sfrom %gx %s: %s%s%s|r", string.rep("    ", depth), child.count / crafts, ItemName(child.itemID),
+      add("|cffa0a0a0%sfrom %gx %s: %s%s%s%s|r", string.rep("    ", depth), child.count / crafts, ItemName(child.itemID),
         child.cost and FormatMoney(child.cost / crafts) or "no price",
         each and string.format(" (%s each)", FormatMoney(each)) or "",
-        source == "vendor" and " (vendor)" or source == "crafted" and " (crafted)" or "")
+        source == "vendor" and " (vendor)" or source == "crafted" and " (crafted)" or "",
+        source == "auction" and Marks(child.itemID, each, "|cffa0a0a0") or "")
       if child.spellID then AddNode(child, depth + 1) elseif source == "auction" then AddPaid(child.itemID, depth + 1, each) end
     end
   end
   for _, reagent in ipairs(e.reagents) do
     local note = reagent.priceSource == "vendor" and " (vendor)" or reagent.craftedBy and " (crafted)" or ""
-    add("%dx %s: %s%s", reagent.count, ItemName(reagent.itemID),
-      reagent.price and FormatMoney(reagent.price * reagent.count) or "no price", note)
+    local auction = reagent.priceSource == "auction" and not (reagent.node and reagent.node.spellID or reagent.craftedBy)
+    add("%dx %s: %s%s%s", reagent.count, ItemName(reagent.itemID),
+      reagent.price and FormatMoney(reagent.price * reagent.count) or "no price", note,
+      auction and Marks(reagent.itemID, reagent.price, "") or "")
     if reagent.node and reagent.node.spellID then
       AddNode(reagent.node, 1)
     elseif reagent.craftedBy then
