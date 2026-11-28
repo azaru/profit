@@ -23,7 +23,7 @@ the data pipeline and the recording workflow.
 - `UI.lua`: the `/prof` window (dropdowns, sortable columns, detail pane; the "Disenchant from AH"
   filter lists items from `ns.DisenchantDeals` instead of recipes; the Upgrades tab, shown with Forever
   Leveling BiS, lists `ns.Upgrades`: buying or crafting each upgrade, each character's gains scored at its login),
-  the copyable text window, and the Create All time at the bottom of the
+  the copyable text window, and the Create All time and craft cost (`ns.RecipeCost`) at the bottom of the
   recipe's details in the game's Professions window.
 - `Changelog.lua`: release notes (`ns.Changelog`) and the "what's new" popup shown once after
   an update. Add an entry at the top for every release, written for players.

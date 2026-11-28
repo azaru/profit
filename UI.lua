@@ -1512,7 +1512,8 @@ end
 
 -- How long the game's Create All takes, at the bottom of the recipe's details in the Professions window: the crafts
 -- the bags hold materials for times the recipe's cast time. It counts down while crafting, as the materials are used.
-local createAllText
+-- On the right, what one craft's materials cost now (ns.RecipeCost).
+local createAllText, craftCostText
 local function UpdateCreateAll()
   local page = ProfessionsFrame and ProfessionsFrame:IsShown() and ProfessionsFrame.CraftingPage
   local form = page and page.SchematicForm
@@ -1520,8 +1521,12 @@ local function UpdateCreateAll()
   if not createAllText then
     createAllText = form:CreateFontString(nil, "OVERLAY", "GameFontNormal") -- the game's yellow
     createAllText:SetPoint("BOTTOMLEFT", form, "BOTTOMLEFT", 20, 40)
+    craftCostText = form:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    craftCostText:SetPoint("BOTTOMRIGHT", form, "BOTTOMRIGHT", -20, 40)
   end
   local info = form:GetRecipeInfo()
+  local cost = info and ns.RecipeCost(info.recipeID)
+  craftCostText:SetText(cost and ("Craft cost:  |cffffffff" .. ns.FormatMoney(cost) .. "|r") or "")
   local ok, count = pcall(C_TradeSkillUI.GetCraftableCount, info and info.recipeID)
   local cast = info and ns.CastSeconds(info.recipeID)
   if not (ok and type(count) == "number") or (issecretvalue and issecretvalue(count)) or count < 1 or not cast then

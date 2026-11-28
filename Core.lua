@@ -472,14 +472,18 @@ function ns.Yield(recipe)
 end
 
 local ReagentPrice
-local function CraftCost(spellID, visiting) -- per item made
+local function MaterialsCost(spellID, visiting) -- per craft
   local recipe, cost = ns.Recipes[spellID], 0
   for i = 1, #recipe.r, 2 do
     local price = ReagentPrice(recipe.r[i], visiting)
     if not price then return nil end
     cost = cost + price * recipe.r[i + 1]
   end
-  return cost / ns.Yield(recipe)
+  return cost
+end
+local function CraftCost(spellID, visiting) -- per item made
+  local cost = MaterialsCost(spellID, visiting)
+  return cost and cost / ns.Yield(ns.Recipes[spellID])
 end
 function ReagentPrice(itemID, visiting)
   local price, source = BuyPrice(itemID)
@@ -507,6 +511,10 @@ function ns.CraftCostOf(itemID)
     if cost and (not best or cost < best) then best = cost end
   end
   return best
+end
+-- One craft's materials now, for the Professions window; nil for a recipe not in the data or a material with no price.
+function ns.RecipeCost(spellID)
+  return ns.Recipes[spellID] and MaterialsCost(spellID)
 end
 
 -- A trainer's required skill and base fee for a recipe from SkillUp Forever (its public API, optional): { skill,

@@ -225,7 +225,8 @@ In game, after an Auctionator scan:
   character, which the game doesn't tell addons (`ProfitDB.wellRested`)
 
 In the game's Professions window, at the bottom of the recipe's details: how many crafts Create All makes (what your bags hold the materials
-for) and about how long they take at the recipe's cast time. It counts down as you craft.
+for) and about how long they take at the recipe's cast time. It counts down as you craft. On the right, what one
+craft's materials cost now, bought or made as the Craft setting says.
 - `/prof changelog`: what's new in each update (also shown once after updating)
 - `/prof debug`: the client build, which game API each feature uses (MISSING if one is missing),
   and what's been detected and recorded; paste it into bug reports
