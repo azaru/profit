@@ -1,10 +1,12 @@
 local addonName, ns = ...
 
--- Item tooltips: the expected disenchant value of gear that can be disenchanted, and with Shift
--- held, what it disenchants into. Turned off with /prof tooltip (ProfitDB.tooltip = false).
+-- Item tooltips: what crafting one costs now, the expected disenchant value of gear that can be disenchanted,
+-- and with Shift held, what it disenchants into. Turned off with /prof tooltip (ProfitDB.tooltip = false).
 
 local function AddLines(tooltip, itemID)
   if not itemID or (ProfitDB and ProfitDB.tooltip == false) then return end
+  local craft = ns.CraftCostOf(itemID)
+  if craft then tooltip:AddDoubleLine("Craft cost", ns.FormatMoney(craft), 1, 0.82, 0, 1, 1, 1) end
   local value, outcomes = ns.DisenchantValue(itemID)
   if not outcomes then return end
   tooltip:AddDoubleLine("Disenchant value", ns.FormatMoney(value), 1, 0.82, 0, 1, 1, 1)
@@ -36,5 +38,5 @@ end
 function ns.ToggleTooltip(quiet)
   ProfitDB.tooltip = ProfitDB.tooltip == false
   if quiet then return end
-  print("Profit: disenchant value in item tooltips " .. (ProfitDB.tooltip and "on" or "off; /prof tooltip to turn it back on"))
+  print("Profit: craft cost and disenchant value in item tooltips " .. (ProfitDB.tooltip and "on" or "off; /prof tooltip to turn it back on"))
 end

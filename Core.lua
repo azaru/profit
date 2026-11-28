@@ -498,6 +498,17 @@ function ReagentPrice(itemID, visiting)
   return price, source, craftedBy
 end
 
+-- What making one of an item costs now, for item tooltips: its cheapest recipe, the materials bought or made as
+-- the Craft setting says. nil when nothing makes it or a material has no price.
+function ns.CraftCostOf(itemID)
+  local best
+  for _, spellID in ipairs(MadeBy[itemID] or {}) do
+    local cost = CraftCost(spellID, { [itemID] = true })
+    if cost and (not best or cost < best) then best = cost end
+  end
+  return best
+end
+
 -- A trainer's required skill and base fee for a recipe from SkillUp Forever (its public API, optional): { skill,
 -- cost } like a recorded trainer, or nil without SkillUp or a trainer for it. Kept for the session, except while
 -- SkillUp is still loading. It fills what Profit's data and trainer visits don't have.
@@ -2809,7 +2820,7 @@ SlashCmdList.PROFIT = function(msg)
     print("/prof path - level Enchanting and your other profession together, from SkillUp Forever's routes")
     print("/prof export - copy your trainer and merchant recordings to share")
     print("/prof minimap - show or hide the minimap button")
-    print("/prof tooltip - show or hide disenchant values in item tooltips")
+    print("/prof tooltip - show or hide craft costs and disenchant values in item tooltips")
     print("/prof rested - your characters' rested XP and when it's full")
     print("/prof rested <0-5> - your Well Rested rank (Legacy) for every character, which the game doesn't tell addons")
     print("/prof debug - which game APIs Profit uses on this client")

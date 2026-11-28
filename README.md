@@ -215,8 +215,9 @@ In game, after an Auctionator scan:
   is off in Options)
 - `/prof export`: a string of your trainer, merchant and disenchant recordings to copy and share
 - `/prof minimap`: show or hide the minimap button (click it to open the window, right-click for the options, drag to move it)
-- `/prof tooltip`: show or hide the estimated disenchant value in item tooltips (on by default;
-  hold Shift for the materials and their chances)
+- `/prof tooltip`: show or hide what crafting an item costs now (its cheapest recipe, materials bought or made as
+  the Craft setting says) and the estimated disenchant value in item tooltips (on by default; hold Shift for the
+  disenchant materials and their chances)
 - `/prof rested`: each character's rested XP on this realm and faction, and the days until it's full (a level and a
   half). Saved while you play (`rested` in `ProfitDB.characters`); other characters' is worked out since they
   logged out, at 5% of a level per 8 hours if they logged out resting (an inn or a city) and a quarter of that if not.

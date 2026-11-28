@@ -274,7 +274,7 @@ local function Create()
   Step()
 
   Section("Tooltips", "all characters")
-  Check("Disenchant value in item tooltips", "Hold Shift for each material with its chance and price.",
+  Check("Craft cost and disenchant value in item tooltips", "Hold Shift for each disenchant material with its chance and price.",
     function() return ProfitDB.tooltip ~= false end, function(on)
       if on ~= (ProfitDB.tooltip ~= false) then ns.ToggleTooltip(true) end
     end)
