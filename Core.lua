@@ -2269,6 +2269,25 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     add("|cffffd100" .. fmt .. "|r", ...)
   end
   local function on(key) return not skip and ns.DetailShown(key) end -- a part of the section shown
+  -- How a price now compares with its usual price and with what you paid, e.g. "  -12% usual, +5% paid": green
+  -- below, red above, none within MARK_PCT. `resume`: the line's color, back after each mark.
+  local MARK_PCT = 5
+  local function Pct(now, ref) return now and ref and ref > 0 and math.floor((now - ref) / ref * 100 + 0.5) or nil end
+  local function Colored(pct, text, resume)
+    if not pct or math.abs(pct) < MARK_PCT then return text end
+    return string.format("|cff%s%s|r%s", pct < 0 and "40c040" or "ff4040", text, resume)
+  end
+  local function MarkText(now, usual, paid, resume)
+    local marks = {}
+    for _, m in ipairs({ { usual, "usual" }, { paid, "paid" } }) do
+      local pct = Pct(now, m[1])
+      if pct and math.abs(pct) >= MARK_PCT then
+        table.insert(marks, Colored(pct, string.format("%+d%%", pct), resume) .. " " .. m[2])
+      end
+    end
+    return #marks > 0 and "  " .. table.concat(marks, ", ") or ""
+  end
+  local totalMarks = { usual = nil, paid = nil } -- the materials' total at usual prices and at what you paid
   local function signed(copper)
     return copper and ((copper < 0 and "|cffff4040" or "|cff40c040") .. FormatMoney(copper) .. "|r") or FormatMoney(copper)
   end
@@ -2366,12 +2385,16 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     end
     -- Under it, what a craft's materials cost now and at what you paid for them on the auction house (Journalator,
     -- ns.YourAuctions): each auction material at your average price, those you never bought at today's.
-    local paid, bought = 0, {}
+    -- And at their usual prices (AHledger), for the marks after the total.
+    local paid, bought, usualSum, anyUsual = 0, {}, 0, false
     local function Leaf(itemID, count, each, source)
       local mine = source == "auction" and ns.YourAuctions(itemID)
       local yours = mine and mine.bought and mine.bought.spent / mine.bought.count
       if yours then table.insert(bought, ItemName(itemID)) end
       paid = paid and (yours or each) and paid + (yours or each) * count
+      local usual = source == "auction" and ns.UsualPrice(itemID)
+      if usual then anyUsual = true end
+      usualSum = usualSum and (usual or each) and usualSum + (usual or each) * count
     end
     local function Walk(node, per)
       for _, child in ipairs(node.children) do
@@ -2385,12 +2408,14 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       if reagent.node and reagent.node.spellID then Walk(reagent.node, crafts)
       else Leaf(reagent.itemID, reagent.count, reagent.price, reagent.craftedBy and "crafted" or reagent.priceSource) end
     end
+    totalMarks.usual = anyUsual and usualSum or nil
+    totalMarks.paid = #bought > 0 and paid or nil
     if e.cost and ns.DetailShown("cost") then
       local text = "Cost per craft: " .. FormatMoney(e.cost) .. " now"
       if paid and #bought > 0 then
         local pct = math.floor((paid - e.cost) / e.cost * 100 + 0.5)
         text = text .. string.format("; %s at what you paid%s  |cffa0a0a0(%s)|r", FormatMoney(paid),
-          pct == 0 and "" or string.format(", %d%% %s", math.abs(pct), pct < 0 and "less" or "more"),
+          pct == 0 and "" or ", " .. Colored(-pct, string.format("%d%% %s", math.abs(pct), pct < 0 and "less" or "more"), ""),
           table.concat(bought, ", "))
       end
       table.insert(lines, adviceAt + (confidence and 1 or 0), text)
@@ -2466,32 +2491,18 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   end
 
   -- What it's made from, per craft, down the chain of materials you make.
-  header("materials", "Materials, per craft: %s", FormatMoney(e.cost))
+  header("materials", "Materials, per craft: %s%s", FormatMoney(e.cost), ns.DetailShown("paid")
+    and MarkText(e.cost, totalMarks.usual, totalMarks.paid, "|cffffd100") or "")
   -- Under a material bought on the auction house: what you paid for it (Journalator) and what it usually sells for
   -- (AHledger), so you can tell a cheap moment from a dear one, e.g. "you paid 1s 20c on average (40, the latest
   -- 1s 30c 3 days ago); usually 1s 10c, now 12% below". "Now" is `each`, the price the cost counts, which buys
   -- past the lowest auction when that one is short.
   local usualShown = false
-  -- After an auction material's price, how today's compares with its usual price and with what you paid on
-  -- average, e.g. "  -12% usual, +5% paid": green below, red above, none within MARK_PCT. `resume`: the line's
-  -- color, back after each mark.
-  local MARK_PCT = 5
-  local function Pct(now, ref) return now and ref and ref > 0 and math.floor((now - ref) / ref * 100 + 0.5) or nil end
-  local function Colored(pct, text, resume)
-    if not pct or math.abs(pct) < MARK_PCT then return text end
-    return string.format("|cff%s%s|r%s", pct < 0 and "40c040" or "ff4040", text, resume)
-  end
-  local function Marks(itemID, each, resume)
+  local function Marks(itemID, each, resume) -- after an auction material's price
     if not on("paid") then return "" end
     local mine = ns.YourAuctions(itemID)
-    local bought, marks = mine and mine.bought, {}
-    for _, m in ipairs({ { ns.UsualPrice(itemID), "usual" }, { bought and bought.spent / bought.count, "paid" } }) do
-      local pct = Pct(each, m[1])
-      if pct and math.abs(pct) >= MARK_PCT then
-        table.insert(marks, Colored(pct, string.format("%+d%%", pct), resume) .. " " .. m[2])
-      end
-    end
-    return #marks > 0 and "  " .. table.concat(marks, ", ") or ""
+    local bought = mine and mine.bought
+    return MarkText(each, ns.UsualPrice(itemID), bought and bought.spent / bought.count, resume)
   end
   local function AddPaid(itemID, depth, each)
     if not on("paid") then return end
