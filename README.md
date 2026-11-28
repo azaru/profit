@@ -70,9 +70,9 @@ In game, after an Auctionator scan:
   not part of Journalator's API, so it may break with a Journalator update). Under each material bought on the
   auction house, the details say what you paid for it on average over 90 days (Journalator's buyer invoices, any
   of your characters on the realm and faction), how many and the latest price, and with AHledger its usual price
-  and how far today's is from it, to tell a cheap moment from a dear one. After the material's price, marks say how
-  far today's is from the usual price and from what you paid ("-12% usual, +25% paid"), green when cheaper and red
-  when dearer, none within 5%; the materials' total has the same marks, for the whole craft. Under Confidence, **Cost per craft**
+  and how far today's is from it, to tell a cheap moment from a dear one. After the material's price, a mark says how
+  far today's is from what you paid ("+25% paid"), green when cheaper and red when dearer, none within 5%; the
+  materials' total has the same mark, for the whole craft. Under Confidence, **Cost per craft**
   puts the two side by side: the batch's materials now, and the same route (what it makes, what it buys) with each
   auction material at what you paid on average, those you never bought at today's price.
   The details suggest a price to list at (`ns.SuggestedPrice`), the one Sell: Safe counts: 1c under the cheapest
