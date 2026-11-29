@@ -158,7 +158,7 @@ function ns.UsualPrice(itemID)
   end
 end
 -- How far over the usual price, in percent, an auction price counts as inflated ("^" in the list, red in recipe
--- details, and Sell: Safe counts the vendor), set in Options.
+-- details, Sell: Safe counts the vendor, and Best batch counts no more than it: UsualCap), set in Options.
 ns.DEFAULT_HIGH_PRICE = 50
 local function HighPrice() return 1 + (ProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE) / 100 end
 
@@ -1538,9 +1538,12 @@ end
 -- { best, why, cap = { crafts, by }, paceItem, steps }, or nil for a recipe that makes no item. steps (only with
 -- `rows`, for the details): up to MAX_ROWS of { from, to, each (what those crafts cost each), revenue (one craft's
 -- sale), profit (the batch's, at `to`), jump = { itemID, from, to } (a material's price rising there) }, through the
--- best and one more. why, when there's no best: "price", "listed", "loss", "pace" (not one craft sells in those
--- days) or "flat" (no material gets dearer with the batch: only their lowest auction is known, or vendors sell
--- them). cap.by: "listed" (the last scan's materials), "pace" or "max".
+-- best and one more. why, when there's no best: "price", "listed", "loss", "thin", "gold", "pace" (not one craft
+-- sells in those days), "high" (it only pays at today's price, well over the usual one) or "flat" (no material gets
+-- dearer with the batch: only their lowest auction is known, or vendors sell them). cap.by: "listed" (the last
+-- scan's materials), "pace" or "max". An auction price well over the usual one (HighPrice, with AHledger) may not
+-- hold for a batch, so the sale counts no more than that: `counted` is then { sale, today }, one craft's, and
+-- `revenue(n)` is what one craft of n counts for.
 local MAX_ROWS = 8
 -- How much dearer one more craft can get at once before Best batch stops buying, in percent (set in Options).
 ns.DEFAULT_JUMP_PCT = 10
@@ -1595,6 +1598,12 @@ local function FirstJump(one, list)
   end
 end
 
+-- An auction price, at most HighPrice over the item's usual one (AHledger).
+local function UsualCap(itemID, price)
+  local usual = ns.UsualPrice(itemID)
+  return usual and math.min(price, usual * HighPrice()) or price
+end
+
 local function BestBatch(spellID, sellTo, one, rev1, soldTo)
   local r = ns.Recipes[spellID]
   local result = { steps = {} }
@@ -1638,7 +1647,25 @@ local function BestBatch(spellID, sellTo, one, rev1, soldTo)
     if n < limit then limit, by = n, "pace" end
   end
   result.cap = { crafts = limit, by = by }
-  local function Revenue(n) return Sale(spellID, sellTo, n) or 0 end
+  -- The share of an auction sale counted (Safe caps its own), and the vendor's where Highest would take it instead.
+  local keep, floor = 1, 0
+  if sellTo == "disenchant" then
+    local value, outcomes = ns.DisenchantValue(r.m[1])
+    local capped = 0
+    for _, o in ipairs(outcomes) do
+      capped = capped + o.chance / 100 * (o.min + o.max) / 2 * UsualCap(o.itemID, o.price) * (1 - AH_CUT)
+    end
+    if value > 0 then keep = capped / value end
+  elseif soldTo == "auction" and sellTo ~= "safe" then
+    local price = AuctionPrice(r.m[1])
+    keep = UsualCap(r.m[1], price) / price
+    if sellTo == "highest" then floor = ns.SellValue(r.m[1]) * ns.Yield(r) end
+  end
+  local function Revenue(n) return math.max((Sale(spellID, sellTo, n) or 0) * keep, floor) end
+  result.revenue = Revenue
+  local today = rev1
+  rev1 = Revenue(1)
+  if rev1 < today then result.counted = { sale = rev1, today = today } end
   -- Where one craft's sale falls: the last size of each price, found by bisection.
   local n, ends = 1, {}
   while n <= limit do
@@ -1674,7 +1701,11 @@ local function BestBatch(spellID, sellTo, one, rev1, soldTo)
   local least = ns.MinMarginPct() / 100
   local firstMargin = one.cost > 0 and (rev1 - one.cost) / one.cost or math.huge
   result.firstMargin, result.need = firstMargin, math.max(least, firstMargin * ns.KeepMarginPct() / 100)
-  if firstMargin < least then result.why = rev1 > one.cost and "thin" or "loss" return result end
+  if firstMargin < least then
+    -- "high": it would pay at today's price; else as today's price has it
+    result.why = today >= one.cost * (1 + least) and "high" or today > one.cost and "thin" or "loss"
+    return result
+  end
   local most = 1 / (1 + result.need) -- the dearest a craft may cost, as a share of what it sells for
   local bestProfit
   local list = search
@@ -1736,7 +1767,7 @@ local function BestBatch(spellID, sellTo, one, rev1, soldTo)
 end
 
 -- The details' rows: sizes through the best and the one after it (or the first few without a best), spread over them.
-local function BatchRows(spellID, sellTo, result)
+local function BatchRows(spellID, result)
   local list, rows = result.sizes, {}
   local top = math.min(#list, MAX_ROWS - 1) -- the best's index, else the first few
   for k, s in ipairs(list) do if s == result.best then top = k end end
@@ -1749,7 +1780,7 @@ local function BatchRows(spellID, sellTo, result)
     local n = list[k]
     local batch = ns.Batch(spellID, n)
     if not batch.cost or #batch.short > 0 then break end
-    local revenue = Sale(spellID, sellTo, n) or 0
+    local revenue = result.revenue(n)
     local profit = revenue * n - batch.cost
     local step = { from = prevN + 1, to = n, each = (batch.cost - prevCost) / (n - prevN), revenue = revenue,
       profit = profit, jump = result.jumps[prevN] }
@@ -1777,7 +1808,7 @@ function ns.BatchSteps(spellID, sellTo, rows)
     result = BestBatch(spellID, sellTo, one, rev1, soldTo)
     stepsCache[key] = result
   end
-  if rows and result.sizes and not result.rows then result.rows, result.steps = true, BatchRows(spellID, sellTo, result) end
+  if rows and result.sizes and not result.rows then result.rows, result.steps = true, BatchRows(spellID, result) end
   return result
 end
 
@@ -2853,7 +2884,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   -- Batch sizes (ns.BatchSteps): what more crafts cost each as the cheaper auctions run out, and the best size.
   local steps = r.m and ns.BatchSteps(spellID, sellTo, true)
   local why = steps and steps.why
-  if steps and (#steps.steps > 0 or why == "pace" or why == "thin" or why == "gold") then
+  if steps and (#steps.steps > 0 or why == "pace" or why == "thin" or why == "gold" or why == "high") then
     local was = skip
     header("batchSizes", "Batch sizes%s", steps.best and string.format(": best %d craft%s", steps.best,
       steps.best == 1 and "" or "s") or why == "loss" and ": none makes a profit" or "")
@@ -2892,7 +2923,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       Note("Stops at %d: what sells in %s days%s, at AHledger's pace.", steps.best, ns.PaceDays()[2], paceItem)
     elseif stop == "max" then
       Note("Stops at %d, the most Profit prices.", steps.best)
-    elseif why == "thin" then
+    elseif why == "thin" or why == "high" then
       Note("One craft makes %d%%, under the least %d%% set in /prof config.", math.floor(steps.firstMargin * 100 + 0.5),
         ns.MinMarginPct())
     elseif why == "gold" then
@@ -2904,7 +2935,12 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       Note("Its materials cost the same at any size: only their lowest auction is known (Scan materials " ..
         "prices every auction), or vendors sell them.")
     end
-    if why == "pace" or stop == "pace" then
+    local counted = steps.counted
+    if counted then -- what the table and the notes above count the sale at
+      Note("One craft's sale counts for %s, not today's %s: a price more than %d%% over the usual may not hold " ..
+        "for a batch.", FormatMoney(counted.sale), FormatMoney(counted.today), math.floor((HighPrice() - 1) * 100 + 0.5))
+    end
+    if why == "pace" or stop == "pace" or counted then
       Note("%s", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)")
     end
     skip = was

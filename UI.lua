@@ -248,6 +248,9 @@ local function NoBatchText(e)
   if state.batchMode == "best" then
     if e.noBatch == "pace" then why = "not one craft's worth sells in " .. ns.PaceDays()[2] .. " days" end
     if e.noBatch == "thin" then why = "one craft makes under " .. ns.MinMarginPct() .. "% on its cost" end
+    if e.noBatch == "high" then
+      why = "its price is well over the usual, and near the usual one a craft makes under " .. ns.MinMarginPct() .. "%"
+    end
     return string.format("No best batch: %s.", why)
   end
   local gold = ns.FormatMoney(math.floor(state.amount * 10000 + 0.5))

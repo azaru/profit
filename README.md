@@ -59,7 +59,9 @@ are in [COMMANDS.md](COMMANDS.md).
     - the materials your last scan listed;
     - with AHledger, what sells in the Stock's steady days.
 
-    The percentages are set in `/prof config`, and the details say which limit stopped it.
+    With AHledger, a sale price over the usual one by more than the "inflated price" setting counts at that much:
+    it may not hold for a whole batch. The percentages are set in `/prof config`, and the details say which limit
+    stopped it.
 - **Checkboxes:** Profitable only, Skill-ups only and Confident only.
 - **Craft materials:**
   - **Cheapest:** make what you can when that's cheaper.
