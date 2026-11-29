@@ -1545,6 +1545,15 @@ local MAX_ROWS = 8
 -- How much dearer one more craft can get at once before Best batch stops buying, in percent (set in Options).
 ns.DEFAULT_JUMP_PCT = 10
 function ns.JumpPct() return ProfitDB.jumpPct or ns.DEFAULT_JUMP_PCT end
+-- The least margin, in percent of its cost, the next craft must still make (Options); it must also keep half the
+-- first craft's, so buying stops well before the last craft barely pays.
+ns.DEFAULT_MIN_MARGIN = 10
+function ns.MinMarginPct() return ProfitDB.minMarginPct or ns.DEFAULT_MIN_MARGIN end
+-- The character's gold, in copper; nil where the game can't say.
+function ns.Money()
+  local ok, money = pcall(GetMoney)
+  return ok and type(money) == "number" and money or nil
+end
 -- Where one more craft first costs JumpPct more than the one before: { crafts (the last before it), itemID, from, to
 -- (the material that rose most, its price before and after), pct }, or nil. A craft's cost is one craft's, with each
 -- auction material at the price of the auction its last unit comes from. `list`: the sizes, ascending, which include
@@ -1658,6 +1667,12 @@ local function BestBatch(spellID, sellTo, one, rev1, soldTo)
     batches[s] = batches[s] or ns.Batch(spellID, s)
     return #batches[s].short == 0 and batches[s].cost or nil
   end
+  -- The margin each further craft needs: half the first's, at least the least set.
+  local least = ns.MinMarginPct() / 100
+  local firstMargin = one.cost > 0 and (rev1 - one.cost) / one.cost or math.huge
+  result.firstMargin, result.need = firstMargin, math.max(least, firstMargin / 2)
+  if firstMargin < least then result.why = rev1 > one.cost and "thin" or "loss" return result end
+  local most = 1 / (1 + result.need) -- the dearest a craft may cost, as a share of what it sells for
   local bestProfit
   local list = search
   local i = 1
@@ -1666,20 +1681,48 @@ local function BestBatch(spellID, sellTo, one, rev1, soldTo)
     if rev <= 0 then break end
     local j = i -- this price's last size
     while j < #list and not ends[list[j]] do j = j + 1 end
-    -- The last size whose crafts since the size before still cost less each than they sell for.
+    -- The last size whose crafts since the size before still make the margin needed.
+    local function Pays(k)
+      local hi, lo = Cost(list[k]), k > 1 and Cost(list[k - 1]) or 0
+      return hi and lo and (hi - lo) / (list[k] - (k > 1 and list[k - 1] or 0)) <= rev * most
+    end
+    if i > 1 and not Pays(i) then break end -- a lower sale from here on: no further crafts pay
     local a, b = i, j
     while a < b do
       local mid = math.ceil((a + b) / 2)
-      local hi, lo = Cost(list[mid]), Cost(list[mid - 1])
-      if hi and lo and (hi - lo) / (list[mid] - list[mid - 1]) < rev then a = mid else b = mid - 1 end
+      if Pays(mid) then a = mid else b = mid - 1 end
     end
     local cost = Cost(list[a])
     local profit = cost and rev * list[a] - cost
     if profit and profit > 0 and (not bestProfit or profit > bestProfit) then result.best, bestProfit = list[a], profit end
     i = j + 1
   end
+  -- No more than the character's gold buys.
+  local money = ns.Money()
+  if result.best and money and Cost(result.best) > money then
+    if Cost(1) > money then result.best, result.why = nil, "gold" return result end
+    local lo, hi = 1, result.best
+    while hi - lo > 1 do
+      local mid = math.floor((lo + hi) / 2)
+      if Cost(mid) <= money then lo = mid else hi = mid end
+    end
+    result.best, result.stop = lo, "gold"
+  end
   if not deep and by ~= "pace" then result.best, result.why = nil, "flat"
-  elseif not result.best then result.why = "loss" end
+  elseif not result.best then result.why = "loss"
+  elseif not result.stop then
+    result.stop = jump and result.best == jump.crafts and "jump" or result.best == limit and by or "margin"
+  end
+  if result.stop == "margin" then -- the next size's margin, for the details
+    for k, s in ipairs(list) do
+      if s == result.best and list[k + 1] then
+        local hi, lo = Cost(list[k + 1]), Cost(s)
+        local each = hi and lo and (hi - lo) / (list[k + 1] - s)
+        local rev = Revenue(list[k + 1])
+        result.nextMargin = each and each > 0 and (rev - each) / each
+      end
+    end
+  end
   return result
 end
 
@@ -1716,7 +1759,8 @@ function ns.BatchSteps(spellID, sellTo, rows)
   local r = ns.Recipes[spellID]
   if not (r and r.m) then return nil end
   local one, rev1, soldTo = ns.Batch(spellID, 1), Sale(spellID, sellTo, 1)
-  local key = table.concat({ spellID, sellTo or "", ns.CraftMode(), ns.JumpPct(), rev1 or "", one.cost or "" }, ":")
+  local key = table.concat({ spellID, sellTo or "", ns.CraftMode(), ns.JumpPct(), ns.MinMarginPct(),
+    math.floor((ns.Money() or 0) / 10000), rev1 or "", one.cost or "" }, ":")
   local result = stepsCache[key]
   if not result then
     result = BestBatch(spellID, sellTo, one, rev1, soldTo)
@@ -2797,10 +2841,11 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
 
   -- Batch sizes (ns.BatchSteps): what more crafts cost each as the cheaper auctions run out, and the best size.
   local steps = r.m and ns.BatchSteps(spellID, sellTo, true)
-  if steps and (#steps.steps > 0 or steps.why == "pace") then
+  local why = steps and steps.why
+  if steps and (#steps.steps > 0 or why == "pace" or why == "thin" or why == "gold") then
     local was = skip
     header("batchSizes", "Batch sizes%s", steps.best and string.format(": best %d craft%s", steps.best,
-      steps.best == 1 and "" or "s") or steps.why == "loss" and ": none makes a profit" or "")
+      steps.best == 1 and "" or "s") or why == "loss" and ": none makes a profit" or "")
     for i, s in ipairs(steps.steps) do
       if i > 8 then add("|cffa0a0a0  and %d more|r", #steps.steps - 8) break end
       local range = s.from == s.to and tostring(s.to) or (s.from .. "-" .. s.to)
@@ -2812,29 +2857,43 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         if not steps.best or s.from > steps.best then break end
       else
         local isBest = steps.best and s.from <= steps.best and steps.best <= s.to
-        add("  %s%s: %s each%s, profit %s%s", isBest and "|cff40c040" or "", range, FormatMoney(s.each), jump,
-          FormatMoney(s.profit), isBest and " (best)|r" or "")
+        local past = steps.best and s.from > steps.best -- left out: why is under the table
+        add("  %s%s: %s each%s, profit %s%s", isBest and "|cff40c040" or past and "|cffa0a0a0" or "", range,
+          FormatMoney(s.each), jump, FormatMoney(s.profit), isBest and " (best)|r" or past and "|r" or "")
       end
     end
-    local cap, jump = steps.cap, steps.jump
-    if jump and steps.best == jump.crafts then
-      add("|cffa0a0a0Stops at %d: the next craft costs %d%% more (%s %s to %s).|r", jump.crafts, jump.pct,
+    local jump, stop = steps.jump, steps.stop
+    local function Note(text, ...) add("|cffa0a0a0" .. text .. "|r", ...) end
+    local paceItem = steps.paceItem and " (" .. ItemName(steps.paceItem) .. ")" or ""
+    if stop == "jump" then
+      Note("Stops at %d: the next craft costs %d%% more (%s %s to %s).", jump.crafts, jump.pct,
         ItemName(jump.itemID), FormatMoney(jump.from), FormatMoney(jump.to))
-    end
-    if steps.why == "pace" then
-      add("|cffa0a0a0Not one craft's worth%s sells in %d days (AHledger's pace).|r",
+    elseif stop == "margin" then
+      Note("Stops at %d: the next craft makes %s, under the %d%% it needs (half the first craft's %d%%, at least %d%%).",
+        steps.best, steps.nextMargin and math.floor(steps.nextMargin * 100 + 0.5) .. "%" or "less",
+        math.floor(steps.need * 100 + 0.5), math.floor(steps.firstMargin * 100 + 0.5), ns.MinMarginPct())
+    elseif stop == "gold" then
+      Note("Stops at %d: what your gold buys (%s).", steps.best, FormatMoney(ns.Money() or 0))
+    elseif stop == "listed" then
+      Note("Stops at %d: the materials your last scan listed.", steps.best)
+    elseif stop == "pace" then
+      Note("Stops at %d: what sells in %s days%s, at AHledger's pace.", steps.best, ns.PaceDays()[2], paceItem)
+    elseif stop == "max" then
+      Note("Stops at %d, the most Profit prices.", steps.best)
+    elseif why == "thin" then
+      Note("One craft makes %d%%, under the least %d%% set in /prof config.", math.floor(steps.firstMargin * 100 + 0.5),
+        ns.MinMarginPct())
+    elseif why == "gold" then
+      Note("Your gold (%s) doesn't pay for one craft.", FormatMoney(ns.Money() or 0))
+    elseif why == "pace" then
+      Note("Not one craft's worth%s sells in %s days (AHledger's pace).",
         steps.paceItem and " of " .. ItemName(steps.paceItem) or "", ns.PaceDays()[2])
-    elseif steps.why == "flat" then
-      add("|cffa0a0a0Its materials cost the same at any size: only their lowest auction is known (Scan materials " ..
-        "prices every auction), or vendors sell them.|r")
-    elseif cap and cap.by == "pace" then
-      add("|cffa0a0a0Up to %d crafts: what sells in %d days%s, at AHledger's pace.|r", cap.crafts, ns.PaceDays()[2],
-        steps.paceItem and " (" .. ItemName(steps.paceItem) .. ")" or "")
-    elseif cap and cap.by == "listed" then
-      add("|cffa0a0a0Up to %d crafts: the materials your last scan listed.|r", cap.crafts)
+    elseif why == "flat" then
+      Note("Its materials cost the same at any size: only their lowest auction is known (Scan materials " ..
+        "prices every auction), or vendors sell them.")
     end
-    if steps.why == "pace" or cap and cap.by == "pace" then
-      add("|cffa0a0a0%s|r", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)")
+    if why == "pace" or stop == "pace" then
+      Note("%s", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)")
     end
     skip = was
   end
@@ -2988,6 +3047,7 @@ local API_FEATURES = {
   { "Pattern last seen", { "Auctionator", "Auctionator.API.v1.GetAuctionAgeByItemID" }, optional = true },
   { "Stock column", { "AHledger", "AHledgerAPI.GetPrice" }, optional = true, integration = "AHledger" },
   { "Posting duration (realm time)", { "GetGameTime", "GetGameTime" }, optional = true },
+  { "Best batch: your gold", { "GetMoney", "GetMoney" }, optional = true },
   { "Your last sale and return", { "Journalator logs", "Journalator.Archiving.GetRange" }, optional = true,
     integration = "Journalator" },
   { "Trainer levels and fees", { "SkillUp Forever", "SkillUpForever.API.RecipeRequirement" }, optional = true,

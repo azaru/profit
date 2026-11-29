@@ -170,6 +170,31 @@ local function Create()
   table.insert(refreshers, JumpText)
   Step()
 
+  Text(p, "GameFontHighlight", "Best batch: least margin, %", 44)
+  Help("Best batch stops buying once the next craft would make less than this on what it costs, or less than half " ..
+    "the first craft's margin.")
+  local margin = CreateFrame("EditBox", nil, p, "InputBoxTemplate")
+  margin:SetSize(40, 20)
+  margin:SetPoint("TOPLEFT", 306, y + 2)
+  margin:SetAutoFocus(false)
+  margin:SetMaxLetters(3)
+  local function MarginText() margin:SetText(tostring(ns.MinMarginPct())) end
+  margin:SetScript("OnEditFocusLost", function(self)
+    local value = tonumber(self:GetText())
+    if value then
+      value = math.max(0, math.min(500, math.floor(value)))
+      if value ~= ns.MinMarginPct() then
+        ProfitDB.minMarginPct = value ~= ns.DEFAULT_MIN_MARGIN and value or nil
+        ns.Refresh()
+      end
+    end
+    MarginText()
+  end)
+  margin:SetScript("OnEnterPressed", margin.ClearFocus)
+  margin:SetScript("OnEscapePressed", margin.ClearFocus)
+  table.insert(refreshers, MarginText)
+  Step()
+
   local saved = Text(p, "GameFontHighlight", "", 44)
   Help("Every auction Profit has seen of each material, to price batches cheapest first. Forget them if " ..
     "they look out of date.")

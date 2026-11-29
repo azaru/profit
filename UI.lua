@@ -236,6 +236,7 @@ local NO_BATCH = {
   loss = "it loses money",
   slow = "a batch that big doesn't sell fast, so Sell: Safe counts it at the vendor's price",
   flat = "its materials cost the same at any size (only their lowest auction is known, or vendors sell them)",
+  gold = "your gold doesn't pay for one craft",
 }
 local function NoBatchText(e)
   local why = NO_BATCH[e.noBatch] or "no price"
@@ -246,6 +247,7 @@ local function NoBatchText(e)
   if state.batchMode == "crafts" then return string.format("Can't make %d crafts: %s.", state.crafts, why) end
   if state.batchMode == "best" then
     if e.noBatch == "pace" then why = "not one craft's worth sells in " .. ns.PaceDays()[2] .. " days" end
+    if e.noBatch == "thin" then why = "one craft makes under " .. ns.MinMarginPct() .. "% on its cost" end
     return string.format("No best batch: %s.", why)
   end
   local gold = ns.FormatMoney(math.floor(state.amount * 10000 + 0.5))
@@ -437,10 +439,10 @@ local CONTROLS = {
       get = function() return state.batchMode end, text = function() return Label(BATCH_MODES, state.batchMode) end,
       set = function(value) state.batchMode, state.offset = value, 0 end, boxText = BatchText, setBox = SetBatchText,
       tip = "How big each recipe's batch is: a number of crafts, as many as some gold buys, the fewest that earn some " ..
-        "gold, or Best batch: buying until the cheaper auctions of its materials run out and one more craft would cost " ..
-        "more than the one before by the jump set in /prof config (10%), while the next craft still pays, and on " ..
-        "the auction house no more than sells in the Stock's steady days (with AHledger). A recipe's details show " ..
-        "where its materials get dearer." },
+        "gold, or Best batch: where to stop buying, the first of: one more craft costing 10% more than the one " ..
+        "before (a price jump), the next craft making under half the first craft's margin or 10% (both set in " ..
+        "/prof config), your gold, the listed materials, and on the auction house what sells in the Stock's steady " ..
+        "days (with AHledger). A recipe's details say which, and where its materials get dearer." },
     { key = "search", label = "Search (both tabs; empties when hidden)", kind = "none" },
     { key = "scan", label = "Scan materials button", kind = "none" },
     { key = "profitable", label = "Profitable only", kind = "check" },
