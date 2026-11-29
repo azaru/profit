@@ -2250,7 +2250,7 @@ ns.DetailParts = {
   { "sell", "Will it sell?", { { "suggested", "Suggested price" }, { "pace", "Stock: how fast it sells" },
     { "post", "How long to post for" }, { "usual", "Usual price" }, { "yours", "Your last sale and return" } } },
   { "materials", "Materials", { { "madeFrom", "What made materials take" },
-    { "paid", "What you paid and the usual price" }, { "notes", "Notes: auctions seen, what you hold" } } },
+    { "paid", "What you paid" }, { "notes", "Notes: auctions seen, what you hold" } } },
   { "disenchant", "Disenchant" },
   { "learn", "Learn" },
 }
@@ -2260,7 +2260,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   crafts = crafts or 1
   local e = ns.Evaluate(spellID, sellTo, crafts)
   local r = e.recipe
-  local lines, credited = {}, false -- credited: AHledger's credit line is in
+  local lines = {}
   local skip = false -- in a section hidden in Options (ns.DetailShown)
   local function add(fmt, ...) if not skip then table.insert(lines, string.format(fmt, ...)) end end
   local function header(key, fmt, ...)
@@ -2476,18 +2476,15 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     end
     if pace and (on("pace") or on("post")) or usual and on("usual") then
       add("|cffa0a0a0%s|r", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)")
-      credited = true
     end
   end
 
   -- What it's made from, per craft, down the chain of materials you make.
   header("materials", "Materials, per craft: %s%s", FormatMoney(e.cost), ns.DetailShown("paid")
     and MarkText(boughtNow, boughtPaid, "|cffffd100") or "")
-  -- Under a material bought on the auction house: what you paid for it (Journalator) and what it usually sells for
-  -- (AHledger), so you can tell a cheap moment from a dear one, e.g. "you paid 1s 20c on average (40, the latest
-  -- 1s 30c 3 days ago); usually 1s 10c, now 12% below". "Now" is `each`, the price the cost counts, which buys
-  -- past the lowest auction when that one is short.
-  local usualShown = false
+  -- Under a material bought on the auction house: what you paid for it (Journalator), e.g. "you paid 1s 20c on
+  -- average (40, the latest 1s 30c 3 days ago)". The mark after its price compares it with `each`, the price the
+  -- cost counts, which buys past the lowest auction when that one is short.
   local function Marks(itemID, each, resume) -- after an auction material's price
     if not on("paid") then return "" end
     local mine = ns.YourAuctions(itemID)
@@ -2496,19 +2493,12 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   end
   local function AddPaid(itemID, depth, each)
     if not on("paid") then return end
-    local mine, usual, now = ns.YourAuctions(itemID), ns.UsualPrice(itemID), each
-    local bought, parts = mine and mine.bought, {}
+    local mine = ns.YourAuctions(itemID)
+    local bought = mine and mine.bought
     if bought then
-      table.insert(parts, string.format("you paid %s on average (%d, the latest %s %s ago)",
-        FormatMoney(bought.spent / bought.count), bought.count, FormatMoney(bought.price), Ago(time() - bought.time)))
+      add("|cffa0a0a0%syou paid %s on average (%d, the latest %s %s ago)|r", string.rep("    ", depth),
+        FormatMoney(bought.spent / bought.count), bought.count, FormatMoney(bought.price), Ago(time() - bought.time))
     end
-    if usual then
-      usualShown = true
-      local pct = Pct(now, usual)
-      table.insert(parts, "usually " .. FormatMoney(usual) .. (not pct and "" or pct == 0 and ", now the same"
-        or string.format(", now %d%% %s", math.abs(pct), pct < 0 and "below" or "above")))
-    end
-    if #parts > 0 then add("|cffa0a0a0%s%s|r", string.rep("    ", depth), table.concat(parts, "; ")) end
   end
   -- What a material priced at its crafting cost is made from, down the chain, with the same choices
   -- and prices as the cost, e.g. "    from 9x Wool Cloth: 1s 80c (20c each)". `visiting` as in
@@ -2559,7 +2549,6 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       AddPaid(reagent.itemID, 1, reagent.price)
     end
   end
-  if usualShown and not credited then add("|cffa0a0a0%s|r", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)") end
   if not r.m then add("Makes no item (e.g. an enchant); not priced.") end
   for _, line in ipairs(ns.ShortLines(batch and batch.short or {})) do add("%s", line) end
   -- Which auction materials are priced from all their auctions (Ladder) and which only from the lowest.
