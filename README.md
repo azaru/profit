@@ -139,7 +139,8 @@ In game, after an Auctionator scan:
   recipe's: ">999" when it takes more crafts, "-" when it can't, e.g. it loses money; its details say why);
   with **Best batch** (no number), the size that makes the most profit (`ns.BatchSteps`): it keeps buying while the
   next craft still pays as the cheaper auctions of its materials run out, never past what your last scan listed and,
-  selling on the auction house with AHledger, no more than sells in the Stock's steady days (3 by default). It
+  selling on the auction house with AHledger, no more than sells in the Stock's steady days (3 by default; on the
+  Disenchant tab, of the main material it gives). It
   needs the auctions of the materials (a full scan in Auctionator's slower mode, or Scan materials): with only their
   lowest price, or vendor materials, every size costs the same per craft and there's no best. Each recipe's details
   have **Batch sizes**: the sizes where a material gets dearer, what those crafts cost each and the profit up to

@@ -1530,24 +1530,21 @@ end
 
 -- Batch sizes from the market depth: where buying more gets dearer, and the size that makes the most profit (the
 -- "Best batch" mode). The cost per craft changes only where an auction material's cheaper auctions run out (Ladder's
--- rungs), so the batch is priced at those sizes and just past them, not at every size. Whole crafts of made
--- materials and, with Sell: Safe, the size past which it sells at the vendor's make the profit uneven between them,
--- so the best is the best size priced, not a search. Sales on the auction house are capped at what sells in the
--- Stock's "steady" days (ns.PaceDays()[2], with AHledger). Returns { steps, best, why, cap = { crafts, by } }, or nil
--- for a recipe that makes no item. steps: { from, to, each (what those crafts cost each), revenue (one craft's
--- sale), profit (the batch's, at `to`), jump = { itemID, from, to } (a material's price rising there) }. why, when
--- there's no best: "price", "listed", "loss", "pace" (not one craft sells in those days) or "flat" (no material gets
--- dearer with the batch: only their lowest auction is known, or vendors sell them). cap.by: "listed" (the last scan's
--- materials), "pace" or "max".
-local MAX_SIZES = 32
-function ns.BatchSteps(spellID, sellTo)
+-- rungs), and only rises with the batch, so within sizes selling at one price the best is the last rung end whose
+-- crafts still cost less than they sell for: a binary search over every rung end, not a few sizes. One craft's sale
+-- only falls with the batch (Sell: Safe drops to the vendor's past what sells fast), so the sizes split where it
+-- falls and each part is searched. Sales on the auction house (the crafted item, or with Sell: Disenchant its main
+-- material) are capped at what sells in the Stock's "steady" days (ns.PaceDays()[2], with AHledger). Returns
+-- { best, why, cap = { crafts, by }, paceItem, steps }, or nil for a recipe that makes no item. steps (only with
+-- `rows`, for the details): up to MAX_ROWS of { from, to, each (what those crafts cost each), revenue (one craft's
+-- sale), profit (the batch's, at `to`), jump = { itemID, from, to } (a material's price rising there) }, through the
+-- best and one more. why, when there's no best: "price", "listed", "loss", "pace" (not one craft sells in those
+-- days) or "flat" (no material gets dearer with the batch: only their lowest auction is known, or vendors sell
+-- them). cap.by: "listed" (the last scan's materials), "pace" or "max".
+local MAX_ROWS = 8
+local function BestBatch(spellID, sellTo, one, rev1, soldTo)
   local r = ns.Recipes[spellID]
-  if not (r and r.m) then return nil end
-  local one, rev1, soldTo = ns.Batch(spellID, 1), Sale(spellID, sellTo, 1)
-  local key = table.concat({ spellID, sellTo or "", ns.CraftMode(), rev1 or "", one.cost or "" }, ":")
-  if stepsCache[key] then return stepsCache[key] end
   local result = { steps = {} }
-  stepsCache[key] = result
   if not (one.cost and rev1) then result.why = "price" return result end
   if #one.short > 0 then result.why = "listed" return result end
   local limit, by = MAX_CRAFTS, "max"
@@ -1573,51 +1570,110 @@ function ns.BatchSteps(spellID, sellTo)
       end
     end
   end
-  -- Selling: with Safe, the size past which it no longer sells fast (then at the vendor's, which doesn't run out);
-  -- else, on the auction house, what sells in the steady days.
-  local pace, yield = ns.Pace(r.m[1]), ns.Yield(r)
-  -- The most crafts whose items, after what's listed, sell in under `days` (as ns.PaceTier counts).
-  local function Within(days) return math.ceil((pace.perDay * days - pace.listed) / yield) - 1 end
-  if pace and pace.perDay > 0 then
-    local days = ns.PaceDays()
-    if sellTo == "safe" then
-      local n = Within(days[1])
-      if n >= 1 then sizes[n], sizes[n + 1] = true, true end
-    elseif soldTo == "auction" then
-      local n = Within(days[2])
-      if n < 1 then result.why = "pace" return result end
-      if n < limit then limit, by = n, "pace" end
-    end
-  elseif pace and soldTo == "auction" and sellTo ~= "safe" then
-    result.why = "pace" return result
+  -- Sold on the auction house without Safe (with Safe the sale falls to the vendor's by itself): no more than sells in
+  -- the steady days, after what's listed (as ns.PaceTier counts).
+  local saleItem, perCraft = r.m[1], ns.Yield(r)
+  if soldTo == "disenchant" then
+    local main, each = ns.DisenchantMain(r.m[1])
+    saleItem, perCraft = main, each and each * perCraft
+  end
+  local pace = saleItem and perCraft and perCraft > 0 and ns.Pace(saleItem)
+  if pace and (soldTo == "auction" or soldTo == "disenchant") and sellTo ~= "safe" and sellTo ~= "desafe" then
+    local n = pace.perDay > 0 and math.ceil((pace.perDay * ns.PaceDays()[2] - pace.listed) / perCraft) - 1 or 0
+    result.paceItem = soldTo == "disenchant" and saleItem or nil
+    if n < 1 then result.why = "pace" return result end
+    if n < limit then limit, by = n, "pace" end
   end
   result.cap = { crafts = limit, by = by }
-  sizes[limit] = true
-  local list = {}
-  for n in pairs(sizes) do if n >= 1 and n <= limit then table.insert(list, n) end end
-  table.sort(list)
-  if #list > MAX_SIZES then -- the smaller sizes, where the profit usually peaks, and the cap
-    for i = #list - 1, MAX_SIZES, -1 do table.remove(list, i) end
+  local function Revenue(n) return Sale(spellID, sellTo, n) or 0 end
+  -- Where one craft's sale falls: the last size of each price, found by bisection.
+  local n, ends = 1, {}
+  while n <= limit do
+    local rev, lo, hi = Revenue(n), n, limit
+    if Revenue(hi) < rev then
+      while hi - lo > 1 do
+        local mid = math.floor((lo + hi) / 2)
+        if Revenue(mid) >= rev then lo = mid else hi = mid end
+      end
+    else
+      lo = hi
+    end
+    sizes[n], sizes[lo], ends[lo] = true, true, true
+    n = lo + 1
   end
-  local prevN, prevCost, bestProfit = 0, 0, nil
-  for _, n in ipairs(list) do
-    local batch = n == 1 and one or ns.Batch(spellID, n)
+  local list = {}
+  for s in pairs(sizes) do if s <= limit then table.insert(list, s) end end
+  table.sort(list)
+  local batches = {}
+  local function Cost(s)
+    batches[s] = batches[s] or ns.Batch(spellID, s)
+    return #batches[s].short == 0 and batches[s].cost or nil
+  end
+  local bestProfit
+  local i = 1
+  while i <= #list do
+    local rev = Revenue(list[i])
+    if rev <= 0 then break end
+    local j = i -- this price's last size
+    while not ends[list[j]] do j = j + 1 end
+    -- The last size whose crafts since the size before still cost less each than they sell for.
+    local a, b = i, j
+    while a < b do
+      local mid = math.ceil((a + b) / 2)
+      local hi, lo = Cost(list[mid]), Cost(list[mid - 1])
+      if hi and lo and (hi - lo) / (list[mid] - list[mid - 1]) < rev then a = mid else b = mid - 1 end
+    end
+    local cost = Cost(list[a])
+    local profit = cost and rev * list[a] - cost
+    if profit and profit > 0 and (not bestProfit or profit > bestProfit) then result.best, bestProfit = list[a], profit end
+    i = j + 1
+  end
+  if not deep and by ~= "pace" then result.best, result.why = nil, "flat"
+  elseif not result.best then result.why = "loss" end
+  result.sizes, result.jumps = list, jumps
+  return result
+end
+
+-- The details' rows: sizes through the best and the one after it (or the first few without a best), spread over them.
+local function BatchRows(spellID, sellTo, result)
+  local list, rows = result.sizes, {}
+  local top = math.min(#list, MAX_ROWS - 1) -- the best's index, else the first few
+  for k, s in ipairs(list) do if s == result.best then top = k end end
+  local picks, seen = {}, {}
+  local function Pick(k) if not seen[k] then seen[k] = true table.insert(picks, k) end end
+  for k = 1, MAX_ROWS - 1 do Pick(math.max(1, math.floor(top * k / (MAX_ROWS - 1)))) end
+  Pick(math.min(#list, top + 1))
+  local prevN, prevCost = 0, 0
+  for _, k in ipairs(picks) do
+    local n = list[k]
+    local batch = ns.Batch(spellID, n)
     if not batch.cost or #batch.short > 0 then break end
     local revenue = Sale(spellID, sellTo, n) or 0
     local profit = revenue * n - batch.cost
     local step = { from = prevN + 1, to = n, each = (batch.cost - prevCost) / (n - prevN), revenue = revenue,
-      profit = profit, jump = jumps[prevN] }
-    local last = result.steps[#result.steps]
-    if last and not step.jump and math.abs(last.each - step.each) < 1 and last.revenue == revenue then
-      last.to, last.profit = n, profit
+      profit = profit, jump = result.jumps[prevN] }
+    local prev = rows[#rows]
+    if prev and not step.jump and math.abs(prev.each - step.each) < 1 and prev.revenue == revenue then
+      prev.to, prev.profit = n, profit
     else
-      table.insert(result.steps, step)
+      table.insert(rows, step)
     end
-    if profit > 0 and (not bestProfit or profit > bestProfit) then result.best, bestProfit = n, profit end
     prevN, prevCost = n, batch.cost
   end
-  if not deep and by ~= "pace" then result.best, result.why = nil, "flat"
-  elseif not result.best then result.why = "loss" end
+  return rows
+end
+
+function ns.BatchSteps(spellID, sellTo, rows)
+  local r = ns.Recipes[spellID]
+  if not (r and r.m) then return nil end
+  local one, rev1, soldTo = ns.Batch(spellID, 1), Sale(spellID, sellTo, 1)
+  local key = table.concat({ spellID, sellTo or "", ns.CraftMode(), rev1 or "", one.cost or "" }, ":")
+  local result = stepsCache[key]
+  if not result then
+    result = BestBatch(spellID, sellTo, one, rev1, soldTo)
+    stepsCache[key] = result
+  end
+  if rows and result.sizes and not result.rows then result.rows, result.steps = true, BatchRows(spellID, sellTo, result) end
   return result
 end
 
@@ -2691,7 +2747,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   end
 
   -- Batch sizes (ns.BatchSteps): what more crafts cost each as the cheaper auctions run out, and the best size.
-  local steps = r.m and ns.BatchSteps(spellID, sellTo)
+  local steps = r.m and ns.BatchSteps(spellID, sellTo, true)
   if steps and (#steps.steps > 0 or steps.why == "pace") then
     local was = skip
     header("batchSizes", "Batch sizes%s", steps.best and string.format(": best %d craft%s", steps.best,
@@ -2713,12 +2769,14 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     end
     local cap = steps.cap
     if steps.why == "pace" then
-      add("|cffa0a0a0Not one craft's worth sells in %d days (AHledger's pace).|r", ns.PaceDays()[2])
+      add("|cffa0a0a0Not one craft's worth%s sells in %d days (AHledger's pace).|r",
+        steps.paceItem and " of " .. ItemName(steps.paceItem) or "", ns.PaceDays()[2])
     elseif steps.why == "flat" then
       add("|cffa0a0a0Its materials cost the same at any size: only their lowest auction is known (Scan materials " ..
         "prices every auction), or vendors sell them.|r")
     elseif cap and cap.by == "pace" then
-      add("|cffa0a0a0Up to %d crafts: what sells in %d days, at AHledger's pace.|r", cap.crafts, ns.PaceDays()[2])
+      add("|cffa0a0a0Up to %d crafts: what sells in %d days%s, at AHledger's pace.|r", cap.crafts, ns.PaceDays()[2],
+        steps.paceItem and " (" .. ItemName(steps.paceItem) .. ")" or "")
     elseif cap and cap.by == "listed" then
       add("|cffa0a0a0Up to %d crafts: the materials your last scan listed.|r", cap.crafts)
     end
