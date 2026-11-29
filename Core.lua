@@ -502,13 +502,25 @@ function ReagentPrice(itemID, visiting)
   return price, source, craftedBy
 end
 
--- What making one of an item costs now, for item tooltips: its cheapest recipe, the materials bought or made as
--- the Craft setting says. nil when nothing makes it or a material has no price.
-function ns.CraftCostOf(itemID)
+-- How to craft an item, for tooltips: the cheapest recipe this character knows, else the cheapest
+-- of any. nil if no recipe makes it. { spellID, known, cost (per item, nil if a reagent has no
+-- price), profit (per item after the AH cut, nil without prices), reagents {itemID, count, price} per craft }
+function ns.CraftInfo(itemID)
   local best
   for _, spellID in ipairs(MadeBy[itemID] or {}) do
-    local cost = CraftCost(spellID, { [itemID] = true })
-    if cost and (not best or cost < best) then best = cost end
+    local known, cost = ns.IsKnown(spellID) == true, CraftCost(spellID, { [itemID] = true })
+    -- Known beats unknown, priced beats unpriced, then cheaper wins.
+    if not best or (known and not best.known)
+      or (known == best.known and cost and (not best.cost or cost < best.cost)) then
+      best = { spellID = spellID, known = known, cost = cost }
+    end
+  end
+  if not best then return nil end
+  local recipe, price = ns.Recipes[best.spellID], AuctionPrice(itemID)
+  if price and best.cost then best.profit = price * (1 - AH_CUT) - best.cost end
+  best.reagents = {}
+  for i = 1, #recipe.r, 2 do
+    table.insert(best.reagents, { itemID = recipe.r[i], count = recipe.r[i + 1], price = ReagentPrice(recipe.r[i]) })
   end
   return best
 end
