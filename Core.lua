@@ -1687,7 +1687,8 @@ local function BestBatch(spellID, sellTo, one, rev1, soldTo)
     -- The last size whose crafts since the size before still make the margin needed.
     local function Pays(k)
       local hi, lo = Cost(list[k]), k > 1 and Cost(list[k - 1]) or 0
-      return hi and lo and (hi - lo) / (list[k] - (k > 1 and list[k - 1] or 0)) <= rev * most
+      -- a hair over, so crafts costing the same as the first still pay when all of its margin must be kept
+      return hi and lo and (hi - lo) / (list[k] - (k > 1 and list[k - 1] or 0)) <= rev * most * (1 + 1e-9)
     end
     if i > 1 and not Pays(i) then break end -- a lower sale from here on: no further crafts pay
     local a, b = i, j
@@ -1710,8 +1711,13 @@ local function BestBatch(spellID, sellTo, one, rev1, soldTo)
       if Cost(mid) <= money then lo = mid else hi = mid end
     end
     result.best, result.stop = lo, "gold"
+    local sizes = {} -- the details' table lists it too (its own copy: `list` may be this table)
+    for _, s in ipairs(result.sizes) do if s ~= lo then table.insert(sizes, s) end end
+    table.insert(sizes, lo)
+    table.sort(sizes)
+    result.sizes = sizes
   end
-  if not deep and by ~= "pace" then result.best, result.why = nil, "flat"
+  if not deep and by ~= "pace" then result.best, result.why, result.stop = nil, "flat", nil
   elseif not result.best then result.why = "loss"
   elseif not result.stop then
     result.stop = jump and result.best == jump.crafts and "jump" or result.best == limit and by or "margin"
@@ -1748,7 +1754,9 @@ local function BatchRows(spellID, sellTo, result)
     local step = { from = prevN + 1, to = n, each = (batch.cost - prevCost) / (n - prevN), revenue = revenue,
       profit = profit, jump = result.jumps[prevN] }
     local prev = rows[#rows]
-    if prev and not step.jump and math.abs(prev.each - step.each) < 1 and prev.revenue == revenue then
+    -- Rows alike are one, but not past the best: its row ends at it.
+    if prev and not step.jump and math.abs(prev.each - step.each) < 1 and prev.revenue == revenue
+      and prev.to ~= result.best then
       prev.to, prev.profit = n, profit
     else
       table.insert(rows, step)
