@@ -33,7 +33,9 @@ for f in LibDBIcon-1.0.lua lib.xml; do curl -so Libs/LibDBIcon-1.0/$f $W/libdbic
 
 ## Usage
 
-Run an Auctionator scan, then `/prof` (or click the minimap button).
+Run an Auctionator scan, then `/prof` (or click the minimap button). Settings are in the options window: the
+window's **Options** button, a right-click on the minimap button, or Options > AddOns > Profit. The slash commands
+are in [COMMANDS.md](COMMANDS.md).
 
 ### The window
 
@@ -107,22 +109,6 @@ A red **!** means fewer were listed than the batch needs.
 
 - **Item tooltips:** what crafting the item costs now and its disenchant value. Hold Shift for the details.
 - **Professions window:** how many crafts Create All makes, how long they take and what one costs.
-
-### Commands
-
-| Command | Does |
-|---|---|
-| `/prof` | Open the window |
-| `/prof config` | Options (also right-click the minimap button) |
-| `/prof top [count] [profession]` | Most profitable crafts, in chat |
-| `/prof <recipe>` | One recipe's breakdown, in chat |
-| `/prof path` | Level Enchanting and another profession together, from SkillUp Forever's routes |
-| `/prof rested [0-5]` | Every character's rested XP and when it's full; the number sets your Well Rested rank |
-| `/prof tooltip` | Toggle the tooltip lines |
-| `/prof minimap` | Toggle the minimap button |
-| `/prof export` | Share what you've recorded |
-| `/prof changelog` | What's new |
-| `/prof debug` | Client build and API support, for bug reports |
 
 ## Recipe data
 

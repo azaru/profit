@@ -16,5 +16,6 @@ ignore:
   - tools
   - export
   - README.md
+  - COMMANDS.md
   - CLAUDE.md
   - CURSEFORGE.md
