@@ -145,6 +145,31 @@ local function Create()
   table.insert(refreshers, SecondsText)
   Step()
 
+  Text(p, "GameFontHighlight", "Best batch stops at a jump of, %", 44)
+  Help("Best batch buys until one more craft would cost this much more than the one before, as a material's " ..
+    "cheaper auctions run out.")
+  local jump = CreateFrame("EditBox", nil, p, "InputBoxTemplate")
+  jump:SetSize(40, 20)
+  jump:SetPoint("TOPLEFT", 306, y + 2)
+  jump:SetAutoFocus(false)
+  jump:SetMaxLetters(3)
+  local function JumpText() jump:SetText(tostring(ns.JumpPct())) end
+  jump:SetScript("OnEditFocusLost", function(self)
+    local value = tonumber(self:GetText())
+    if value then
+      value = math.max(1, math.min(500, math.floor(value)))
+      if value ~= ns.JumpPct() then
+        ProfitDB.jumpPct = value ~= ns.DEFAULT_JUMP_PCT and value or nil
+        ns.Refresh()
+      end
+    end
+    JumpText()
+  end)
+  jump:SetScript("OnEnterPressed", jump.ClearFocus)
+  jump:SetScript("OnEscapePressed", jump.ClearFocus)
+  table.insert(refreshers, JumpText)
+  Step()
+
   local saved = Text(p, "GameFontHighlight", "", 44)
   Help("Every auction Profit has seen of each material, to price batches cheapest first. Forget them if " ..
     "they look out of date.")

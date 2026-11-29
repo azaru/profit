@@ -137,9 +137,10 @@ In game, after an Auctionator scan:
   crafts; with **Gold to spend**, each recipe gets as many crafts as its materials fit in that much gold;
   with **Gold to earn**, the fewest crafts that make that much profit (a **Crafts** column shows each
   recipe's: ">999" when it takes more crafts, "-" when it can't, e.g. it loses money; its details say why);
-  with **Best batch** (no number), the size that makes the most profit (`ns.BatchSteps`): it keeps buying while the
-  next craft still pays as the cheaper auctions of its materials run out, never past what your last scan listed and,
-  selling on the auction house with AHledger, no more than sells in the Stock's steady days (3 by default; on the
+  with **Best batch** (no number), where to stop buying (`ns.BatchSteps`): it keeps buying as the cheaper auctions of
+  its materials run out until one more craft would cost 10% more than the one before (a big price jump; set in
+  `/prof config`, `ProfitDB.jumpPct`), or the next craft no longer pays, the details saying which, never past what
+  your last scan listed and, selling on the auction house with AHledger, no more than sells in the Stock's steady days (3 by default; on the
   Disenchant tab, of the main material it gives). It
   needs the auctions of the materials (a full scan in Auctionator's slower mode, or Scan materials): with only their
   lowest price, or vendor materials, every size costs the same per craft and there's no best. Each recipe's details

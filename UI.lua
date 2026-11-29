@@ -30,7 +30,7 @@ local function DeSellChoices() return ns.Uses("AHledger") and DE_SELL_TO or { DE
 -- What the box next to it sets: a number of crafts for every recipe, or gold to spend or to earn,
 -- which gives each recipe its own number of crafts (ns.CraftsFor).
 local BATCH_MODES = { { "crafts", "Crafts" }, { "spend", "Gold to spend" }, { "earn", "Gold to earn" },
-  { "best", "Best batch" } } -- best: each recipe's most profitable size (ns.BatchSteps); no number
+  { "best", "Best batch" } } -- best: up to each recipe's first big price jump (ns.BatchSteps); no number
 local Money, Total -- defined below; need state
 local CraftsText -- defined below; needs state
 local RevenueText -- defined below; needs state
@@ -437,9 +437,10 @@ local CONTROLS = {
       get = function() return state.batchMode end, text = function() return Label(BATCH_MODES, state.batchMode) end,
       set = function(value) state.batchMode, state.offset = value, 0 end, boxText = BatchText, setBox = SetBatchText,
       tip = "How big each recipe's batch is: a number of crafts, as many as some gold buys, the fewest that earn some " ..
-        "gold, or Best batch: the size that makes the most profit, buying more while the next craft still pays as " ..
-        "the cheaper auctions of its materials run out, and on the auction house no more than sells in the Stock's " ..
-        "steady days (with AHledger). A recipe's details show where its materials get dearer." },
+        "gold, or Best batch: buying until the cheaper auctions of its materials run out and one more craft would cost " ..
+        "more than the one before by the jump set in /prof config (10%), while the next craft still pays, and on " ..
+        "the auction house no more than sells in the Stock's steady days (with AHledger). A recipe's details show " ..
+        "where its materials get dearer." },
     { key = "search", label = "Search (both tabs; empties when hidden)", kind = "none" },
     { key = "scan", label = "Scan materials button", kind = "none" },
     { key = "profitable", label = "Profitable only", kind = "check" },
