@@ -116,7 +116,7 @@ A red **!** means fewer were listed than the batch needs.
 ### Elsewhere
 
 - **Item tooltips:** what crafting the item costs now and its disenchant value. Hold Shift for the details.
-- **Professions window:** how many crafts Create All makes, how long they take and what one costs.
+- **Professions window:** how many crafts Create All makes and how long they take.
 
 ## Recipe data
 

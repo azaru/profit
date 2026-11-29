@@ -524,10 +524,6 @@ function ns.CraftInfo(itemID)
   end
   return best
 end
--- One craft's materials now, for the Professions window; nil for a recipe not in the data or a material with no price.
-function ns.RecipeCost(spellID)
-  return ns.Recipes[spellID] and MaterialsCost(spellID)
-end
 
 -- A trainer's required skill and base fee for a recipe from SkillUp Forever (its public API, optional): { skill,
 -- cost } like a recorded trainer, or nil without SkillUp or a trainer for it. Kept for the session, except while
