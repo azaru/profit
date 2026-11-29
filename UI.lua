@@ -29,7 +29,8 @@ local DE_SELL_TO = { { "disenchant", "Sell: AH" }, { "desafe", "Sell: Safe" } }
 local function DeSellChoices() return ns.Uses("AHledger") and DE_SELL_TO or { DE_SELL_TO[1] } end
 -- What the box next to it sets: a number of crafts for every recipe, or gold to spend or to earn,
 -- which gives each recipe its own number of crafts (ns.CraftsFor).
-local BATCH_MODES = { { "crafts", "Crafts" }, { "spend", "Gold to spend" }, { "earn", "Gold to earn" } }
+local BATCH_MODES = { { "crafts", "Crafts" }, { "spend", "Gold to spend" }, { "earn", "Gold to earn" },
+  { "best", "Best batch" } } -- best: each recipe's most profitable size (ns.BatchSteps); no number
 local Money, Total -- defined below; need state
 local CraftsText -- defined below; needs state
 local RevenueText -- defined below; needs state
@@ -234,6 +235,7 @@ local NO_BATCH = {
   market = "the auctions seen get too dear before it gets there",
   loss = "it loses money",
   slow = "a batch that big doesn't sell fast, so Sell: Safe counts it at the vendor's price",
+  flat = "its materials cost the same at any size (only their lowest auction is known, or vendors sell them)",
 }
 local function NoBatchText(e)
   local why = NO_BATCH[e.noBatch] or "no price"
@@ -242,6 +244,10 @@ local function NoBatchText(e)
       e.mostCrafts, e.mostCrafts == 1 and "" or "s") or "your last scan didn't list the materials for one craft"
   end
   if state.batchMode == "crafts" then return string.format("Can't make %d crafts: %s.", state.crafts, why) end
+  if state.batchMode == "best" then
+    if e.noBatch == "pace" then why = "not one craft's worth sells in " .. ns.PaceDays()[2] .. " days" end
+    return string.format("No best batch: %s.", why)
+  end
   local gold = ns.FormatMoney(math.floor(state.amount * 10000 + 0.5))
   return string.format(state.batchMode == "spend" and "No batch for %s: %s." or "Doesn't make %s: %s.", gold, why)
 end
@@ -249,7 +255,7 @@ end
 -- What Rank prices each recipe's batch for (see ns.Rank).
 local function BatchSpec()
   if state.batchMode == "crafts" then return state.crafts end
-  return { mode = state.batchMode, amount = math.floor(state.amount * 10000 + 0.5) }
+  return { mode = state.batchMode, amount = state.batchMode == "best" and 0 or math.floor(state.amount * 10000 + 0.5) }
 end
 
 -- The selected recipe's crafts: its row's, or worked out when the list doesn't show it. nil when none fits.
@@ -369,8 +375,12 @@ local function Label(choices, value)
   for _, c in ipairs(choices) do if c[1] == value then return c[2] end end
 end
 -- The batch box: crafts (whole, 1 to 999) or gold (decimals, "2.5" or "2,5"). Returns whether it changed.
-local function BatchText() return state.batchMode == "crafts" and tostring(state.crafts) or string.format("%g", state.amount) end
+local function BatchText()
+  if state.batchMode == "best" then return "" end
+  return state.batchMode == "crafts" and tostring(state.crafts) or string.format("%g", state.amount)
+end
 local function SetBatchText(text)
+  if state.batchMode == "best" then return false end
   local value = tonumber(((text or ""):gsub(",", ".")))
   if state.batchMode == "crafts" then
     value = math.max(1, math.min(999, math.floor(value or state.crafts)))
@@ -421,11 +431,15 @@ local CONTROLS = {
       end,
       tip = "Materials you can make. Cheapest: made when that costs less than buying, for the most profit. Best " ..
         "gold/h: made when that gives more gold per hour even at the lowest price it sells for, to craft faster; " ..
-        "with Gold to earn, as Cheapest, which reaches the gold in step. Fastest: always bought, the quickest. " ..
+        "with Gold to earn or Best batch, as Cheapest, which reaches the gold in step. Fastest: always bought, the quickest. " ..
         "The same on all your characters." },
     { key = "batch", label = "Batch", kind = "batch", choices = function() return BATCH_MODES end,
       get = function() return state.batchMode end, text = function() return Label(BATCH_MODES, state.batchMode) end,
-      set = function(value) state.batchMode, state.offset = value, 0 end, boxText = BatchText, setBox = SetBatchText },
+      set = function(value) state.batchMode, state.offset = value, 0 end, boxText = BatchText, setBox = SetBatchText,
+      tip = "How big each recipe's batch is: a number of crafts, as many as some gold buys, the fewest that earn some " ..
+        "gold, or Best batch: the size that makes the most profit, buying more while the next craft still pays as " ..
+        "the cheaper auctions of its materials run out, and on the auction house no more than sells in the Stock's " ..
+        "steady days (with AHledger). A recipe's details show where its materials get dearer." },
     { key = "search", label = "Search (both tabs; empties when hidden)", kind = "none" },
     { key = "scan", label = "Scan materials button", kind = "none" },
     { key = "profitable", label = "Profitable only", kind = "check" },
@@ -680,7 +694,8 @@ end
 
 function Update()
   if not window then return end
-  ns.SetEarning(state.batchMode == "earn") -- materials made when cheaper (ns.CraftMode)
+  -- Materials made when cheaper (ns.CraftMode): with gold to earn, or the most profit, "goldh" would leap.
+  ns.SetEarning(state.batchMode == "earn" or state.batchMode == "best")
   -- Tabs: Disenchant while disenchanting is shown, Upgrades with Forever Leveling BiS; Crafts alone shows none.
   local shownTab = { crafts = true, disenchant = ns.ShowDisenchant(), upgrades = ns.UpgradesAvailable() }
   if #window.tabs == 0 or not shownTab[state.tab] then
@@ -738,7 +753,7 @@ function Update()
   window.deSellDropdown:SetShown(not items and state.tab == "disenchant")
   window.craftDropdown:Refresh(CONTROL.craftMode.text())
   window.craftDropdown:SetShown(not items)
-  window.crafts:SetShown(not items) -- the batch only applies to recipes
+  window.crafts:SetShown(not items and state.batchMode ~= "best") -- the batch only applies to recipes
   window.batchDropdown:SetShown(not items)
   for _, mode in ipairs(BATCH_MODES) do
     if mode[1] == state.batchMode then window.batchDropdown:Refresh(mode[2]) end
@@ -864,7 +879,8 @@ function Update()
     if mode[1] == ns.CraftMode() then craftLabel = " Craft materials: " .. mode[2]:lower() .. " (Filters in Options)." end
   end
   if ns.CraftMode() ~= ns.CraftSetting() then -- Best gold/h, counted as Cheapest with Gold to earn
-    craftLabel = " Craft materials: cheapest, for Gold to earn (best gold/h in Filters)."
+    craftLabel = string.format(" Craft materials: cheapest, for %s (best gold/h in Filters).",
+      state.batchMode == "best" and "Best batch" or "Gold to earn")
   end
   local hasSkills = false
   for name in pairs(ns.ProfessionNames) do if ns.SkillLevel(name) then hasSkills = true end end
@@ -889,6 +905,12 @@ function Update()
     window.status:SetText("No favorites yet: point at a recipe and click the star on its left.")
   elseif #list == 0 and filter[1] ~= "all" and not hasSkills then
     window.status:SetText("No professions detected yet: open one of your profession windows, or switch to All recipes.")
+  elseif state.batchMode == "best" then
+    local without = 0
+    for _, e in ipairs(list) do if not e.crafts then without = without + 1 end end
+    window.status:SetText(string.format("%d recipes, %d with a profitable batch: each at the size that makes the " ..
+      "most, from the auctions seen of its materials%s. |cffff4040-|r: none (select it for why).%s", #list,
+      #list - without, hidden and string.format(" (%d more hidden by the checks)", hidden) or "", craftLabel))
   elseif state.batchMode ~= "crafts" then
     local without = 0
     for _, e in ipairs(list) do if not e.crafts then without = without + 1 end end
@@ -1278,6 +1300,12 @@ local function CreateWindow()
   f.crafts = crafts -- Apply sets its text
   f.batchDropdown = ControlDropdown("batch", "ProfitBatchDropdown", 130)
   f.batchDropdown:SetPoint("LEFT", search, "RIGHT", 12 - f.batchDropdown.inset, 0)
+  f.batchDropdown:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(CONTROL.batch.tip, nil, nil, nil, nil, true)
+    GameTooltip:Show()
+  end)
+  f.batchDropdown:SetScript("OnLeave", function() GameTooltip:Hide() end)
   crafts:SetSize(50, 20)
   crafts:SetPoint("LEFT", f.batchDropdown, "RIGHT", 10 - f.batchDropdown.inset, 0)
   crafts:SetAutoFocus(false)

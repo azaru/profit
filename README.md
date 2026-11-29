@@ -136,7 +136,14 @@ In game, after an Auctionator scan:
   The box at the top sets the batch for the whole list. With **Crafts**, every recipe gets that many
   crafts; with **Gold to spend**, each recipe gets as many crafts as its materials fit in that much gold;
   with **Gold to earn**, the fewest crafts that make that much profit (a **Crafts** column shows each
-  recipe's: ">999" when it takes more crafts, "-" when it can't, e.g. it loses money; its details say why).
+  recipe's: ">999" when it takes more crafts, "-" when it can't, e.g. it loses money; its details say why);
+  with **Best batch** (no number), the size that makes the most profit (`ns.BatchSteps`): it keeps buying while the
+  next craft still pays as the cheaper auctions of its materials run out, never past what your last scan listed and,
+  selling on the auction house with AHledger, no more than sells in the Stock's steady days (3 by default). It
+  needs the auctions of the materials (a full scan in Auctionator's slower mode, or Scan materials): with only their
+  lowest price, or vendor materials, every size costs the same per craft and there's no best. Each recipe's details
+  have **Batch sizes**: the sizes where a material gets dearer, what those crafts cost each and the profit up to
+  there, the best in green and, in red, where a craft costs more than it sells for.
   A batch never needs more of a material than your last scan listed: Gold to spend stops there, Gold to earn
   and Crafts get no batch ("-" in the batch columns; the details say how many crafts the listed materials
   allow). **Profitable only** (bottom bar) hides the recipes without a batch or a profit, so with **Sell: Safe**
