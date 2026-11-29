@@ -171,8 +171,7 @@ local function Create()
   Step()
 
   Text(p, "GameFontHighlight", "Best batch: least margin, %", 44)
-  Help("Best batch stops buying once the next craft would make less than this on what it costs, or less than half " ..
-    "the first craft's margin.")
+  Help("Best batch stops buying once the next craft would make less than this on what it costs.")
   local margin = CreateFrame("EditBox", nil, p, "InputBoxTemplate")
   margin:SetSize(40, 20)
   margin:SetPoint("TOPLEFT", 306, y + 2)
@@ -193,6 +192,31 @@ local function Create()
   margin:SetScript("OnEnterPressed", margin.ClearFocus)
   margin:SetScript("OnEscapePressed", margin.ClearFocus)
   table.insert(refreshers, MarginText)
+  Step()
+
+  Text(p, "GameFontHighlight", "Best batch: keep of the first margin, %", 44)
+  Help("Best batch also stops once the next craft would make less than this share of the first craft's margin: " ..
+    "at 50, a first craft making 22% stops when the next makes under 11%.")
+  local keep = CreateFrame("EditBox", nil, p, "InputBoxTemplate")
+  keep:SetSize(40, 20)
+  keep:SetPoint("TOPLEFT", 306, y + 2)
+  keep:SetAutoFocus(false)
+  keep:SetMaxLetters(3)
+  local function KeepText() keep:SetText(tostring(ns.KeepMarginPct())) end
+  keep:SetScript("OnEditFocusLost", function(self)
+    local value = tonumber(self:GetText())
+    if value then
+      value = math.max(0, math.min(100, math.floor(value)))
+      if value ~= ns.KeepMarginPct() then
+        ProfitDB.keepMarginPct = value ~= ns.DEFAULT_KEEP_MARGIN and value or nil
+        ns.Refresh()
+      end
+    end
+    KeepText()
+  end)
+  keep:SetScript("OnEnterPressed", keep.ClearFocus)
+  keep:SetScript("OnEscapePressed", keep.ClearFocus)
+  table.insert(refreshers, KeepText)
   Step()
 
   local saved = Text(p, "GameFontHighlight", "", 44)

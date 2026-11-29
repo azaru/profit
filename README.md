@@ -53,12 +53,13 @@ are in [COMMANDS.md](COMMANDS.md).
   - **Gold to earn:** the fewest crafts that make that much.
   - **Best batch:** where to stop buying, at the first of:
     - a price jump: one more craft would cost 10% more than the one before;
-    - a thinner margin: the next craft would make under half the first craft's margin, or under 10%;
+    - a thinner margin: the next craft would make under half the first craft's margin (the share is a setting), or
+      under 10%;
     - your gold;
     - the materials your last scan listed;
     - with AHledger, what sells in the Stock's steady days.
 
-    Both percentages are set in `/prof config`, and the details say which limit stopped it.
+    The percentages are set in `/prof config`, and the details say which limit stopped it.
 - **Checkboxes:** Profitable only, Skill-ups only and Confident only.
 - **Craft materials:**
   - **Cheapest:** make what you can when that's cheaper.

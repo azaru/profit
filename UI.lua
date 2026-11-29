@@ -440,7 +440,7 @@ local CONTROLS = {
       set = function(value) state.batchMode, state.offset = value, 0 end, boxText = BatchText, setBox = SetBatchText,
       tip = "How big each recipe's batch is: a number of crafts, as many as some gold buys, the fewest that earn some " ..
         "gold, or Best batch: where to stop buying, the first of: one more craft costing 10% more than the one " ..
-        "before (a price jump), the next craft making under half the first craft's margin or 10% (both set in " ..
+        "before (a price jump), the next craft making under half the first craft's margin or 10% (all set in " ..
         "/prof config), your gold, the listed materials, and on the auction house what sells in the Stock's steady " ..
         "days (with AHledger). A recipe's details say which, and where its materials get dearer." },
     { key = "search", label = "Search (both tabs; empties when hidden)", kind = "none" },

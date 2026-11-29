@@ -1545,10 +1545,13 @@ local MAX_ROWS = 8
 -- How much dearer one more craft can get at once before Best batch stops buying, in percent (set in Options).
 ns.DEFAULT_JUMP_PCT = 10
 function ns.JumpPct() return ProfitDB.jumpPct or ns.DEFAULT_JUMP_PCT end
--- The least margin, in percent of its cost, the next craft must still make (Options); it must also keep half the
--- first craft's, so buying stops well before the last craft barely pays.
+-- The least margin, in percent of its cost, the next craft must still make (Options); it must also keep a share of
+-- the first craft's (KeepMarginPct), so buying stops well before the last craft barely pays.
 ns.DEFAULT_MIN_MARGIN = 10
 function ns.MinMarginPct() return ProfitDB.minMarginPct or ns.DEFAULT_MIN_MARGIN end
+-- The share of the first craft's margin, in percent, the next craft must keep (Options).
+ns.DEFAULT_KEEP_MARGIN = 50
+function ns.KeepMarginPct() return ProfitDB.keepMarginPct or ns.DEFAULT_KEEP_MARGIN end
 -- The character's gold, in copper; nil where the game can't say.
 function ns.Money()
   local ok, money = pcall(GetMoney)
@@ -1667,10 +1670,10 @@ local function BestBatch(spellID, sellTo, one, rev1, soldTo)
     batches[s] = batches[s] or ns.Batch(spellID, s)
     return #batches[s].short == 0 and batches[s].cost or nil
   end
-  -- The margin each further craft needs: half the first's, at least the least set.
+  -- The margin each further craft needs: the share of the first's kept, at least the least set.
   local least = ns.MinMarginPct() / 100
   local firstMargin = one.cost > 0 and (rev1 - one.cost) / one.cost or math.huge
-  result.firstMargin, result.need = firstMargin, math.max(least, firstMargin / 2)
+  result.firstMargin, result.need = firstMargin, math.max(least, firstMargin * ns.KeepMarginPct() / 100)
   if firstMargin < least then result.why = rev1 > one.cost and "thin" or "loss" return result end
   local most = 1 / (1 + result.need) -- the dearest a craft may cost, as a share of what it sells for
   local bestProfit
@@ -1759,7 +1762,7 @@ function ns.BatchSteps(spellID, sellTo, rows)
   local r = ns.Recipes[spellID]
   if not (r and r.m) then return nil end
   local one, rev1, soldTo = ns.Batch(spellID, 1), Sale(spellID, sellTo, 1)
-  local key = table.concat({ spellID, sellTo or "", ns.CraftMode(), ns.JumpPct(), ns.MinMarginPct(),
+  local key = table.concat({ spellID, sellTo or "", ns.CraftMode(), ns.JumpPct(), ns.MinMarginPct(), ns.KeepMarginPct(),
     math.floor((ns.Money() or 0) / 10000), rev1 or "", one.cost or "" }, ":")
   local result = stepsCache[key]
   if not result then
@@ -2869,9 +2872,10 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       Note("Stops at %d: the next craft costs %d%% more (%s %s to %s).", jump.crafts, jump.pct,
         ItemName(jump.itemID), FormatMoney(jump.from), FormatMoney(jump.to))
     elseif stop == "margin" then
-      Note("Stops at %d: the next craft makes %s, under the %d%% it needs (half the first craft's %d%%, at least %d%%).",
+      Note("Stops at %d: the next craft makes %s, under the %d%% it needs (%d%% of the first craft's %d%%, at least %d%%).",
         steps.best, steps.nextMargin and math.floor(steps.nextMargin * 100 + 0.5) .. "%" or "less",
-        math.floor(steps.need * 100 + 0.5), math.floor(steps.firstMargin * 100 + 0.5), ns.MinMarginPct())
+        math.floor(steps.need * 100 + 0.5), ns.KeepMarginPct(), math.floor(steps.firstMargin * 100 + 0.5),
+        ns.MinMarginPct())
     elseif stop == "gold" then
       Note("Stops at %d: what your gold buys (%s).", steps.best, FormatMoney(ns.Money() or 0))
     elseif stop == "listed" then
