@@ -2282,7 +2282,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     if not pct or math.abs(pct) < MARK_PCT then return "" end
     return "  " .. Colored(pct, string.format("%+d%%", pct), resume) .. " paid"
   end
-  local totalPaid -- the materials' total at what you paid
+  local boughtNow, boughtPaid = 0, 0 -- the materials you've bought, now and at what you paid, for the total's mark
   local function signed(copper)
     return copper and ((copper < 0 and "|cffff4040" or "|cff40c040") .. FormatMoney(copper) .. "|r") or FormatMoney(copper)
   end
@@ -2385,6 +2385,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       local mine = source == "auction" and ns.YourAuctions(itemID)
       local yours = mine and mine.bought and mine.bought.spent / mine.bought.count
       if yours then table.insert(bought, ItemName(itemID)) end
+      if yours and each then boughtNow, boughtPaid = boughtNow + each * count, boughtPaid + yours * count end
       paid = paid and (yours or each) and paid + (yours or each) * count
     end
     local function Walk(node, per)
@@ -2399,7 +2400,6 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       if reagent.node and reagent.node.spellID then Walk(reagent.node, crafts)
       else Leaf(reagent.itemID, reagent.count, reagent.price, reagent.craftedBy and "crafted" or reagent.priceSource) end
     end
-    totalPaid = #bought > 0 and paid or nil
     if e.cost and ns.DetailShown("cost") then
       local text = "Cost per craft: " .. FormatMoney(e.cost) .. " now"
       if paid and #bought > 0 then
@@ -2482,7 +2482,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
 
   -- What it's made from, per craft, down the chain of materials you make.
   header("materials", "Materials, per craft: %s%s", FormatMoney(e.cost), ns.DetailShown("paid")
-    and MarkText(e.cost, totalPaid, "|cffffd100") or "")
+    and MarkText(boughtNow, boughtPaid, "|cffffd100") or "")
   -- Under a material bought on the auction house: what you paid for it (Journalator) and what it usually sells for
   -- (AHledger), so you can tell a cheap moment from a dear one, e.g. "you paid 1s 20c on average (40, the latest
   -- 1s 30c 3 days ago); usually 1s 10c, now 12% below". "Now" is `each`, the price the cost counts, which buys

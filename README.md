@@ -72,7 +72,7 @@ In game, after an Auctionator scan:
   of your characters on the realm and faction), how many and the latest price, and with AHledger its usual price
   and how far today's is from it, to tell a cheap moment from a dear one. After the material's price, a mark says how
   far today's is from what you paid ("+25% paid"), green when cheaper and red when dearer, none within 5%; the
-  materials' total has the same mark, for the whole craft. Under Confidence, **Cost per craft**
+  materials' total has the same mark, for the materials you've bought before. Under Confidence, **Cost per craft**
   puts the two side by side: the batch's materials now, and the same route (what it makes, what it buys) with each
   auction material at what you paid on average, those you never bought at today's price.
   The details suggest a price to list at (`ns.SuggestedPrice`), the one Sell: Safe counts: 1c under the cheapest
