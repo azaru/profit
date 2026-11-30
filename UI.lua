@@ -63,10 +63,11 @@ local COLUMNS = {
   { "name", "Recipe", 220, "LEFT", "Item" },
   -- what an item disenchants into (Disenchant from AH only), green what SkillUp Forever's Enchanting route still needs
   { "gives", "", 0, "LEFT", "Gives", fit = true, text = function(e) return e.gives or "" end },
-  -- the Disenchant tab's: the Enchanting it needs, BoP or BoE, green when one of your characters can (ns.WhoDisenchants)
+  -- the Disenchant tab's: BoP or BoE, green when one of your characters can (ns.WhoDisenchants), after the Enchanting
+  -- it needs when that's more than having it (never in Forever)
   { "enchanting", "", 0, "LEFT", "", fit = true, text = function(e)
     if not e.enchanting then return "" end
-    return string.format("%s%d %s|r", e.deCan and "|cff40c040" or "|cffff4040", e.enchanting,
+    return string.format("%s%s%s|r", e.deCan and "|cff40c040" or "|cffff4040", e.enchanting > 1 and e.enchanting .. " " or "",
       e.deBop and "BoP" or e.deBop == false and "BoE" or "?")
   end },
   { "yellow", "Skill", 110, "LEFT", "Skill" },
