@@ -60,16 +60,3 @@ for cls in (WEAPON, ARMOR):
     TABLE[(EPIC, cls, 51)] = [(100, 2, 4, "Small Brilliant Shard")]
     TABLE[(EPIC, cls, 56)] = [(100, 1, 1, "Nexus Crystal")]
     TABLE[(EPIC, cls, 61)] = [(100, 1, 2, "Nexus Crystal")]
-
-
-def required_skill(quality, min_level):
-    """Enchanting skill needed to disenchant a bracket, or None if unknown.
-    Source: warcraft.wiki.gg/wiki/Disenchanting. It gives no skill for epics below item level 61."""
-    if quality == EPIC:
-        return 225 if min_level >= 61 else None
-    steps = [(21, 25), (26, 50), (31, 75), (36, 100), (41, 125), (46, 150), (51, 175), (56, 200), (61, 225)]
-    skill = 1 if quality == UNCOMMON else 25  # rares up to item level 25 need 25
-    for level, needed in steps:
-        if min_level >= level:
-            skill = needed
-    return skill

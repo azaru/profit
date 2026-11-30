@@ -153962,7 +153962,7 @@
    "quality": 2,
    "min_level": 21,
    "max_level": 25,
-   "skill": 25,
+   "skill": 1,
    "results": [
     {
      "item": 10940,
@@ -154031,7 +154031,7 @@
    "quality": 2,
    "min_level": 21,
    "max_level": 25,
-   "skill": 25,
+   "skill": 1,
    "results": [
     {
      "item": 10940,
@@ -154169,7 +154169,7 @@
    "quality": 3,
    "min_level": 21,
    "max_level": 25,
-   "skill": 25,
+   "skill": 1,
    "results": [
     {
      "item": 10978,
@@ -154246,7 +154246,7 @@
    "quality": 3,
    "min_level": 21,
    "max_level": 25,
-   "skill": 25,
+   "skill": 1,
    "results": [
     {
      "item": 10978,
@@ -154267,7 +154267,7 @@
    "quality": 3,
    "min_level": 26,
    "max_level": 30,
-   "skill": 50,
+   "skill": 1,
    "results": [
     {
      "item": 11084,
@@ -154347,7 +154347,7 @@
    "quality": 3,
    "min_level": 26,
    "max_level": 30,
-   "skill": 50,
+   "skill": 1,
    "results": [
     {
      "item": 11084,
@@ -154368,7 +154368,7 @@
    "quality": 2,
    "min_level": 26,
    "max_level": 30,
-   "skill": 50,
+   "skill": 1,
    "results": [
     {
      "item": 11083,
@@ -154533,7 +154533,7 @@
    "quality": 2,
    "min_level": 26,
    "max_level": 30,
-   "skill": 50,
+   "skill": 1,
    "results": [
     {
      "item": 11083,
@@ -154591,7 +154591,7 @@
    "quality": 3,
    "min_level": 31,
    "max_level": 35,
-   "skill": 75,
+   "skill": 1,
    "results": [
     {
      "item": 11138,
@@ -154640,7 +154640,7 @@
    "quality": 3,
    "min_level": 31,
    "max_level": 35,
-   "skill": 75,
+   "skill": 1,
    "results": [
     {
      "item": 11138,
@@ -154663,7 +154663,7 @@
    "quality": 2,
    "min_level": 31,
    "max_level": 35,
-   "skill": 75,
+   "skill": 1,
    "results": [
     {
      "item": 11083,
@@ -154842,7 +154842,7 @@
    "quality": 2,
    "min_level": 31,
    "max_level": 35,
-   "skill": 75,
+   "skill": 1,
    "results": [
     {
      "item": 11083,
@@ -154903,7 +154903,7 @@
    "quality": 3,
    "min_level": 36,
    "max_level": 40,
-   "skill": 100,
+   "skill": 1,
    "results": [
     {
      "item": 11139,
@@ -154952,7 +154952,7 @@
    "quality": 3,
    "min_level": 36,
    "max_level": 40,
-   "skill": 100,
+   "skill": 1,
    "results": [
     {
      "item": 11139,
@@ -154981,7 +154981,7 @@
    "quality": 2,
    "min_level": 36,
    "max_level": 40,
-   "skill": 100,
+   "skill": 1,
    "results": [
     {
      "item": 11137,
@@ -155157,7 +155157,7 @@
    "quality": 2,
    "min_level": 36,
    "max_level": 40,
-   "skill": 100,
+   "skill": 1,
    "results": [
     {
      "item": 11137,
@@ -155232,7 +155232,7 @@
    "quality": 3,
    "min_level": 41,
    "max_level": 45,
-   "skill": 125,
+   "skill": 1,
    "results": [
     {
      "item": 11177,
@@ -155292,7 +155292,7 @@
    "quality": 3,
    "min_level": 41,
    "max_level": 45,
-   "skill": 125,
+   "skill": 1,
    "results": [
     {
      "item": 11177,
@@ -155324,7 +155324,7 @@
    "quality": 2,
    "min_level": 41,
    "max_level": 45,
-   "skill": 125,
+   "skill": 1,
    "results": [
     {
      "item": 11137,
@@ -155545,7 +155545,7 @@
    "quality": 2,
    "min_level": 41,
    "max_level": 45,
-   "skill": 125,
+   "skill": 1,
    "results": [
     {
      "item": 11137,
@@ -155613,7 +155613,7 @@
    "quality": 3,
    "min_level": 46,
    "max_level": 50,
-   "skill": 150,
+   "skill": 1,
    "results": [
     {
      "item": 11178,
@@ -155679,7 +155679,7 @@
    "quality": 3,
    "min_level": 46,
    "max_level": 50,
-   "skill": 150,
+   "skill": 1,
    "results": [
     {
      "item": 11178,
@@ -155703,7 +155703,7 @@
    "quality": 2,
    "min_level": 46,
    "max_level": 50,
-   "skill": 150,
+   "skill": 1,
    "results": [
     {
      "item": 11176,
@@ -155873,7 +155873,7 @@
    "quality": 2,
    "min_level": 46,
    "max_level": 50,
-   "skill": 150,
+   "skill": 1,
    "results": [
     {
      "item": 11176,
@@ -155926,7 +155926,7 @@
    "quality": 2,
    "min_level": 51,
    "max_level": 55,
-   "skill": 175,
+   "skill": 1,
    "results": [
     {
      "item": 11176,
@@ -155987,7 +155987,7 @@
    "quality": 2,
    "min_level": 51,
    "max_level": 55,
-   "skill": 175,
+   "skill": 1,
    "results": [
     {
      "item": 11176,
@@ -156159,7 +156159,7 @@
    "quality": 3,
    "min_level": 51,
    "max_level": 55,
-   "skill": 175,
+   "skill": 1,
    "results": [
     {
      "item": 14343,
@@ -156271,7 +156271,7 @@
    "quality": 3,
    "min_level": 51,
    "max_level": 55,
-   "skill": 175,
+   "skill": 1,
    "results": [
     {
      "item": 14343,
@@ -156303,7 +156303,7 @@
    "quality": 4,
    "min_level": 40,
    "max_level": 45,
-   "skill": null,
+   "skill": 1,
    "results": [
     {
      "item": 11177,
@@ -156321,7 +156321,7 @@
    "quality": 4,
    "min_level": 40,
    "max_level": 45,
-   "skill": null,
+   "skill": 1,
    "results": [
     {
      "item": 11177,
@@ -156340,7 +156340,7 @@
    "quality": 4,
    "min_level": 46,
    "max_level": 50,
-   "skill": null,
+   "skill": 1,
    "results": [
     {
      "item": 11178,
@@ -156358,7 +156358,7 @@
    "quality": 4,
    "min_level": 46,
    "max_level": 50,
-   "skill": null,
+   "skill": 1,
    "results": [
     {
      "item": 11178,
@@ -156376,7 +156376,7 @@
    "quality": 4,
    "min_level": 51,
    "max_level": 55,
-   "skill": null,
+   "skill": 1,
    "results": [
     {
      "item": 14343,
@@ -156394,7 +156394,7 @@
    "quality": 4,
    "min_level": 51,
    "max_level": 55,
-   "skill": null,
+   "skill": 1,
    "results": [
     {
      "item": 14343,
@@ -156420,7 +156420,7 @@
    "quality": 3,
    "min_level": 56,
    "max_level": 60,
-   "skill": 200,
+   "skill": 1,
    "results": [
     {
      "item": 14344,
@@ -156525,7 +156525,7 @@
    "quality": 3,
    "min_level": 56,
    "max_level": 60,
-   "skill": 200,
+   "skill": 1,
    "results": [
     {
      "item": 14344,
@@ -156563,7 +156563,7 @@
    "quality": 2,
    "min_level": 56,
    "max_level": 60,
-   "skill": 200,
+   "skill": 1,
    "results": [
     {
      "item": 16204,
@@ -156777,7 +156777,7 @@
    "quality": 2,
    "min_level": 56,
    "max_level": 60,
-   "skill": 200,
+   "skill": 1,
    "results": [
     {
      "item": 16204,
@@ -156848,7 +156848,7 @@
    "quality": 4,
    "min_level": 56,
    "max_level": 60,
-   "skill": null,
+   "skill": 1,
    "results": [
     {
      "item": 20725,
@@ -156920,7 +156920,7 @@
    "quality": 4,
    "min_level": 56,
    "max_level": 60,
-   "skill": null,
+   "skill": 1,
    "results": [
     {
      "item": 20725,
@@ -156938,7 +156938,7 @@
    "quality": 3,
    "min_level": 61,
    "max_level": 99,
-   "skill": 225,
+   "skill": 1,
    "results": [
     {
      "item": 14344,
@@ -157150,7 +157150,7 @@
    "quality": 3,
    "min_level": 61,
    "max_level": 99,
-   "skill": 225,
+   "skill": 1,
    "results": [
     {
      "item": 14344,
@@ -157236,7 +157236,7 @@
    "quality": 2,
    "min_level": 61,
    "max_level": 99,
-   "skill": 225,
+   "skill": 1,
    "results": [
     {
      "item": 16204,
@@ -157368,7 +157368,7 @@
    "quality": 2,
    "min_level": 61,
    "max_level": 99,
-   "skill": 225,
+   "skill": 1,
    "results": [
     {
      "item": 16204,
@@ -157414,7 +157414,7 @@
    "quality": 4,
    "min_level": 61,
    "max_level": 99,
-   "skill": 225,
+   "skill": 1,
    "results": [
     {
      "item": 20725,
@@ -157868,7 +157868,7 @@
    "quality": 4,
    "min_level": 61,
    "max_level": 99,
-   "skill": 225,
+   "skill": 1,
    "results": [
     {
      "item": 20725,
@@ -157948,7 +157948,7 @@
    "quality": 3,
    "min_level": 5,
    "max_level": 15,
-   "skill": 25,
+   "skill": 1,
    "results": [
     {
      "item": 10978,
@@ -157974,7 +157974,7 @@
    "quality": 3,
    "min_level": 16,
    "max_level": 20,
-   "skill": 25,
+   "skill": 1,
    "results": [
     {
      "item": 10978,
@@ -158043,7 +158043,7 @@
    "quality": 3,
    "min_level": 16,
    "max_level": 20,
-   "skill": 25,
+   "skill": 1,
    "results": [
     {
      "item": 10978,
@@ -158063,7 +158063,7 @@
    "quality": 3,
    "min_level": 5,
    "max_level": 15,
-   "skill": 25,
+   "skill": 1,
    "results": [
     {
      "item": 10978,

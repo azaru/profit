@@ -14,7 +14,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import db2
-from disenchant import TABLE as DISENCHANT_TABLE, required_skill
+from disenchant import TABLE as DISENCHANT_TABLE
 import hotfixes
 import zockify
 
@@ -192,7 +192,9 @@ def build(build_id, refresh=False, use_zockify=True):
     return {"build": build_id, "recipes": recipes, "items": item_table,
             "disenchant": {b: {"class": int(ranges[b]["Class"]), "quality": int(ranges[b]["Quality"]),
                                "min_level": int(ranges[b]["MinLevel"]), "max_level": int(ranges[b]["MaxLevel"]),
-                               "skill": required_skill(int(ranges[b]["Quality"]), int(ranges[b]["MinLevel"])),
+                               # The client's own: 0 in Forever, where any Enchanting disenchants anything, as
+                               # before patch 2.0 (the wiki's skill table is that patch's).
+                               "skill": max(1, int(ranges[b]["SkillRequired"])),
                                "results": disenchant[b], "items": sorted(by_bracket[b])}
                            for b in sorted(disenchant, key=int)},
             "no_disenchant": sorted(no_disenchant)}
@@ -389,7 +391,7 @@ def write_lua(data):
     de_lines = [header, "local _, ns = ...", "ns.Disenchant = {"]
     for bracket, de in data["disenchant"].items():
         values = (v for r in de["results"] for v in (r["item"], r["chance"], r["min"], r["max"]))
-        skill = f"s={de['skill']}," if de["skill"] is not None else ""
+        skill = f"s={de['skill']},"
         de_lines.append(f"  [{bracket}]={{c={de['class']},q={de['quality']},lo={de['min_level']},hi={de['max_level']},{skill}"
                         f"r={lua_list(values)},i={lua_list(de['items'])}}},")
     de_lines.append("}")

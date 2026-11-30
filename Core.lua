@@ -12,7 +12,7 @@ local addonName, ns = ...
 -- Data/Items.lua, keyed by item ID: n name, q quality, b vendor buy price, v vendor sell price (copper),
 --   vs sold by vendors in unlimited supply, vl sold by vendors in limited supply
 -- Data/Disenchant.lua, keyed by disenchant bracket: c item class, q quality, lo..hi item level,
---   s Enchanting skill needed (nil if unknown),
+--   s Enchanting skill needed (the client's: 1 in Forever, where any Enchanting disenchants anything),
 --   r {itemID, chance %, min, max, ...} results (from tools/disenchant.py), i {itemID, ...} items in
 --   the client data that disenchant this way; ns.NoDisenchant {itemID, ...} gear that can't be
 -- ProfitDB (see Record.lua) adds trainer skills and merchant items seen since the data was built.
