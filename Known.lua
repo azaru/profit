@@ -375,21 +375,21 @@ local function ScanItems(bank)
 end
 
 -- How many of an item you hold: the total, and { [name] = count } by character (this one live from its bags).
--- The banks count unless ProfitDB.countBank is false.
+-- Options can leave out the bags, the banks or the other characters (ProfitDB.countBags, countBank, countAlts: false).
 function ns.Owned(itemID)
   local total, by = 0, {}
   local function Add(name, count)
     if count > 0 then total, by[name] = total + count, (by[name] or 0) + count end
   end
-  local bank = ProfitDB.countBank ~= false
+  local bags, bank = ProfitDB.countBags ~= false, ProfitDB.countBank ~= false
   local me = myName and Me()
   if me then
-    Add(myName, Count(itemID))
+    Add(myName, bags and Count(itemID) or 0)
     Add(myName, bank and me.items and me.items[itemID] and me.items[itemID][2] or 0)
   end
-  for name, entry in pairs(ns.OtherCharacters()) do
+  for name, entry in pairs(ProfitDB.countAlts ~= false and ns.OtherCharacters() or {}) do
     local counts = entry.items and entry.items[itemID]
-    if counts then Add(name, counts[1] + (bank and counts[2] or 0)) end
+    if counts then Add(name, (bags and counts[1] or 0) + (bank and counts[2] or 0)) end
   end
   return total, by
 end

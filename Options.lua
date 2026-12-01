@@ -348,12 +348,17 @@ local function Create()
   table.insert(refreshers, function() barter:Refresh(BarterLabel()) end)
   Step()
 
-  Check("Count materials in the bank", "The shopping list leaves out the materials your characters hold: with this, " ..
-    "those in their banks too, as of each one's last visit.", function() return ProfitDB.countBank ~= false end,
-    function(on)
-      if on then ProfitDB.countBank = nil else ProfitDB.countBank = false end
+  -- What ns.Owned counts, three checkboxes in a row.
+  Section("Shopping list: leave out the materials you hold", "all characters")
+  local top = y
+  for i, held in ipairs({ { "countBags", "In bags" }, { "countBank", "In the bank" }, { "countAlts", "On other characters" } }) do
+    y, col = top, (i - 1) * 190
+    Check(held[2], nil, function() return ProfitDB[held[1]] ~= false end, function(on)
+      if on then ProfitDB[held[1]] = nil else ProfitDB[held[1]] = false end
       ns.Refresh()
     end)
+  end
+  col = 0
   y = y - 12
 
   Section("Tooltips", "all characters")

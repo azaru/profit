@@ -1301,7 +1301,7 @@ function ns.CreateShoppingList(spellID, crafts)
     for _, m in ipairs(list) do table.insert(parts, m.count .. "x " .. ns.ItemName(m.itemID)) end
     return table.concat(parts, ", ")
   end
-  -- What you already hold (ns.Owned, every character) comes off: the costs stay at market prices.
+  -- What you already hold (ns.Owned, as Options has it) comes off: the costs stay at market prices.
   local have = {}
   local function ToBuy(list)
     local left = {}
