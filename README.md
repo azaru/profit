@@ -92,7 +92,8 @@ recipe for its details; if you know it, it also opens in your profession window.
 - **Disenchant:** what it gives, and whether that beats selling it.
 - **Learn:** the trainer, vendor, drop or quest.
 
-**Shopping list** fills Auctionator's "Profit: \<recipe\>" list with the batch's auction materials.
+**Shopping list** fills Auctionator's "Profit: \<recipe\>" list with the batch's auction materials, less what your
+characters hold in their bags and, unless switched off in the options, their banks.
 
 ### Auction depth
 

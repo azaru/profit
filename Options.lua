@@ -348,6 +348,14 @@ local function Create()
   table.insert(refreshers, function() barter:Refresh(BarterLabel()) end)
   Step()
 
+  Check("Count materials in the bank", "The shopping list leaves out the materials your characters hold: with this, " ..
+    "those in their banks too, as of each one's last visit.", function() return ProfitDB.countBank ~= false end,
+    function(on)
+      if on then ProfitDB.countBank = nil else ProfitDB.countBank = false end
+      ns.Refresh()
+    end)
+  y = y - 12
+
   Section("Tooltips", "all characters")
   Check("Craft cost and disenchant value in item tooltips", "Hold Shift for each disenchant material with its chance and price.",
     function() return ProfitDB.tooltip ~= false end, function(on)

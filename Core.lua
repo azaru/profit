@@ -3070,6 +3070,7 @@ local API_FEATURES = {
   { "Trainer filters", { "trainer filters", "GetTrainerServiceTypeFilter", "SetTrainerServiceTypeFilter" },
     optional = true },
   { "Rested XP", { "rested XP", "GetXPExhaustion", "UnitXPMax", "IsResting" }, optional = true },
+  { "Materials you hold", { "C_Item", "C_Item.GetItemCount" }, { "global", "GetItemCount" }, optional = true },
   { "Upgrades per random suffix", { "Auctionator's Forever suffixes", "Auctionator.Utilities.SuffixBonusIDs",
     "Auctionator.Utilities.SuffixLabels", "Auctionator.Database.GetPrice", "Auctionator.Database.GetPriceAge" },
     optional = true },

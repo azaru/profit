@@ -351,34 +351,45 @@ local function Materials()
   return materialIDs
 end
 
+-- How many of an item are in the bags, or with `bank` in the bank too; 0 when the game won't say (a secret value).
+-- C_Item's first: Forever has no global GetItemCount.
+local GetCount = C_Item and C_Item.GetItemCount or GetItemCount
+local function Count(itemID, bank)
+  if not GetCount then return 0 end
+  local ok, count = pcall(GetCount, itemID, bank or false)
+  return ok and not (issecretvalue and issecretvalue(count)) and type(count) == "number" and count or 0
+end
+
 -- Counts this character's materials in its bags, and with `bank` (while it's open) in its bank too.
 local function ScanItems(bank)
   local me = Me()
-  if not (me and GetItemCount) then return end
+  if not (me and GetCount) then return end
   local items = {}
   for itemID in pairs(Materials()) do
-    local bags = GetItemCount(itemID) or 0
+    local bags = Count(itemID)
     local old = me.items and me.items[itemID]
-    local inBank = bank and math.max(0, (GetItemCount(itemID, true) or 0) - bags) or old and old[2] or 0
+    local inBank = bank and math.max(0, Count(itemID, true) - bags) or old and old[2] or 0
     if bags > 0 or inBank > 0 then items[itemID] = { bags, inBank } end
   end
   me.items = items
 end
 
 -- How many of an item you hold: the total, and { [name] = count } by character (this one live from its bags).
+-- The banks count unless ProfitDB.countBank is false.
 function ns.Owned(itemID)
   local total, by = 0, {}
   local function Add(name, count)
     if count > 0 then total, by[name] = total + count, (by[name] or 0) + count end
   end
+  local bank = ProfitDB.countBank ~= false
   local me = myName and Me()
   if me then
-    Add(myName, GetItemCount and GetItemCount(itemID) or 0)
-    Add(myName, me.items and me.items[itemID] and me.items[itemID][2] or 0)
+    Add(myName, Count(itemID))
+    Add(myName, bank and me.items and me.items[itemID] and me.items[itemID][2] or 0)
   end
   for name, entry in pairs(ns.OtherCharacters()) do
     local counts = entry.items and entry.items[itemID]
-    if counts then Add(name, counts[1] + counts[2]) end
+    if counts then Add(name, counts[1] + (bank and counts[2] or 0)) end
   end
   return total, by
 end
