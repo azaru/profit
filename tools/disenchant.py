@@ -3,7 +3,8 @@
 The client's ItemDisenchantLoot table gives the brackets (item class, quality, item level range);
 this gives what each bracket yields. Keyed by (quality, item class, bracket MinLevel) as in
 ItemDisenchantLoot; each result is (chance %, min count, max count, item name).
-Source: warcraft.wiki.gg/wiki/Disenchanting_tables (Classic rows). Check in game if Forever changes them.
+Source: warcraft.wiki.gg/wiki/Disenchanting_tables (Classic rows), and Wowhead Forever's observed results
+(the "Disenchanted from" lists of each material) where Forever differs. Its low rare brackets are still a guess.
 """
 
 UNCOMMON, RARE, EPIC = 2, 3, 4
@@ -23,6 +24,9 @@ _UNCOMMON = [
     (56, "Illusion Dust", (1, 2), "Greater Eternal Essence", (1, 2), "Large Brilliant Shard"),
     (61, "Illusion Dust", (2, 5), "Greater Eternal Essence", (2, 3), "Large Brilliant Shard"),
 ]
+# Forever: weapons of these brackets give this essence, not the Classic one armor still does
+# (Wowhead Forever: 70 to 80% of each weapon's disenchants, over 5,000 in all, and never an Astral Essence).
+_WEAPON_ESSENCE = {21: "Greater Magic Essence", 26: "Greater Magic Essence"}
 
 
 def _uncommon_chances(cls, level):
@@ -42,6 +46,8 @@ TABLE = {}
 for cls in (WEAPON, ARMOR):
     for level, dust, dust_n, essence, essence_n, shard in _UNCOMMON:
         d, e, s = _uncommon_chances(cls, level)
+        if cls == WEAPON:
+            essence = _WEAPON_ESSENCE.get(level, essence)
         results = [(d, *dust_n, dust), (e, *essence_n, essence)]
         if shard:
             results.append((s, 1, 1, shard))
@@ -60,3 +66,6 @@ for cls in (WEAPON, ARMOR):
     TABLE[(EPIC, cls, 51)] = [(100, 2, 4, "Small Brilliant Shard")]
     TABLE[(EPIC, cls, 56)] = [(100, 1, 1, "Nexus Crystal")]
     TABLE[(EPIC, cls, 61)] = [(100, 1, 2, "Nexus Crystal")]
+
+# Forever's own bracket, for its new low rares: no shard (Wowhead Forever: 78% and 22% of 768 disenchants).
+TABLE[(RARE, ARMOR, 5)] = [(80, 2, 3, "Strange Dust"), (20, 2, 3, "Lesser Magic Essence")]
