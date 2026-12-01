@@ -316,6 +316,14 @@ function TimeText(e)
   return string.format("%dh %02dm", math.floor(s / 3600), math.floor(s % 3600 / 60))
 end
 
+-- The profession the list is for. On the Disenchant tab one that makes nothing to disenchant counts as all of them;
+-- state.profession stays, for the Crafts tab.
+local function Profession()
+  local p = state.profession or false
+  if p and p ~= "main" and state.tab == "disenchant" and not ns.MakesDisenchantable(p) then return false end
+  return p
+end
+
 -- Profession dropdown choices: the character's own professions (with "Known by my characters", your other
 -- characters' too), or every profession for "All recipes" (and when no professions have been detected yet). state.profession is false for
 -- all professions, "main" for the character's primary professions, or a profession's name.
@@ -329,7 +337,10 @@ local function ProfessionChoices()
   table.sort(list)
   local choices = { { false, "All professions" } }
   if next(ns.MainProfessions(filter == "characters")) then table.insert(choices, { "main", "Main professions" }) end
-  for _, name in ipairs(list) do table.insert(choices, { name, name }) end
+  local de = state.tab == "disenchant" -- there, only the professions with something to disenchant
+  for _, name in ipairs(list) do
+    if not de or ns.MakesDisenchantable(name) then table.insert(choices, { name, name }) end
+  end
   return choices
 end
 
@@ -338,8 +349,8 @@ local function SellLabel()
 end
 
 local function ProfessionLabel()
-  if state.profession == "main" then return "Main professions" end
-  return state.profession or "All professions"
+  local p = Profession()
+  return p == "main" and "Main professions" or p or "All professions"
 end
 
 -- The window's controls, shared by the window and Options' Filters page, which sets them too and hides them
@@ -421,7 +432,7 @@ local CONTROLS = {
         state.filter, state.offset = value, 0
       end },
     { key = "profession", label = "Profession", kind = "dropdown", choices = ProfessionChoices,
-      get = function() return state.profession or false end, text = ProfessionLabel,
+      get = Profession, text = ProfessionLabel,
       set = function(value) state.profession, state.offset = value, 0 end },
     { key = "sell", label = "Sell (Crafts tab)", kind = "dropdown", choices = SellChoices, get = function() return state.sellTo end,
       text = SellLabel, set = function(value) state.sellTo = value end },
@@ -838,7 +849,7 @@ function Update()
     list, tooHigh = ns.DisenchantDeals(state.search)
     for _, e in ipairs(list) do e.yellow, e.revenue = e.skill, e.deValue end
   else
-    local profession = state.profession or nil
+    local profession = Profession() or nil
     if profession == "main" then profession = ns.MainProfessions(filter[1] == "characters") end
     list = ns.Rank(filter[1], profession, state.search, SellFor(), BatchSpec())
     for _, e in ipairs(list) do e.yellow = e.recipe.y end

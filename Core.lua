@@ -81,6 +81,14 @@ ns.ProfessionNames = {}
 for _, recipe in pairs(ns.Recipes) do ns.ProfessionNames[recipe.p] = true end
 ns.SecondaryProfessions = { Cooking = true, ["First Aid"] = true, Fishing = true }
 
+-- Whether the profession makes anything that disenchants: the Disenchant tab offers only those.
+function ns.MakesDisenchantable(profession)
+  for _, recipe in pairs(ns.Recipes) do
+    if recipe.p == profession and recipe.m and not recipe.x and ns.DisenchantSkill(recipe.m[1]) ~= nil then return true end
+  end
+  return false
+end
+
 -- This character's primary professions, as a set, e.g. { Tailoring = true, Enchanting = true }.
 function ns.MainProfessions(any) -- with `any`, your other characters' too
   local set = {}
