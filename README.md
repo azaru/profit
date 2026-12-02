@@ -34,8 +34,10 @@ for f in LibDBIcon-1.0.lua lib.xml; do curl -so Libs/LibDBIcon-1.0/$f $W/libdbic
 ## Usage
 
 Run an Auctionator scan, then `/prof` (or click the minimap button). Settings are in the options window: the
-window's **Options** button, a right-click on the minimap button, or Options > AddOns > Profit. The slash commands
-are in [COMMANDS.md](COMMANDS.md).
+window's **Options** button, a right-click on the minimap button, or Options > AddOns > Profit. Besides what's
+named below, they set the seconds to switch recipe, the Stock colors' limits, the usual price's period (7 or 30
+days) and your Master Chef and Bartering ranks, and forget the saved auctions. The slash commands are in
+[COMMANDS.md](COMMANDS.md).
 
 Until Auctionator has scanned and Profit has read your professions (open each one's window once), the window says
 which step is missing. Point at a column's title or a dropdown for what it means.
@@ -49,7 +51,8 @@ which step is missing. Point at a column's title or a dropdown for what it means
   - **AH:** the lowest auction, after the cut.
   - **Vendor**, or **Highest** (whichever pays more).
   - **Safe** (AHledger): the auction house only for items that sell fast, at no more than their usual price;
-    else the vendor. Sorting by Profit then ranks low-risk crafts.
+    else the vendor. Sorting by Profit then ranks low-risk crafts. The options can count instead the lower of
+    the 7 and 30 day medians, or the lowest price in 30 days.
 - **Batch:**
   - **Crafts:** a set number.
   - **Gold to spend:** as many as fit in that much gold.
@@ -65,7 +68,11 @@ which step is missing. Point at a column's title or a dropdown for what it means
     With AHledger, a sale price over the usual one by more than the "inflated price" setting counts at that much:
     it may not hold for a whole batch. The percentages are set in `/prof config`, and the details say which limit
     stopped it.
-- **Checkboxes:** Profitable only, Skill-ups only and Confident only.
+- **Checkboxes:**
+  - **Profitable only** hides recipes that make no profit or can't make their batch.
+  - **Skill-ups only** hides the ones that can't give a skill point anymore (with "Known by my characters", at
+    that character's skill).
+  - **Confident only** keeps a Conf of 7 or more.
 - **Craft materials:**
   - **Cheapest:** make what you can when that's cheaper.
   - **Best gold/h:** make it only when that gives more gold per hour.
@@ -81,24 +88,34 @@ recipe for its details; if you know it, it also opens in your profession window.
 | Gold/h | Profit over the batch's time (cast times, plus a few seconds per recipe switch) |
 | Stock | Days for what's listed, plus your batch, to sell (AHledger): green, white, yellow, grey |
 | Conf | 0 to 10: how far to trust the profit, from how fast it sells and how fresh its price is |
-| Skill | Where an unlearned recipe comes from, with a book when you can train it now and a coin when its pattern is on the AH |
+| Skill | Where an unlearned recipe comes from, with a book when you can train it now and a coin when its pattern is on the AH (dim when it was seen only before the last full scan) |
 
 ### Recipe details
 
-- **Profit:** the batch's profit, sale and materials.
-- **Will it sell?** Stock, the usual price, your own last sale and return, a suggested listing price and how
-  long to post.
+- **Profit:** the batch's profit, sale and materials, with a warning when a vendor would pay more or when the
+  price is from a previous day (none listed since).
+- **Will it sell?** Stock, the usual price, and your own last sale and return.
+- **If it doesn't sell:** what you'd get back (the vendor price, less the deposit).
+- **Suggested price:** just under the cheapest auction, never above the usual price (AHledger) or one of yours
+  that just came back (Journalator); "vendor it" when vendors pay more. Sell: Safe counts this same price.
+- **Post for** (AHledger): the shortest duration that runs through the evening, when most buyers are on, so the
+  deposit doesn't pay for empty hours.
 - **Materials:** with what you paid for each on average (Journalator), marked green or red against today's
   price, and which character already holds them.
 - **Cost per craft:** the batch at today's prices next to what you paid.
 - **Batch sizes:** where each material gets dearer, what those crafts cost and the best size. Without sales data
   (AHledger) no size is called best: only how far the materials are worth buying.
 - **Disenchant:** what it gives, and whether that beats selling it.
-- **Learn:** the trainer, vendor, drop or quest.
+- **Learn:** the trainer, vendor, drop or quest, with what training costs and how many crafts pay it back.
 
 **Shopping list** fills Auctionator's "Profit: \<recipe\>" list with the batch's auction materials, less what you
 hold. The options say what counts: bags, the bank (as of each character's last visit) and your other characters.
 Costs and profit never count it.
+
+- A material you can make (like bolts of cloth) is replaced by what it's made from, when making that many is
+  cheaper than buying them.
+- Vendor materials are listed in chat.
+- The crafted item is added last, without a quantity, so searching the list also refreshes what it sells for.
 
 ### Auction depth
 
@@ -113,15 +130,29 @@ A red **!** means fewer were listed than the batch needs.
 
 ### Other tabs
 
-- **Disenchant:** every craft priced as if disenchanted and its materials sold (Sell: AH or Safe), with an
-  Enchanting column for who can.
-- **Disenchant from AH** (filter, enchanters): gear on the auction house worth more disenchanted than it costs.
+- **Disenchant:** every craft priced as if disenchanted and its materials sold (Sell: AH or Safe). The
+  Enchanting column says the skill each item needs and whether it binds on pickup or on equip, in green when one
+  of your characters can disenchant it: for an item that binds on pickup, one who knows the recipe, since the
+  crafter has to. The details say who.
+- **Disenchant from AH** (filter, enchanters): gear on the auction house worth more disenchanted than it costs,
+  with what each item gives; in green, what your SkillUp Forever Enchanting route still needs. Click an item with
+  the auction house open to search for it.
 - **Upgrades** (Forever Leveling BiS): every way to upgrade each character's gear, bought or crafted, with its gain
   and gain per gold. Each character is scored when it logs in.
+  - Pick a character, a slot or the most you want to pay.
+  - **Best per slot** keeps the biggest upgrade in each slot (the hands count as one), or the best value for
+    the gold.
+  - Checkboxes add recipes your characters can learn now, keep only the cheaper way to get each item (crafting
+    stays when it gives skill) and count armor lighter than the wearer's class.
+  - Weapons follow the weapon setup picked in Forever Leveling BiS: no two-handers for a sword-and-board tank.
+  - An item with random suffixes is listed once per suffix on the auction house ("of the Bear"), each with its
+    own gain and price.
 
 ### Elsewhere
 
-- **Item tooltips:** what crafting the item costs now and its disenchant value. Hold Shift for the details.
+- **Item tooltips:** what crafting the item costs now, by the cheapest recipe you know (or the cheapest of any,
+  marked "not known"), and the disenchant value of green, blue and epic weapons and armor. Hold Shift for the
+  reagents, the profit from selling it, and each disenchant material with its chance and price.
 - **Professions window:** how many crafts Create All makes and how long they take.
 
 ## Recipe data
