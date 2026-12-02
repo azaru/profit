@@ -1659,6 +1659,8 @@ local function BestBatch(spellID, sellTo, one, rev1, soldTo)
     saleItem, perCraft = main, each and each * perCraft
   end
   local pace = saleItem and perCraft and perCraft > 0 and ns.Pace(saleItem)
+  -- Sold on the auction house with no sales data: nothing says how many sell (the details say so).
+  result.blind = not pace and (soldTo == "auction" or soldTo == "disenchant")
   if pace and (soldTo == "auction" or soldTo == "disenchant") and sellTo ~= "safe" and sellTo ~= "desafe" then
     local n = pace.perDay > 0 and math.ceil((pace.perDay * ns.PaceDays()[2] - pace.listed) / perCraft) - 1 or 0
     result.paceItem = soldTo == "disenchant" and saleItem or nil
@@ -2509,7 +2511,8 @@ function ns.Confidence(spellID, e, crafts, sellTo)
   local pace = ns.Pace(itemID, count)
   local tier = pace and ns.PaceTier(pace.days)
   local chance = tier and SELL_CHANCE[tier] or 0.6
-  table.insert(why, tier and ns.PaceNames[tier] or "no sales data")
+  table.insert(why, tier and ns.PaceNames[tier] or ns.Uses("AHledger") and "no sales data"
+    or "a guess, sales data needs AHledger")
   local age = AuctionAge(itemID)
   if age and age > 0 then
     chance = chance * (age == 1 and 0.7 or 0.5)
@@ -2616,10 +2619,10 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   add("|cffffd100%s|r (%s)", r.n, r.p)
   if crafter then -- the skill color at the other character's skill
     local other = ns.Color(spellID, theirs)
-    add("Known by %s. Skill: yellow %s, grey %s%s", crafter:match("^(%S+)") or crafter, r.y or "?", r.g or "?", other and theirs
+    add("Known by %s. Skill points: yellow from %s, grey from %s%s", crafter:match("^(%S+)") or crafter, r.y or "?", r.g or "?", other and theirs
       and string.format(" (|c%s%s|r at their %d)", ns.ColorCodes[other], other, theirs) or "")
   else
-    add("%sSkill: yellow %s, grey %s%s", #sources == 0 and "Known. " or "", r.y or "?", r.g or "?",
+    add("%sSkill points: yellow from %s, grey from %s%s", #sources == 0 and "Known. " or "", r.y or "?", r.g or "?",
       color and string.format(" (|c%s%s|r at your %d)", ns.ColorCodes[color], color, skill) or "")
   end
   local adviceAt = #lines + 1 -- Confidence goes under the skill line, once the batch is priced
@@ -2632,7 +2635,9 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     local revenue = e.revenue and e.revenue * crafts
     local profit = revenue and batch.cost and revenue - batch.cost
     header("profit", "Profit, %d craft%s", crafts, crafts == 1 and "" or "s")
-    add("Profit: %s%s", signed(profit), profit and batch.cost and batch.cost > 0
+    add("Profit: %s%s", profit and signed(profit) or "|cffff4040unknown|r: " .. (revenue and "a material has no price"
+      or (sellTo == "disenchant" or sellTo == "desafe") and "what it disenchants into has no price"
+      or "the crafted item has no price"), profit and batch.cost and batch.cost > 0
       and string.format(" (%d%% of the cost)", math.floor(profit / batch.cost * 100 + 0.5)) or "")
     if on("goldh") then
       local seconds = batch.seconds and batch.seconds + ns.SellSeconds(e, crafts)
@@ -2651,6 +2656,8 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         and "as Sell: Safe counts them, under Disenchant" or "on the auction house after the cut")
     elseif sellTo == "disenchant" or sellTo == "desafe" then
       add("|cffff4040Not priced|r: a material it disenchants into has no price")
+    elseif not revenue and e.soldTo ~= "vendor" then
+      add("Sells on the auction house: |cffff4040no price|r, Auctionator has seen none on sale")
     else
       add("Sells %s: %s (%s each%s)", e.soldTo == "vendor" and "to vendors" or "on the auction house",
         FormatMoney(revenue), FormatMoney(e.revenue and e.revenue / ns.Yield(r)), e.soldTo == "vendor" and "" or ", after the cut")
@@ -2696,8 +2703,9 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     if not ns.DetailShown("confidence") then confidence = nil end
     if confidence then
       table.insert(lines, adviceAt, string.format("|cff%sConfidence: %d/10|r  |cffa0a0a0%s%s|r",
-        ns.ConfidenceColors[confidence + 1], confidence, chance and string.format("sells ~%d%%, needs %d%%: ",
-        math.floor(chance * 100 + 0.5), math.floor(needed * 100 + 0.5)) or "", table.concat(why, "; ")))
+        ns.ConfidenceColors[confidence + 1], confidence, chance and string.format("about %d%% chance it sells, %s: ",
+        math.floor(chance * 100 + 0.5), needed < 0.005 and "and no loss if it doesn't"
+        or string.format("worth the risk above %d%%", math.floor(needed * 100 + 0.5))) or "", table.concat(why, "; ")))
     end
     -- Under it, what a craft's materials cost now and at what you paid for them on the auction house (Journalator,
     -- ns.YourAuctions): each auction material at your average price, those you never bought at today's.
@@ -2722,10 +2730,10 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       else Leaf(reagent.itemID, reagent.count, reagent.price, reagent.craftedBy and "crafted" or reagent.priceSource) end
     end
     if e.cost and ns.DetailShown("cost") then
-      local text = "Cost per craft: " .. FormatMoney(e.cost) .. " now"
+      local text = "Cost per craft: " .. FormatMoney(e.cost)
       if paid and #bought > 0 then
         local pct = math.floor((paid - e.cost) / e.cost * 100 + 0.5)
-        text = text .. string.format("; %s at what you paid%s  |cffa0a0a0(%s)|r", FormatMoney(paid),
+        text = text .. string.format(" now; %s at what you paid%s  |cffa0a0a0(%s)|r", FormatMoney(paid),
           pct == 0 and "" or ", " .. Colored(-pct, string.format("%d%% %s", math.abs(pct), pct < 0 and "less" or "more"), ""),
           table.concat(bought, ", "))
       end
@@ -2880,8 +2888,8 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   end
   local notes = on("notes")
   if notes and #seen > 0 then
-    add("|cffa0a0a0Auction materials bought cheapest first from the auctions seen %d min ago or later.|r",
-      math.floor((time() - math.min(unpack(seen))) / 60))
+    add("|cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest %s ago).|r",
+      Ago(time() - math.min(unpack(seen))))
   end
   -- What you already hold of the batch's materials to buy (costs stay at market prices).
   local have = {}
@@ -2905,8 +2913,17 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   local why = steps and steps.why
   if steps and (#steps.steps > 0 or why == "pace" or why == "thin" or why == "gold" or why == "high") then
     local was = skip
-    header("batchSizes", "Batch sizes%s", steps.best and string.format(": best %d craft%s", steps.best,
-      steps.best == 1 and "" or "s") or why == "loss" and ": none makes a profit" or "")
+    -- With no sales data (steps.blind) no size is the best: only how far the materials are worth buying.
+    header("batchSizes", "Batch sizes%s", steps.best and string.format(": %s %d craft%s",
+      steps.blind and "worth buying up to" or "best", steps.best, steps.best == 1 and "" or "s")
+      or why == "loss" and ": none makes a profit" or "")
+    if #steps.steps > 0 then
+      add("|cffa0a0a0What each craft costs as the cheaper auctions run out, and the batch's profit up to there.|r")
+    end
+    if steps.best and steps.blind then
+      add("|cffffd100How many will sell isn't known (%s): this is only how far the materials are worth buying.|r",
+        ns.Uses("AHledger") and "AHledger has no sales of it" or "sales data needs AHledger")
+    end
     for i, s in ipairs(steps.steps) do
       if i > 8 then add("|cffa0a0a0  and %d more|r", #steps.steps - 8) break end
       local range = s.from == s.to and tostring(s.to) or (s.from .. "-" .. s.to)
@@ -2920,7 +2937,8 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         local isBest = steps.best and s.from <= steps.best and steps.best <= s.to
         local past = steps.best and s.from > steps.best -- left out: why is under the table
         add("  %s%s: %s each%s, profit %s%s", isBest and "|cff40c040" or past and "|cffa0a0a0" or "", range,
-          FormatMoney(s.each), jump, FormatMoney(s.profit), isBest and " (best)|r" or past and "|r" or "")
+          FormatMoney(s.each), jump, FormatMoney(s.profit), isBest and (steps.blind and " (up to here)|r" or " (best)|r")
+          or past and "|r" or "")
       end
     end
     local jump, stop = steps.jump, steps.stop
@@ -2941,9 +2959,9 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     elseif stop == "pace" then
       Note("Stops at %d: what sells in %s days%s, at AHledger's pace.", steps.best, ns.PaceDays()[2], paceItem)
     elseif stop == "max" then
-      Note("Stops at %d, the most Profit prices.", steps.best)
+      Note("Stops at %d, the most crafts Profit works out.", steps.best)
     elseif why == "thin" or why == "high" then
-      Note("One craft makes %d%%, under the least %d%% set in /prof config.", math.floor(steps.firstMargin * 100 + 0.5),
+      Note("No best size: one craft makes %d%%, under the least %d%% set in /prof config.", math.floor(steps.firstMargin * 100 + 0.5),
         ns.MinMarginPct())
     elseif why == "gold" then
       Note("Your gold (%s) doesn't pay for one craft.", FormatMoney(ns.Money() or 0))

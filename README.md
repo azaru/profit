@@ -91,7 +91,8 @@ recipe for its details; if you know it, it also opens in your profession window.
 - **Materials:** with what you paid for each on average (Journalator), marked green or red against today's
   price, and which character already holds them.
 - **Cost per craft:** the batch at today's prices next to what you paid.
-- **Batch sizes:** where each material gets dearer, what those crafts cost and the best size.
+- **Batch sizes:** where each material gets dearer, what those crafts cost and the best size. Without sales data
+  (AHledger) no size is called best: only how far the materials are worth buying.
 - **Disenchant:** what it gives, and whether that beats selling it.
 - **Learn:** the trainer, vendor, drop or quest.
 
