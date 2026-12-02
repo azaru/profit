@@ -212,6 +212,16 @@ function ns.SkillLevel(profession)
   return ProfitCharDB and ProfitCharDB.skills[profession]
 end
 
+-- The character's professions whose window Profit hasn't read yet, sorted: their recipes aren't known until then.
+function ns.UnreadProfessions()
+  local list = {}
+  for name in pairs(ProfitCharDB and ProfitCharDB.skills or {}) do
+    if not ProfitCharDB.known[name] then table.insert(list, name) end
+  end
+  table.sort(list)
+  return list
+end
+
 -- true if known, false if the profession has been scanned and it isn't there, nil if we can't tell.
 function ns.IsKnown(spellID)
   if IsPlayerSpell and IsPlayerSpell(spellID) then return true end

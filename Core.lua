@@ -103,6 +103,21 @@ local function AuctionPrice(itemID)
   return ok and price or nil
 end
 
+-- Whether Auctionator has a price for any material: not before its first scan. Once true it stays.
+local hasPrices
+function ns.HasPrices()
+  if hasPrices then return true end
+  for _, recipe in pairs(ns.Recipes) do
+    for i = 1, #(recipe.r or {}), 2 do
+      if AuctionPrice(recipe.r[i]) then hasPrices = true return true end
+    end
+  end
+  return false
+end
+
+-- Professions are matched by their English names, so only an English client's are read.
+ns.EnglishClient = not GetLocale or GetLocale():sub(1, 2) == "en"
+
 -- Days since Auctionator last saw the item on the auction house (0: today); nil if never.
 local function AuctionAge(itemID)
   local ok, age = pcall(Auctionator.API.v1.GetAuctionAgeByItemID, addonName, itemID)
@@ -3079,6 +3094,7 @@ local API_FEATURES = {
     optional = true },
   { "Rested XP", { "rested XP", "GetXPExhaustion", "UnitXPMax", "IsResting" }, optional = true },
   { "Materials you hold", { "C_Item", "C_Item.GetItemCount" }, { "global", "GetItemCount" }, optional = true },
+  { "Client language", { "GetLocale", "GetLocale" }, optional = true },
   { "Upgrades per random suffix", { "Auctionator's Forever suffixes", "Auctionator.Utilities.SuffixBonusIDs",
     "Auctionator.Utilities.SuffixLabels", "Auctionator.Database.GetPrice", "Auctionator.Database.GetPriceAge" },
     optional = true },

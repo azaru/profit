@@ -37,6 +37,9 @@ Run an Auctionator scan, then `/prof` (or click the minimap button). Settings ar
 window's **Options** button, a right-click on the minimap button, or Options > AddOns > Profit. The slash commands
 are in [COMMANDS.md](COMMANDS.md).
 
+Until Auctionator has scanned and Profit has read your professions (open each one's window once), the window says
+which step is missing. Point at a column's title or a dropdown for what it means.
+
 ### The window
 
 - **Filter:** Favorites (star a recipe in its row), Known only, Known by my characters, Known + available (what

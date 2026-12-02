@@ -43,24 +43,38 @@ local TimeText -- defined below
 -- and give the rest to the "name" column;
 -- text(e) is the cell's text. batch: money for the row's whole batch (Total), or per craft (right-click
 -- the title, see Each); the title says which, and sorting follows what's shown (e["t_" .. key]).
+-- tip: what the column is, in its title's tooltip on the Crafts and Disenchant tabs (text, or a function giving it).
 local COLUMNS = {
   { "favorite", "", 20, "CENTER", "" }, -- the favorite star (row.star), not text
   -- how far to trust the batch's profit, 0 to 10 (ns.Confidence), in its color
   { "confidence", "Conf", 40, "CENTER", "", fit = true, text = function(e)
-    return e.confidence and string.format("|cff%s%d|r", ns.ConfidenceColors[e.confidence + 1], e.confidence) or "" end },
+    return e.confidence and string.format("|cff%s%d|r", ns.ConfidenceColors[e.confidence + 1], e.confidence) or "" end,
+    tip = "Confidence, 0 to 10: how far to trust this profit. It weighs the chance the item sells against what " ..
+      "you lose if it doesn't. Green (7 or more) is a safe bet, red a gamble. Select the recipe for why." },
   -- days for what's listed of the item plus the batch to sell, from AHledger (ns.Pace); "" without it
-  { "stock", "Stock", 50, "RIGHT", "", fit = true, text = function(e) return StockText(e) end },
+  { "stock", "Stock", 50, "RIGHT", "", fit = true, text = function(e) return StockText(e) end,
+    tip = "Days for what's listed of the item, plus your batch, to sell, from AHledger's sales. Green: fast. " ..
+      "White: steady. Yellow: slow. Grey: barely sells. Red: its price is far above the usual, so that pace may not hold." },
   -- each row's crafts, when spending or earning gold (the title is "" otherwise, and the column takes no room)
-  { "crafts", "Crafts", 50, "RIGHT", "", fit = true, text = function(e) return CraftsText(e) end },
+  { "crafts", "Crafts", 50, "RIGHT", "", fit = true, text = function(e) return CraftsText(e) end,
+    tip = "How many crafts this recipe's batch is, for what Batch is set to. A red - means no batch fits: select " ..
+      "the recipe for why." },
   { "profit", "Profit", 100, "RIGHT", "Profit", fit = true, batch = true,
-    text = function(e) return Money(Total(e, e.profit, "profit"), true) end },
+    text = function(e) return Money(Total(e, e.profit, "profit"), true) end,
+    tip = "What you keep: what the crafted items sell for, less the auction house's cut and the materials." },
   -- profit as a share of the cost (ns.Evaluate's margin): what each gold spent brings back
-  { "margin", "%", 60, "RIGHT", "", fit = true, text = function(e) return MarginText(e) end },
+  { "margin", "%", 60, "RIGHT", "", fit = true, text = function(e) return MarginText(e) end,
+    tip = "Profit as a share of what the materials cost. 50%: each gold spent comes back as 1g 50s." },
   -- gold per hour for a batch of state.crafts (ns.PerHour); "!" when the last scan listed too few materials
-  { "perHour", "Gold/h", 110, "RIGHT", "", fit = true, text = function(e) return PerHourText(e) end },
+  { "perHour", "Gold/h", 110, "RIGHT", "", fit = true, text = function(e) return PerHourText(e) end,
+    tip = "Profit per hour of crafting: the batch's profit over the time it takes to craft. A red ! means your " ..
+      "last scan listed fewer materials than the batch needs." },
   -- how long the batch takes (ns.Batch's seconds)
-  { "seconds", "Time", 60, "RIGHT", "", fit = true, text = function(e) return TimeText(e) end },
-  { "name", "Recipe", 220, "LEFT", "Item" },
+  { "seconds", "Time", 60, "RIGHT", "", fit = true, text = function(e) return TimeText(e) end,
+    tip = "How long the batch takes to craft." },
+  { "name", "Recipe", 220, "LEFT", "Item",
+    tip = "The recipe, in the color of your chance of a skill point from it: orange (always), yellow, green " ..
+      "(rarely) or grey (never). Click one for its details." },
   -- what an item disenchants into (Disenchant from AH only), green what SkillUp Forever's Enchanting route still needs
   { "gives", "", 0, "LEFT", "Gives", fit = true, text = function(e) return e.gives or "" end },
   -- the Disenchant tab's: BoP or BoE, green when one of your characters can (ns.WhoDisenchants), after the Enchanting
@@ -69,12 +83,23 @@ local COLUMNS = {
     if not e.enchanting then return "" end
     return string.format("%s%s%s|r", e.deCan and "|cff40c040" or "|cffff4040", e.enchanting > 1 and e.enchanting .. " " or "",
       e.deBop and "BoP" or e.deBop == false and "BoE" or "?")
-  end },
-  { "yellow", "Skill", 110, "LEFT", "Skill" },
+  end, tip = "Whether the item binds on pickup (BoP) or on equip (BoE), green when one of your characters can " ..
+    "disenchant it. Select the recipe for who." },
+  { "yellow", "Skill", 110, "LEFT", "Skill",
+    tip = "\"known\", or where to learn it and the skill that takes: trainer 40, pattern 15. A book: your skill is " ..
+      "enough to learn it from its trainer (dim: not yet). A coin: its pattern was on the auction house in " ..
+      "Auctionator's last full scan (dim: only seen before). With Known by my characters, who knows it." },
   { "cost", "Cost", 110, "RIGHT", "Buy for", fit = true, batch = true,
-    text = function(e) return Money(Total(e, e.cost, "cost")) end },
+    text = function(e) return Money(Total(e, e.cost, "cost")) end,
+    tip = "What the materials cost: auction materials from the cheapest auctions seen, vendor materials at the " ..
+      "vendor's price." },
   { "revenue", "Sells for", 130, "RIGHT", "Disenchant", fit = true, batch = true,
-    text = function(e) return RevenueText(e) end },
+    text = function(e) return RevenueText(e) end,
+    tip = function()
+      return "What the crafted items sell for, after the auction house's cut. Red v: a vendor pays more. Red ^: " ..
+        "over " .. (ProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE) .. "% above what it usually sells for (with " ..
+        "AHledger). (vendor): counted as sold to a vendor. (DE): disenchanted, and its materials sold."
+    end },
 }
 local LIST_WIDTH = 0
 for _, c in ipairs(COLUMNS) do LIST_WIDTH = LIST_WIDTH + c[3] end
@@ -426,6 +451,10 @@ local CONTROLS = {
   { "Crafts and Disenchant tabs", {
     { key = "filter", label = "Filter", kind = "dropdown", choices = FilterChoices,
       get = function() return state.filter end, text = function() return FILTERS[state.filter][2] end,
+      tip = "Which recipes to list. Known only: the ones this character knows. Known by my characters: your other " ..
+        "characters' too (each one is added when you log in on it). Known + available: also the ones you can learn " ..
+        "now, from a trainer or a pattern on sale. All recipes: every recipe in the game. Favorites: the ones you " ..
+        "starred. Disenchant from AH (enchanters): gear on the auction house worth more disenchanted than it costs.",
       set = function(value)
         -- Recipes and items are different rows: keep the selection only within one kind.
         if (FILTERS[value][1] == "disenchant") ~= DisenchantMode() then state.selected = nil end
@@ -435,10 +464,16 @@ local CONTROLS = {
       get = Profession, text = ProfessionLabel,
       set = function(value) state.profession, state.offset = value, 0 end },
     { key = "sell", label = "Sell (Crafts tab)", kind = "dropdown", choices = SellChoices, get = function() return state.sellTo end,
-      text = SellLabel, set = function(value) state.sellTo = value end },
+      text = SellLabel, set = function(value) state.sellTo = value end,
+      tip = "Where the crafted items are sold, for Sells for and Profit. AH: at the lowest auction, after the cut. " ..
+        "Vendor: to a vendor. Highest: whichever pays more. Safe (with AHledger): the auction house only for items " ..
+        "that sell fast, at no more than their usual price; else the vendor." },
     { key = "deSell", label = "Sell (Disenchant tab)", kind = "dropdown", choices = DeSellChoices,
       get = function() return state.deSellTo end, text = function() return Label(DE_SELL_TO, state.deSellTo) end,
-      set = function(value) state.deSellTo = value end },
+      set = function(value) state.deSellTo = value end,
+      tip = "What the materials each craft disenchants into count for. AH: their lowest auction, after the cut. " ..
+        "Safe (with AHledger): the auction house only when they sell fast, at no more than their usual price; else " ..
+        "the vendor." },
     -- How the materials you can make are handled: Profit's Craft setting, the same on every character.
     { key = "craftMode", label = "Craft materials", kind = "dropdown", choices = function() return ns.CraftModes end,
       get = ns.CraftSetting, text = function() return Label(ns.CraftModes, ns.CraftSetting()) end,
@@ -531,6 +566,44 @@ local function SkillText(e)
     .. (pattern and AH_ICONS[pattern] or "")
 end
 
+-- What a new player still has to do, each nil once done: a first Auctionator scan (no material has a price), and
+-- opening the profession windows Profit hasn't read. The status line says the one the list is empty or unpriced
+-- for; the details say both until a recipe is selected.
+local function ScanHint()
+  return not ns.HasPrices() and "Open the auction house and run an Auctionator scan: Profit takes every price from it."
+    or nil
+end
+local function ProfessionHint()
+  if not next(ProfitCharDB.skills) then
+    return ns.EnglishClient and "Open one of your profession windows, so Profit knows your recipes, or choose All " ..
+      "recipes in Filter."
+      or "Profit reads professions only on an English client for now. All recipes (in Filter) still lists every recipe."
+  end
+  local unread = ns.UnreadProfessions()
+  for i, name in ipairs(unread) do if name == "Mining" then unread[i] = "Mining (Smelting)" end end -- its spell's name
+  return #unread > 0 and ("Open your " .. table.concat(unread, ", ") .. " window once, so Profit knows your recipes.")
+    or nil
+end
+local function StartText()
+  local lines = {}
+  local scan, profession = ScanHint(), ProfessionHint()
+  if scan or profession then
+    table.insert(lines, "|cffffd100To get started|r")
+    if scan then table.insert(lines, "- " .. scan) end
+    if profession then table.insert(lines, "- " .. profession) end
+    table.insert(lines, "")
+  end
+  table.insert(lines, "Each row is a recipe: what its materials cost, what it sells for and the profit left, at " ..
+    "your last Auctionator scan's prices.")
+  table.insert(lines, "")
+  table.insert(lines, "- Click a recipe for its materials, where to learn it and whether it's likely to sell. One " ..
+    "you know also opens in your profession window.")
+  table.insert(lines, "- Point at a column's title, or at a dropdown, for what it means.")
+  table.insert(lines, "- Click a column's title to sort by it.")
+  table.insert(lines, "- The star on a recipe's left adds it to your favorites.")
+  return table.concat(lines, "\n")
+end
+
 -- key is a recipe's spell ID, or "item:<id>" for an item in Disenchant from AH.
 local function ShowDetail(key)
   state.selected = key
@@ -566,15 +639,7 @@ local function ShowDetail(key)
     "one to search for it on the auction house, or to open a recipe you know." or DisenchantMode() and
     "Gear on the auction house worth more disenchanted than its price, from your last Auctionator " ..
     "scan. Select an item for what it disenchants into; with the auction house open, clicking it " ..
-    "also searches for it." or
-    "Select a recipe to see its materials, where to learn it, and its profit. " ..
-    "Clicking a recipe you know also opens it in your profession window. Click the star to the " ..
-    "left of a recipe to add it to your favorites. After a recipe's skill, a book: your skill is enough to " ..
-    "learn it at its trainer (dim: not yet); a coin: its pattern was on the auction house in Auctionator's " ..
-    "last full scan (dim: seen before, but not in that scan). Stock, with AHledger installed: days for what's listed of " ..
-    "the item, plus your batch, to sell (green fast, white steady, yellow slow, grey barely; set in Options); a red ^ after " ..
-    "Sells for: the price is over " .. (ProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE) .. "% above what it usually " ..
-    "sells for (set in Options).")
+    "also searches for it." or StartText())
   window.detailChild:SetHeight(math.max(1, window.detail:GetStringHeight()))
   -- A new selection starts at the top; redraws of the same one keep the scroll position.
   if key ~= window.detailKey then window.detailScroll:SetVerticalScroll(0) end
@@ -900,8 +965,9 @@ function Update()
     craftLabel = string.format(" Craft materials: cheapest, for %s (best gold/h in Filters).",
       state.batchMode == "best" and "Best batch" or "Gold to earn")
   end
-  local hasSkills = false
-  for name in pairs(ns.ProfessionNames) do if ns.SkillLevel(name) then hasSkills = true end end
+  -- The step a new player is missing, when the list has nothing to show for lack of it.
+  local todo = #list == 0 and filter[1] ~= "all" and filter[1] ~= "favorites" and state.search == "" and ProfessionHint()
+    or priced == 0 and ScanHint()
   local fromScan = "seen by Auctionator today" -- Upgrades and Disenchant from AH (SeenToday in Core.lua)
   if UpgradesTab() then
     local names = {}
@@ -921,8 +987,8 @@ function Update()
       ns.Uses("SkillUpForever") and " Gives: green, your SkillUp Forever Enchanting route still needs it." or ""))
   elseif #list == 0 and filter[1] == "favorites" then
     window.status:SetText("No favorites yet: point at a recipe and click the star on its left.")
-  elseif #list == 0 and filter[1] ~= "all" and not hasSkills then
-    window.status:SetText("No professions detected yet: open one of your profession windows, or switch to All recipes.")
+  elseif todo then
+    window.status:SetText("|cffffd100" .. todo .. "|r")
   elseif state.batchMode == "best" then
     local without = 0
     for _, e in ipairs(list) do if not e.crafts then without = without + 1 end end
@@ -958,7 +1024,7 @@ function Update()
     window.status:SetText((#names > 0 and ("Other characters: " .. table.concat(names, ", ")) or "No other characters yet")
       .. " (log in on one to add it). " .. window.status:GetText())
   end
-  if state.selected then ShowDetail(state.selected) end
+  ShowDetail(state.selected) -- with none selected too: its first steps go as they're done
   if ns.RefreshOptions then ns.RefreshOptions() end -- its Filters page shows the choices
 end
 
@@ -1033,13 +1099,6 @@ local function CreateWindow()
 
   -- Top bar: filter, profession, search.
   -- A dropdown for one of CONTROLS.
-  local function ControlDropdown(key, name, width)
-    local c = CONTROL[key]
-    return CreateDropdown(f, name, width, c.choices, c.get, function(value) c.set(value) Apply() end)
-  end
-  f.filterDropdown = ControlDropdown("filter", "ProfitFilterDropdown", 140)
-  f.filterDropdown:SetPoint("TOPLEFT", 12 - f.filterDropdown.inset, -30)
-
   local function Tip(frame, text)
     frame:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -1048,6 +1107,14 @@ local function CreateWindow()
     end)
     frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
   end
+  local function ControlDropdown(key, name, width)
+    local c = CONTROL[key]
+    local d = CreateDropdown(f, name, width, c.choices, c.get, function(value) c.set(value) Apply() end)
+    if c.tip then Tip(d, c.tip) end
+    return d
+  end
+  f.filterDropdown = ControlDropdown("filter", "ProfitFilterDropdown", 140)
+  f.filterDropdown:SetPoint("TOPLEFT", 12 - f.filterDropdown.inset, -30)
 
   -- Upgrades' filters, in the filter's place: whose upgrades, a slot (those in the list), the most to pay, and which
   -- recipes; below the list, the best per slot, the cheapest way and the armor type.
@@ -1104,12 +1171,6 @@ local function CreateWindow()
   f.sellDropdown = ControlDropdown("sell", "ProfitSellDropdown", 120)
   f.deSellDropdown = ControlDropdown("deSell", "ProfitDeSellDropdown", 120)
   f.craftDropdown = ControlDropdown("craftMode", "ProfitCraftDropdown", 130)
-  f.craftDropdown:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText(CONTROL.craftMode.tip, nil, nil, nil, nil, true)
-    GameTooltip:Show()
-  end)
-  f.craftDropdown:SetScript("OnLeave", function() GameTooltip:Hide() end)
   f.sellDropdown:SetPoint("LEFT", f.professionDropdown, "RIGHT", 6 - 2 * f.professionDropdown.inset, 0)
 
   local search = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
@@ -1164,11 +1225,14 @@ local function CreateWindow()
       Update()
     end)
     header:SetScript("OnEnter", function(self)
-      if not col.batch or ItemList() or self:GetText() == "" then return end
+      if ItemList() or (self:GetText() or "") == "" then return end -- those lists name the columns their own way
+      local tip = type(col.tip) == "function" and col.tip() or col.tip
+      if not (tip or col.batch) then return end
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
       GameTooltip:SetText(self:GetText())
-      GameTooltip:AddLine("Click to sort. Right-click to show it " .. (Each(col[1]) and "for the whole batch."
-        or "per craft."), 1, 1, 1, true)
+      if tip then GameTooltip:AddLine(tip, 1, 1, 1, true) end
+      GameTooltip:AddLine("Click to sort." .. (col.batch and (" Right-click to show it " ..
+        (Each(col[1]) and "for the whole batch." or "per craft.")) or ""), 0.7, 0.7, 0.7, true)
       GameTooltip:Show()
     end)
     header:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1318,12 +1382,6 @@ local function CreateWindow()
   f.crafts = crafts -- Apply sets its text
   f.batchDropdown = ControlDropdown("batch", "ProfitBatchDropdown", 130)
   f.batchDropdown:SetPoint("LEFT", search, "RIGHT", 12 - f.batchDropdown.inset, 0)
-  f.batchDropdown:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText(CONTROL.batch.tip, nil, nil, nil, nil, true)
-    GameTooltip:Show()
-  end)
-  f.batchDropdown:SetScript("OnLeave", function() GameTooltip:Hide() end)
   crafts:SetSize(50, 20)
   crafts:SetPoint("LEFT", f.batchDropdown, "RIGHT", 10 - f.batchDropdown.inset, 0)
   crafts:SetAutoFocus(false)

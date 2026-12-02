@@ -138,6 +138,9 @@ frame:SetScript("OnEvent", function()
   local seen = ProfitDB.changelogSeen
   if ns.FreshInstall then
     ProfitDB.changelogSeen = ns.Changelog[1][1]
+    C_Timer.After(3, function()
+      print("Profit: type /prof or click the coin on the minimap. The window says how to start.")
+    end)
     return
   end
   -- Entries newer than the last one shown; players from before the popup existed get the newest.
