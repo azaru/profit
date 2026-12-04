@@ -157,11 +157,12 @@ local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", d
   upAnyArmor = false, -- and lighter armor than the wearer's class too
   profitable = false, -- Crafts: only recipes that make a profit with a batch
   skillUps = false, -- and only recipes that can still give a skill point to whoever crafts them
-  confident = false } -- and only recipes whose Confidence is CONFIDENT or more
+  confident = false, -- and only recipes whose Confidence is CONFIDENT or more
+  deSure = false } -- Disenchant: only crafts that disenchant into one material (ns.DisenchantSure)
 -- Kept per character in ProfitCharDB.window, so the window opens as it was left; the filter by its key.
 local SAVED = { "profession", "sellTo", "deSellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft",
   "tab", "sorts", "upChar", "upSlot", "upMaxGold", "upBest", "upAvailable", "upCheapest", "upAnyArmor", "profitable",
-  "skillUps", "confident" }
+  "skillUps", "confident", "deSure" }
 local CONFIDENT = 7 -- the lowest Confidence "Confident only" keeps: the greens
 local function SaveState()
   local saved = { filter = FILTERS[state.filter][1] }
@@ -498,6 +499,7 @@ local CONTROLS = {
     { key = "profitable", label = "Profitable only", kind = "check" },
     { key = "skillUps", label = "Skill-ups only", kind = "check" },
     { key = "confident", label = "Confident only", kind = "check" },
+    { key = "deSure", label = "One result only (Disenchant tab)", kind = "check" },
   } },
   { "Upgrades tab", {
     { key = "upChar", label = "Character", kind = "dropdown", choices = CharChoices,
@@ -849,6 +851,8 @@ function Update()
   window.skillUps:SetChecked(state.skillUps)
   window.confident:SetShown(not items)
   window.confident:SetChecked(state.confident)
+  window.deSure:SetShown(not items and state.tab == "disenchant")
+  window.deSure:SetChecked(state.deSure)
   window.scanButton:SetEnabled(searched ~= nil or ns.CanScanMaterials())
   window.scanButton:SetText(searched and string.format("Stop (%d/%d)", searched, total) or "Scan materials")
   -- Controls hidden in Options, and the two bars laid out again without them.
@@ -859,7 +863,7 @@ function Update()
     window.maxGold, window.sourceDropdown, window.sellDropdown, window.deSellDropdown, window.craftDropdown, window.search, window.batchDropdown,
     window.crafts })
   Flow(window.bottomBar, { window.scanButton, window.optionsButton, window.bestDropdown, window.profitable,
-    window.skillUps, window.confident, window.cheapest, window.anyArmor })
+    window.skillUps, window.confident, window.deSure, window.cheapest, window.anyArmor })
   for _, header in ipairs(window.headers) do header:SetText(HeaderText(header.col)) end
 
   local list, tooHigh, hidden
@@ -920,14 +924,16 @@ function Update()
     for _, e in ipairs(list) do e.yellow = e.recipe.y end
     -- Profitable only: recipes with a batch (one the listed materials can make) that makes a profit. Skill-ups
     -- only: orange, yellow or green for whoever crafts it (you, or the character named in Skill). Confident only:
-    -- a Confidence of CONFIDENT or more.
-    if state.profitable or state.skillUps or state.confident then
+    -- a Confidence of CONFIDENT or more. One result only (Disenchant tab): no luck in what it disenchants into.
+    local sure = state.deSure and state.tab == "disenchant"
+    if state.profitable or state.skillUps or state.confident or sure then
       local shown = {}
       hidden = 0
       for _, e in ipairs(list) do
         if (not state.profitable or e.crafts and e.profit and e.profit > 0)
           and (not state.skillUps or SKILL_UP[e.color])
-          and (not state.confident or (e.confidence or 0) >= CONFIDENT) then
+          and (not state.confident or (e.confidence or 0) >= CONFIDENT)
+          and (not sure or e.recipe.m and ns.DisenchantSure(e.recipe.m[1])) then
           table.insert(shown, e)
         else
           hidden = hidden + 1
@@ -1405,12 +1411,13 @@ local function CreateWindow()
     -- all, like AHledger's), and buying or making a material can be a close call: redraw them from the
     -- same prices as the list, so they show what it buys.
     ShowDetail(state.selected)
-    local ok, err = pcall(ns.CreateShoppingList, state.selected, count)
+    local ok, err = pcall(ns.CreateShoppingList, state.selected, count, state.tab == "disenchant")
     if not ok then print("|cffffd100Profit:|r couldn't create the shopping list: " .. tostring(err)) end
   end)
   Tip(shopping, "Create an Auctionator shopping list with the materials for the crafts in the box at " ..
     "the top. Materials you can make are replaced by what they're made from when making that many " ..
-    "costs less than buying them.")
+    "costs less than buying them. It also searches the crafted item and, on the Disenchant tab, what it " ..
+    "disenchants into, to refresh their prices.")
   Tip(crafts, "Crafts: the same number of crafts for every recipe. Gold to spend: as many crafts of each " ..
     "recipe as its materials fit in this much gold. Gold to earn: the fewest crafts of each recipe that make " ..
     "this much profit. Materials cost what buying that many would. Profit, Cost, Sells for and Disenchant " ..
@@ -1478,6 +1485,21 @@ local function CreateWindow()
     "the profit is worth the risk of it not selling.", CONFIDENT))
   f.confident = confident
 
+  local deSure = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+  deSure:SetSize(24, 24)
+  deSure:SetPoint("LEFT", confidentLabel, "RIGHT", 8, -1)
+  local deSureLabel = deSure:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  deSureLabel:SetPoint("LEFT", deSure, "RIGHT", 0, 1)
+  deSureLabel:SetText("One result only")
+  deSure.label = deSureLabel
+  deSure:SetScript("OnClick", function(self)
+    state.deSure, state.offset = self:GetChecked() and true or false, 0
+    Update()
+  end)
+  Tip(deSure, "Only crafts that disenchant into the same material every time, or all but 1 in 100: mostly blue " ..
+    "and epic gear. Green gear gives dust, an essence or a shard by chance, so its value is an average.")
+  f.deSure = deSure
+
   local options = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   options:SetSize(80, 22)
   options:SetPoint("BOTTOMLEFT", 14 + 140 + 4, 36)
@@ -1495,7 +1517,8 @@ local function CreateWindow()
   f.controls = { filter = { f.filterDropdown }, profession = { f.professionDropdown }, sell = { f.sellDropdown }, deSell = { f.deSellDropdown },
     craftMode = { f.craftDropdown },
     batch = { f.batchDropdown, f.crafts }, search = { f.search }, scan = { f.scanButton },
-    profitable = { f.profitable }, skillUps = { f.skillUps }, confident = { f.confident }, upChar = { f.charDropdown },
+    profitable = { f.profitable }, skillUps = { f.skillUps }, confident = { f.confident }, deSure = { f.deSure },
+    upChar = { f.charDropdown },
     upSlot = { f.slotDropdown }, upMaxGold = { f.maxGold }, upAvailable = { f.sourceDropdown },
     upBest = { f.bestDropdown }, upCheapest = { f.cheapest }, upAnyArmor = { f.anyArmor } }
   Tip(options, "Profit's options: how materials you can make are handled, time per recipe, disenchanting, " ..

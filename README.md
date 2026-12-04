@@ -116,6 +116,7 @@ Costs and profit never count it.
   cheaper than buying them.
 - Vendor materials are listed in chat.
 - The crafted item is added last, without a quantity, so searching the list also refreshes what it sells for.
+  From the Disenchant tab, so is what it disenchants into.
 
 ### Auction depth
 
@@ -133,7 +134,9 @@ A red **!** means fewer were listed than the batch needs.
 - **Disenchant:** every craft priced as if disenchanted and its materials sold (Sell: AH or Safe). The
   Enchanting column says the skill each item needs and whether it binds on pickup or on equip, in green when one
   of your characters can disenchant it: for an item that binds on pickup, one who knows the recipe, since the
-  crafter has to. The details say who.
+  crafter has to. The details say who. **One result only** keeps the crafts that disenchant into the same
+  material every time (or all but 1 in 100), mostly blue and epic gear: green gear gives dust, an essence or a
+  shard by chance.
 - **Disenchant from AH** (filter, enchanters): gear on the auction house worth more disenchanted than it costs,
   with what each item gives; in green, what your SkillUp Forever Enchanting route still needs. Click an item with
   the auction house open to search for it.

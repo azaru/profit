@@ -77,6 +77,18 @@ function ns.DisenchantSkill(itemID)
   return bracket and ns.Disenchant[bracket].s
 end
 
+-- Whether disenchanting the item gives the same material every time, or all but 1 in 100 (a rare crystal): no luck
+-- in what it gives, only in how many. nil if unknown or not disenchantable.
+function ns.DisenchantSure(itemID)
+  local bracket = FindBracket(itemID)
+  if not bracket then return nil end
+  local results = ns.Disenchant[bracket].r
+  for i = 2, #results, 4 do
+    if results[i] >= 99 then return true end
+  end
+  return false
+end
+
 ns.ProfessionNames = {}
 for _, recipe in pairs(ns.Recipes) do ns.ProfessionNames[recipe.p] = true end
 ns.SecondaryProfessions = { Cooking = true, ["First Aid"] = true, Fishing = true }
@@ -1304,7 +1316,7 @@ end
 -- Replaces the Auctionator shopping list "Profit: <recipe>" with the auction house materials for
 -- `crafts` crafts (see ns.Batch; `revenue` as there), and says in chat what to buy from vendors. The crafted item
 -- goes last with no quantity: searching the list then refreshes its price too, since Auctionator
--- saves what its searches find.
+-- saves what its searches find. With `disenchant` (the Disenchant tab), so does what it disenchants into.
 -- "Indur 20, Khamul 4" from ns.Owned's counts by character, with first names.
 local function OwnedBy(by)
   local parts = {}
@@ -1314,7 +1326,7 @@ local function OwnedBy(by)
 end
 ns.OwnedBy = OwnedBy
 
-function ns.CreateShoppingList(spellID, crafts)
+function ns.CreateShoppingList(spellID, crafts, disenchant)
   local batch = ns.Batch(spellID, crafts)
   local auction, vendor = batch.auction, batch.vendor
   local recipe = ns.Recipes[spellID]
@@ -1338,14 +1350,23 @@ function ns.CreateShoppingList(spellID, crafts)
     return left
   end
   auction, vendor = ToBuy(auction), ToBuy(vendor)
-  local terms = {}
+  local terms, listed = {}, {}
   for _, m in ipairs(auction) do
+    listed[m.itemID] = true
     table.insert(terms, Auctionator.API.v1.ConvertToSearchString(addonName,
       { searchString = ns.ItemName(m.itemID), isExact = true, quantity = m.count }))
   end
+  local gives = {} -- names of what it disenchants into, less the ones the list buys anyway
   if recipe.m then
     table.insert(terms, Auctionator.API.v1.ConvertToSearchString(addonName,
       { searchString = ns.ItemName(recipe.m[1]), isExact = true }))
+    for _, o in ipairs(disenchant and select(2, ns.DisenchantValue(recipe.m[1])) or {}) do
+      if not listed[o.itemID] then
+        table.insert(gives, ns.ItemName(o.itemID))
+        table.insert(terms, Auctionator.API.v1.ConvertToSearchString(addonName,
+          { searchString = ns.ItemName(o.itemID), isExact = true }))
+      end
+    end
   end
   if #terms > 0 then Auctionator.API.v1.CreateShoppingList(addonName, name, terms) end
   if #auction > 0 then
@@ -1355,7 +1376,9 @@ function ns.CreateShoppingList(spellID, crafts)
     print(string.format("|cffffd100Profit:|r %s needs nothing from the auction house.", recipe.n))
   end
   if recipe.m then
-    print(string.format("|cffffd100Profit:|r The list also searches %s, to refresh its price.", ns.ItemName(recipe.m[1])))
+    print(string.format("|cffffd100Profit:|r The list also searches %s%s, to refresh %s.", ns.ItemName(recipe.m[1]),
+      #gives > 0 and " and what it disenchants into (" .. table.concat(gives, ", ") .. ")" or "",
+      #gives > 0 and "their prices" or "its price"))
   end
   if #vendor > 0 then print("|cffffd100Profit:|r From vendors: " .. Names(vendor)) end
   if #have > 0 then print("|cffffd100Profit:|r You already have: " .. table.concat(have, ", ")) end
